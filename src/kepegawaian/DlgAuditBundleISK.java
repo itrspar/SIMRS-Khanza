@@ -1,7 +1,3 @@
-/*
- * Kontribusi dari Muanas RSAD Pelomonia Makasar
- */
-
 package kepegawaian;
 
 import fungsi.WarnaTable;
@@ -24,8 +20,12 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
@@ -43,10 +43,12 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
     private validasi Valid=new validasi();
     private PreparedStatement ps;
     private ResultSet rs;
-    private int i=0;    
-    private DlgCariRuangAuditKepatuhan ruang=new DlgCariRuangAuditKepatuhan(null,false);
-    private double pemasangan_sesuai_indikasi=0,hand_hygiene=0,menggunakan_apd_yang_tepat=0,pemasangan_menggunakan_alat_steril=0,segera_dilepas_setelah_tidak_diperlukan=0,pengisian_balon_sesuai_petunjuk=0,fiksasi_kateter_dengan_plester=0,urinebag_menggantung_tidak_menyentuh_lantai=0,
-                ttlpemasangan_sesuai_indikasi=0,ttlhand_hygiene=0,ttlmenggunakan_apd_yang_tepat=0,ttlpemasangan_menggunakan_alat_steril=0,ttlsegera_dilepas_setelah_tidak_diperlukan=0,ttlpengisian_balon_sesuai_petunjuk=0,ttlfiksasi_kateter_dengan_plester=0,ttlurinebag_menggantung_tidak_menyentuh_lantai=0,ttlpenilaian=0;
+    private int i=0;   
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false; 
+    private double pemasangan_sesuai_indikasi=0,hand_hygiene=0,menggunakan_apd_yang_tepat=0,pemasangan_menggunakan_alat_steril=0,segera_dilepas_setelah_tidak_diperlukan=0,pengisian_balon_sesuai_petunjuk=0,fiksasi_kateter_dengan_plester=0,urinebag_menggantung_tidak_menyentuh_lantai=0,pembagi=0,
+                   napemasangan_sesuai_indikasi=0,nahand_hygiene=0,namenggunakan_apd_yang_tepat=0,napemasangan_menggunakan_alat_steril=0,nasegera_dilepas_setelah_tidak_diperlukan=0,napengisian_balon_sesuai_petunjuk=0,nafiksasi_kateter_dengan_plester=0,naurinebag_menggantung_tidak_menyentuh_lantai=0,
+                   ttlpemasangan_sesuai_indikasi=0,ttlhand_hygiene=0,ttlmenggunakan_apd_yang_tepat=0,ttlpemasangan_menggunakan_alat_steril=0,ttlsegera_dilepas_setelah_tidak_diperlukan=0,ttlpengisian_balon_sesuai_petunjuk=0,ttlfiksasi_kateter_dengan_plester=0,ttlurinebag_menggantung_tidak_menyentuh_lantai=0,ttlpenilaian=0;
     
     
     /** Creates new form DlgRujuk
@@ -104,51 +106,6 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         KdRuang.setDocument(new batasInput((byte)20).getKata(KdRuang));
         TCari.setDocument(new batasInput((int)100).getKata(TCari));
         
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        ruang.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(ruang.getTable().getSelectedRow()!= -1){                   
-                    KdRuang.setText(ruang.getTable().getValueAt(ruang.getTable().getSelectedRow(),0).toString());
-                    NmRuang.setText(ruang.getTable().getValueAt(ruang.getTable().getSelectedRow(),1).toString());
-                }  
-                KdRuang.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
         ChkInput.setSelected(false);
         isForm();
         
@@ -221,6 +178,11 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Audit Bundle ISK ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
@@ -387,7 +349,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "16-07-2022" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "10-02-2026" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -401,7 +363,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "16-07-2022" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "10-02-2026" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -471,7 +433,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         FormInput.setLayout(null);
 
         Tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "16-07-2022" }));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "10-02-2026" }));
         Tanggal.setDisplayFormat("dd-MM-yyyy");
         Tanggal.setName("Tanggal"); // NOI18N
         Tanggal.setOpaque(false);
@@ -534,7 +496,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         FormInput.add(jLabel14);
         jLabel14.setBounds(64, 40, 210, 23);
 
-        PemasanganSesuaiIndikasi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
+        PemasanganSesuaiIndikasi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak", "NA" }));
         PemasanganSesuaiIndikasi.setName("PemasanganSesuaiIndikasi"); // NOI18N
         PemasanganSesuaiIndikasi.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -550,7 +512,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         FormInput.add(jLabel17);
         jLabel17.setBounds(430, 40, 270, 23);
 
-        HandHygiene.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
+        HandHygiene.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak", "NA" }));
         HandHygiene.setName("HandHygiene"); // NOI18N
         HandHygiene.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -566,7 +528,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         FormInput.add(jLabel23);
         jLabel23.setBounds(64, 70, 210, 23);
 
-        ApdYangTepat.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
+        ApdYangTepat.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak", "NA" }));
         ApdYangTepat.setName("ApdYangTepat"); // NOI18N
         ApdYangTepat.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -593,7 +555,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         FormInput.add(jLabel20);
         jLabel20.setBounds(64, 100, 210, 23);
 
-        PetunjukProduk.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
+        PetunjukProduk.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak", "NA" }));
         PetunjukProduk.setName("PetunjukProduk"); // NOI18N
         PetunjukProduk.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -603,7 +565,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         FormInput.add(PetunjukProduk);
         PetunjukProduk.setBounds(709, 70, 78, 23);
 
-        LepasSetelahTidakDiperlukan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
+        LepasSetelahTidakDiperlukan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak", "NA" }));
         LepasSetelahTidakDiperlukan.setName("LepasSetelahTidakDiperlukan"); // NOI18N
         LepasSetelahTidakDiperlukan.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -619,7 +581,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         FormInput.add(jLabel22);
         jLabel22.setBounds(430, 70, 270, 23);
 
-        AlatSteril.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
+        AlatSteril.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak", "NA" }));
         AlatSteril.setName("AlatSteril"); // NOI18N
         AlatSteril.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -635,7 +597,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         FormInput.add(jLabel24);
         jLabel24.setBounds(430, 100, 270, 23);
 
-        UrineBag.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
+        UrineBag.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak", "NA" }));
         UrineBag.setName("UrineBag"); // NOI18N
         UrineBag.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -651,7 +613,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         FormInput.add(jLabel25);
         jLabel25.setBounds(64, 130, 210, 23);
 
-        FiksasiKateter.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
+        FiksasiKateter.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak", "NA" }));
         FiksasiKateter.setName("FiksasiKateter"); // NOI18N
         FiksasiKateter.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -738,7 +700,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
                 HandHygiene.getSelectedItem().toString(),ApdYangTepat.getSelectedItem().toString(),PetunjukProduk.getSelectedItem().toString(),LepasSetelahTidakDiperlukan.getSelectedItem().toString(),
                 AlatSteril.getSelectedItem().toString(),FiksasiKateter.getSelectedItem().toString(),UrineBag.getSelectedItem().toString()
             })==true){
-                tampil();
+                runBackground(() ->tampil());
                 emptTeks();
             }  
         }
@@ -769,7 +731,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
             if(Sequel.queryu2tf("delete from audit_bundle_isk where id_ruang=? and tanggal=?",2,new String[]{
                 tbObat.getValueAt(tbObat.getSelectedRow(),1).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
             })==true){
-                tampil();
+                runBackground(() ->tampil());
                 emptTeks();
             }else{
                 JOptionPane.showMessageDialog(null,"Gagal menghapus..!!");
@@ -794,7 +756,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
                 Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),KdRuang.getText(),PemasanganSesuaiIndikasi.getSelectedItem().toString(),HandHygiene.getSelectedItem().toString(),ApdYangTepat.getSelectedItem().toString(),
                 PetunjukProduk.getSelectedItem().toString(),LepasSetelahTidakDiperlukan.getSelectedItem().toString(),AlatSteril.getSelectedItem().toString(),FiksasiKateter.getSelectedItem().toString(),UrineBag.getSelectedItem().toString(),tbObat.getValueAt(tbObat.getSelectedRow(),1).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
             });
-            if(tabMode.getRowCount()!=0){tampil();}
+            if(tabMode.getRowCount()!=0){runBackground(() ->tampil());}
             emptTeks();
         }
 }//GEN-LAST:event_BtnEditActionPerformed
@@ -808,7 +770,6 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnEditKeyPressed
 
     private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
-        ruang.dispose();
         dispose();
 }//GEN-LAST:event_BtnKeluarActionPerformed
 
@@ -872,7 +833,7 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -885,13 +846,13 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
             TCari.setText("");
-            tampil();
+            runBackground(() ->tampil());
         }else{
             //Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -980,6 +941,29 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
     }//GEN-LAST:event_KdRuangKeyPressed
 
     private void btnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPetugasActionPerformed
+        DlgCariRuangAuditKepatuhan ruang=new DlgCariRuangAuditKepatuhan(null,false);
+        ruang.addWindowListener(new WindowListener() {
+            @Override
+            public void windowOpened(WindowEvent e) {}
+            @Override
+            public void windowClosing(WindowEvent e) {}
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if(ruang.getTable().getSelectedRow()!= -1){                   
+                    KdRuang.setText(ruang.getTable().getValueAt(ruang.getTable().getSelectedRow(),0).toString());
+                    NmRuang.setText(ruang.getTable().getValueAt(ruang.getTable().getSelectedRow(),1).toString());
+                }  
+                KdRuang.requestFocus();
+            }
+            @Override
+            public void windowIconified(WindowEvent e) {}
+            @Override
+            public void windowDeiconified(WindowEvent e) {}
+            @Override
+            public void windowActivated(WindowEvent e) {}
+            @Override
+            public void windowDeactivated(WindowEvent e) {}
+        }); 
         ruang.emptTeks();
         ruang.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
         ruang.setLocationRelativeTo(internalFrame1);
@@ -989,6 +973,31 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
     private void btnPetugasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnPetugasKeyPressed
         //Valid.pindah(evt,Detik,BB);
     }//GEN-LAST:event_btnPetugasKeyPressed
+
+    private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
 
     /**
     * @param args the command line arguments
@@ -1062,9 +1071,9 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
     // End of variables declaration//GEN-END:variables
     
     private void tampil() {
-      Valid.tabelKosong(tabMode);
+        Valid.tabelKosong(tabMode);
         try{
-            if(TCari.getText().toString().trim().equals("")){
+            if(TCari.getText().trim().equals("")){
                 ps=koneksi.prepareStatement(
                     "select audit_bundle_isk.id_ruang,ruang_audit_kepatuhan.nama_ruang,audit_bundle_isk.tanggal,audit_bundle_isk.pemasangan_sesuai_indikasi,"+
                     "audit_bundle_isk.hand_hygiene,audit_bundle_isk.menggunakan_apd_yang_tepat,audit_bundle_isk.pemasangan_menggunakan_alat_steril,audit_bundle_isk.segera_dilepas_setelah_tidak_diperlukan,"+
@@ -1080,9 +1089,9 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
                     "where audit_bundle_isk.tanggal between ? and ? "+
                     "and (audit_bundle_isk.id_ruang like ? or ruang_audit_kepatuhan.nama_ruang like ?) order by audit_bundle_isk.tanggal");
              }
-                
+
             try {
-                if(TCari.getText().toString().trim().equals("")){
+                if(TCari.getText().trim().equals("")){
                     ps.setString(1,Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:00");
                     ps.setString(2,Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59");
                 }else{
@@ -1091,47 +1100,103 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
                     ps.setString(3,"%"+TCari.getText()+"%");
                     ps.setString(4,"%"+TCari.getText()+"%");
                 }
-                    
+
                 rs=ps.executeQuery();
                 ttlpemasangan_sesuai_indikasi=0;ttlhand_hygiene=0;ttlmenggunakan_apd_yang_tepat=0;ttlpemasangan_menggunakan_alat_steril=0;ttlsegera_dilepas_setelah_tidak_diperlukan=0;ttlpengisian_balon_sesuai_petunjuk=0;ttlfiksasi_kateter_dengan_plester=0;ttlurinebag_menggantung_tidak_menyentuh_lantai=0;ttlpenilaian=0;
+                napemasangan_sesuai_indikasi=0;nahand_hygiene=0;namenggunakan_apd_yang_tepat=0;napemasangan_menggunakan_alat_steril=0;nasegera_dilepas_setelah_tidak_diperlukan=0;napengisian_balon_sesuai_petunjuk=0;nafiksasi_kateter_dengan_plester=0;naurinebag_menggantung_tidak_menyentuh_lantai=0;
                 i=1;
                 while(rs.next()){
-                    pemasangan_sesuai_indikasi=Double.parseDouble(rs.getString("pemasangan_sesuai_indikasi").replaceAll("Ya","1").replaceAll("Tidak","0"));
-                    ttlpemasangan_sesuai_indikasi=ttlpemasangan_sesuai_indikasi+pemasangan_sesuai_indikasi;
-                    hand_hygiene=Double.parseDouble(rs.getString("hand_hygiene").replaceAll("Ya","1").replaceAll("Tidak","0"));
-                    ttlhand_hygiene=ttlhand_hygiene+hand_hygiene;
-                    menggunakan_apd_yang_tepat=Double.parseDouble(rs.getString("menggunakan_apd_yang_tepat").replaceAll("Ya","1").replaceAll("Tidak","0"));
-                    ttlmenggunakan_apd_yang_tepat=ttlmenggunakan_apd_yang_tepat+menggunakan_apd_yang_tepat;
-                    pemasangan_menggunakan_alat_steril=Double.parseDouble(rs.getString("pemasangan_menggunakan_alat_steril").replaceAll("Ya","1").replaceAll("Tidak","0"));
-                    ttlpemasangan_menggunakan_alat_steril=ttlpemasangan_menggunakan_alat_steril+pemasangan_menggunakan_alat_steril;
-                    segera_dilepas_setelah_tidak_diperlukan=Double.parseDouble(rs.getString("segera_dilepas_setelah_tidak_diperlukan").replaceAll("Ya","1").replaceAll("Tidak","0"));
-                    ttlsegera_dilepas_setelah_tidak_diperlukan=ttlsegera_dilepas_setelah_tidak_diperlukan+segera_dilepas_setelah_tidak_diperlukan;
-                    pengisian_balon_sesuai_petunjuk=Double.parseDouble(rs.getString("pengisian_balon_sesuai_petunjuk").replaceAll("Ya","1").replaceAll("Tidak","0"));
-                    ttlpengisian_balon_sesuai_petunjuk=ttlpengisian_balon_sesuai_petunjuk+pengisian_balon_sesuai_petunjuk;
-                    fiksasi_kateter_dengan_plester=Double.parseDouble(rs.getString("fiksasi_kateter_dengan_plester").replaceAll("Ya","1").replaceAll("Tidak","0"));
-                    ttlfiksasi_kateter_dengan_plester=ttlfiksasi_kateter_dengan_plester+fiksasi_kateter_dengan_plester;
-                    urinebag_menggantung_tidak_menyentuh_lantai=Double.parseDouble(rs.getString("urinebag_menggantung_tidak_menyentuh_lantai").replaceAll("Ya","1").replaceAll("Tidak","0"));
-                    ttlurinebag_menggantung_tidak_menyentuh_lantai=ttlurinebag_menggantung_tidak_menyentuh_lantai+urinebag_menggantung_tidak_menyentuh_lantai;
-                    ttlpenilaian=ttlpenilaian+(((pemasangan_sesuai_indikasi+hand_hygiene+menggunakan_apd_yang_tepat+pemasangan_menggunakan_alat_steril+segera_dilepas_setelah_tidak_diperlukan+pengisian_balon_sesuai_petunjuk+fiksasi_kateter_dengan_plester+urinebag_menggantung_tidak_menyentuh_lantai)/8)*100);
-                    tabMode.addRow(new String[]{
+                    pembagi=0;
+                    pemasangan_sesuai_indikasi=0;hand_hygiene=0;menggunakan_apd_yang_tepat=0;pemasangan_menggunakan_alat_steril=0;segera_dilepas_setelah_tidak_diperlukan=0;pengisian_balon_sesuai_petunjuk=0;fiksasi_kateter_dengan_plester=0;urinebag_menggantung_tidak_menyentuh_lantai=0;
+
+                    if(!rs.getString("pemasangan_sesuai_indikasi").equals("NA")){
+                        pemasangan_sesuai_indikasi=Double.parseDouble(rs.getString("pemasangan_sesuai_indikasi").replaceAll("Ya","1").replaceAll("Tidak","0"));
+                        ttlpemasangan_sesuai_indikasi=ttlpemasangan_sesuai_indikasi+pemasangan_sesuai_indikasi;
+                        pembagi++;
+                    }else{
+                        napemasangan_sesuai_indikasi++;
+                    }
+
+                    if(!rs.getString("hand_hygiene").equals("NA")){
+                        hand_hygiene=Double.parseDouble(rs.getString("hand_hygiene").replaceAll("Ya","1").replaceAll("Tidak","0"));
+                        ttlhand_hygiene=ttlhand_hygiene+hand_hygiene;
+                        pembagi++;
+                    }else{
+                        nahand_hygiene++;
+                    }
+
+                    if(!rs.getString("menggunakan_apd_yang_tepat").equals("NA")){
+                        menggunakan_apd_yang_tepat=Double.parseDouble(rs.getString("menggunakan_apd_yang_tepat").replaceAll("Ya","1").replaceAll("Tidak","0"));
+                        ttlmenggunakan_apd_yang_tepat=ttlmenggunakan_apd_yang_tepat+menggunakan_apd_yang_tepat;
+                        pembagi++;
+                    }else{
+                        namenggunakan_apd_yang_tepat++;
+                    }
+
+                    if(!rs.getString("pemasangan_menggunakan_alat_steril").equals("NA")){
+                        pemasangan_menggunakan_alat_steril=Double.parseDouble(rs.getString("pemasangan_menggunakan_alat_steril").replaceAll("Ya","1").replaceAll("Tidak","0"));
+                        ttlpemasangan_menggunakan_alat_steril=ttlpemasangan_menggunakan_alat_steril+pemasangan_menggunakan_alat_steril;
+                        pembagi++;
+                    }else{
+                        napemasangan_menggunakan_alat_steril++;
+                    }
+
+                    if(!rs.getString("segera_dilepas_setelah_tidak_diperlukan").equals("NA")){
+                        segera_dilepas_setelah_tidak_diperlukan=Double.parseDouble(rs.getString("segera_dilepas_setelah_tidak_diperlukan").replaceAll("Ya","1").replaceAll("Tidak","0"));
+                        ttlsegera_dilepas_setelah_tidak_diperlukan=ttlsegera_dilepas_setelah_tidak_diperlukan+segera_dilepas_setelah_tidak_diperlukan;
+                        pembagi++;
+                    }else{
+                        nasegera_dilepas_setelah_tidak_diperlukan++;
+                    }
+
+                    if(!rs.getString("pengisian_balon_sesuai_petunjuk").equals("NA")){
+                        pengisian_balon_sesuai_petunjuk=Double.parseDouble(rs.getString("pengisian_balon_sesuai_petunjuk").replaceAll("Ya","1").replaceAll("Tidak","0"));
+                        ttlpengisian_balon_sesuai_petunjuk=ttlpengisian_balon_sesuai_petunjuk+pengisian_balon_sesuai_petunjuk;
+                        pembagi++;
+                    }else{
+                        napengisian_balon_sesuai_petunjuk++;
+                    }
+
+                    if(!rs.getString("fiksasi_kateter_dengan_plester").equals("NA")){
+                        fiksasi_kateter_dengan_plester=Double.parseDouble(rs.getString("fiksasi_kateter_dengan_plester").replaceAll("Ya","1").replaceAll("Tidak","0"));
+                        ttlfiksasi_kateter_dengan_plester=ttlfiksasi_kateter_dengan_plester+fiksasi_kateter_dengan_plester;
+                        pembagi++;
+                    }else{
+                        nafiksasi_kateter_dengan_plester++;
+                    }
+
+                    if(!rs.getString("urinebag_menggantung_tidak_menyentuh_lantai").equals("NA")){
+                        urinebag_menggantung_tidak_menyentuh_lantai=Double.parseDouble(rs.getString("urinebag_menggantung_tidak_menyentuh_lantai").replaceAll("Ya","1").replaceAll("Tidak","0"));
+                        ttlurinebag_menggantung_tidak_menyentuh_lantai=ttlurinebag_menggantung_tidak_menyentuh_lantai+urinebag_menggantung_tidak_menyentuh_lantai;
+                        pembagi++;
+                    }else{
+                        naurinebag_menggantung_tidak_menyentuh_lantai++;
+                    }
+
+                    ttlpenilaian=ttlpenilaian+(((pemasangan_sesuai_indikasi+hand_hygiene+menggunakan_apd_yang_tepat+pemasangan_menggunakan_alat_steril+segera_dilepas_setelah_tidak_diperlukan+pengisian_balon_sesuai_petunjuk+fiksasi_kateter_dengan_plester+urinebag_menggantung_tidak_menyentuh_lantai)/pembagi)*100);
+                    tabMode.addRow(new Object[]{
                         rs.getString("tanggal"),rs.getString("id_ruang"),rs.getString("nama_ruang"),rs.getString("pemasangan_sesuai_indikasi"),rs.getString("hand_hygiene"),
                         rs.getString("menggunakan_apd_yang_tepat"),rs.getString("pemasangan_menggunakan_alat_steril"),rs.getString("segera_dilepas_setelah_tidak_diperlukan"),rs.getString("pengisian_balon_sesuai_petunjuk"),rs.getString("fiksasi_kateter_dengan_plester"),rs.getString("urinebag_menggantung_tidak_menyentuh_lantai"),
-                        Math.round(((pemasangan_sesuai_indikasi+hand_hygiene+menggunakan_apd_yang_tepat+pemasangan_menggunakan_alat_steril+segera_dilepas_setelah_tidak_diperlukan+pengisian_balon_sesuai_petunjuk+fiksasi_kateter_dengan_plester+urinebag_menggantung_tidak_menyentuh_lantai)/8)*100)+" %"
+                        Math.round(((pemasangan_sesuai_indikasi+hand_hygiene+menggunakan_apd_yang_tepat+pemasangan_menggunakan_alat_steril+segera_dilepas_setelah_tidak_diperlukan+pengisian_balon_sesuai_petunjuk+fiksasi_kateter_dengan_plester+urinebag_menggantung_tidak_menyentuh_lantai)/pembagi)*100)+" %"
                     });
                     i++;
                 }
                 i=i-1;
                 if(i>0){
-                    tabMode.addRow(new String[]{
-                        "","Ya",":",""+ttlpemasangan_sesuai_indikasi,""+ttlhand_hygiene,""+ttlmenggunakan_apd_yang_tepat,""+ttlpemasangan_menggunakan_alat_steril,""+ttlsegera_dilepas_setelah_tidak_diperlukan,""+ttlpengisian_balon_sesuai_petunjuk,""+ttlfiksasi_kateter_dengan_plester,""+ttlurinebag_menggantung_tidak_menyentuh_lantai,""+(pemasangan_sesuai_indikasi+hand_hygiene+menggunakan_apd_yang_tepat+pemasangan_menggunakan_alat_steril+segera_dilepas_setelah_tidak_diperlukan+pengisian_balon_sesuai_petunjuk+fiksasi_kateter_dengan_plester+urinebag_menggantung_tidak_menyentuh_lantai)
+                    tabMode.addRow(new Object[]{
+                        "","NA",":",""+napemasangan_sesuai_indikasi,""+nahand_hygiene,""+namenggunakan_apd_yang_tepat,""+napemasangan_menggunakan_alat_steril,""+nasegera_dilepas_setelah_tidak_diperlukan,""+napengisian_balon_sesuai_petunjuk,""+nafiksasi_kateter_dengan_plester,""+naurinebag_menggantung_tidak_menyentuh_lantai,
+                        ""+(napemasangan_sesuai_indikasi+nahand_hygiene+namenggunakan_apd_yang_tepat+napemasangan_menggunakan_alat_steril+nasegera_dilepas_setelah_tidak_diperlukan+napengisian_balon_sesuai_petunjuk+nafiksasi_kateter_dengan_plester+naurinebag_menggantung_tidak_menyentuh_lantai)
                     });
-                    tabMode.addRow(new String[]{
-                        "","Tidak",":",""+(i-ttlpemasangan_sesuai_indikasi),""+(i-ttlhand_hygiene),""+(i-ttlmenggunakan_apd_yang_tepat),""+(i-ttlpemasangan_menggunakan_alat_steril),""+(i-ttlsegera_dilepas_setelah_tidak_diperlukan),""+(i-ttlpengisian_balon_sesuai_petunjuk),""+(i-ttlfiksasi_kateter_dengan_plester),""+(i-ttlurinebag_menggantung_tidak_menyentuh_lantai),""+((i-ttlpemasangan_sesuai_indikasi)+
-                        (i-ttlhand_hygiene)+(i-ttlmenggunakan_apd_yang_tepat)+(i-ttlpemasangan_menggunakan_alat_steril)+(i-ttlsegera_dilepas_setelah_tidak_diperlukan)+(i-ttlpengisian_balon_sesuai_petunjuk)+(i-ttlfiksasi_kateter_dengan_plester)+(i-ttlurinebag_menggantung_tidak_menyentuh_lantai))
+                    tabMode.addRow(new Object[]{
+                        "","Ya",":",""+ttlpemasangan_sesuai_indikasi,""+ttlhand_hygiene,""+ttlmenggunakan_apd_yang_tepat,""+ttlpemasangan_menggunakan_alat_steril,""+ttlsegera_dilepas_setelah_tidak_diperlukan,""+ttlpengisian_balon_sesuai_petunjuk,""+ttlfiksasi_kateter_dengan_plester,""+ttlurinebag_menggantung_tidak_menyentuh_lantai,""+(ttlpemasangan_sesuai_indikasi+ttlhand_hygiene+ttlmenggunakan_apd_yang_tepat+ttlpemasangan_menggunakan_alat_steril+ttlsegera_dilepas_setelah_tidak_diperlukan+ttlpengisian_balon_sesuai_petunjuk+ttlfiksasi_kateter_dengan_plester+ttlurinebag_menggantung_tidak_menyentuh_lantai)
                     });
-                    tabMode.addRow(new String[]{
-                        "","Rata-rata",":",Math.round((ttlpemasangan_sesuai_indikasi/i)*100)+" %",Math.round((ttlhand_hygiene/i)*100)+" %",Math.round((ttlmenggunakan_apd_yang_tepat/i)*100)+" %",
-                        Math.round((ttlpemasangan_menggunakan_alat_steril/i)*100)+" %",Math.round((ttlsegera_dilepas_setelah_tidak_diperlukan/i)*100)+" %",Math.round((ttlpengisian_balon_sesuai_petunjuk/i)*100)+" %",Math.round((ttlfiksasi_kateter_dengan_plester/i)*100)+" %",Math.round((ttlurinebag_menggantung_tidak_menyentuh_lantai/i)*100)+" %",Math.round(ttlpenilaian/i)+" %"
+                    tabMode.addRow(new Object[]{
+                        "","Tidak",":",""+(i-ttlpemasangan_sesuai_indikasi-napemasangan_sesuai_indikasi),""+(i-ttlhand_hygiene-nahand_hygiene),""+(i-ttlmenggunakan_apd_yang_tepat-namenggunakan_apd_yang_tepat),""+(i-ttlpemasangan_menggunakan_alat_steril-napemasangan_menggunakan_alat_steril),""+(i-ttlsegera_dilepas_setelah_tidak_diperlukan-nasegera_dilepas_setelah_tidak_diperlukan),""+(i-ttlpengisian_balon_sesuai_petunjuk-napengisian_balon_sesuai_petunjuk),""+(i-ttlfiksasi_kateter_dengan_plester-nafiksasi_kateter_dengan_plester),""+(i-ttlurinebag_menggantung_tidak_menyentuh_lantai-naurinebag_menggantung_tidak_menyentuh_lantai),""+((i-ttlpemasangan_sesuai_indikasi-napemasangan_sesuai_indikasi)+
+                        (i-ttlhand_hygiene-nahand_hygiene)+(i-ttlmenggunakan_apd_yang_tepat-namenggunakan_apd_yang_tepat)+(i-ttlpemasangan_menggunakan_alat_steril-napemasangan_menggunakan_alat_steril)+(i-ttlsegera_dilepas_setelah_tidak_diperlukan-nasegera_dilepas_setelah_tidak_diperlukan)+(i-ttlpengisian_balon_sesuai_petunjuk-napengisian_balon_sesuai_petunjuk)+(i-ttlfiksasi_kateter_dengan_plester-nafiksasi_kateter_dengan_plester)+(i-ttlurinebag_menggantung_tidak_menyentuh_lantai-naurinebag_menggantung_tidak_menyentuh_lantai))
+                    });
+                    tabMode.addRow(new Object[]{
+                        "","Rata-rata",":",Math.round((ttlpemasangan_sesuai_indikasi/(i-napemasangan_sesuai_indikasi))*100)+" %",Math.round((ttlhand_hygiene/(i-nahand_hygiene))*100)+" %",Math.round((ttlmenggunakan_apd_yang_tepat/(i-namenggunakan_apd_yang_tepat))*100)+" %",
+                        Math.round((ttlpemasangan_menggunakan_alat_steril/(i-napemasangan_menggunakan_alat_steril))*100)+" %",Math.round((ttlsegera_dilepas_setelah_tidak_diperlukan/(i-nasegera_dilepas_setelah_tidak_diperlukan))*100)+" %",Math.round((ttlpengisian_balon_sesuai_petunjuk/(i-napengisian_balon_sesuai_petunjuk))*100)+" %",Math.round((ttlfiksasi_kateter_dengan_plester/(i-nafiksasi_kateter_dengan_plester))*100)+" %",Math.round((ttlurinebag_menggantung_tidak_menyentuh_lantai/(i-naurinebag_menggantung_tidak_menyentuh_lantai))*100)+" %",Math.round(ttlpenilaian/i)+" %"
                     });
                 }
             } catch (Exception e) {
@@ -1255,5 +1320,37 @@ public final class DlgAuditBundleISK extends javax.swing.JDialog {
         };
         // Timer
         new Timer(1000, taskPerformer).start();
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

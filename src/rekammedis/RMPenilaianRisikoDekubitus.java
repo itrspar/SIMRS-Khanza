@@ -17,6 +17,7 @@ import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.sql.Connection;
@@ -26,9 +27,14 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -47,7 +53,9 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;
     private int i=0;    
-    private DlgCariPetugas petugas=new DlgCariPetugas(null,false);
+    private DlgCariPetugas petugas;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
     private String finger="";
     /** Creates new form DlgRujuk
      * @param parent
@@ -61,7 +69,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         tabMode=new DefaultTableModel(null,new Object[]{
             "No.Rawat","No.R.M.","Nama Pasien","Tgl.Lahir","JK","Tanggal","Kondisi Fisik","N.N. 1",
             "Status Mental","N.N. 2","Aktifitas","N.N. 3","Mobilitas","N.N. 4","Inkontinensia","N.N. 5",
-            "Total","Status/Kategori","NIP","Petugas"
+            "Total","Status/Kategori","Pentalaksanaan","NIP","Petugas"
         }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -71,7 +79,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 20; i++) {
+        for (i = 0; i < 21; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(105);
@@ -113,59 +121,15 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
                 column.setPreferredWidth(85);
             }else if(i==19){
                 column.setPreferredWidth(150);
+            }else if(i==20){
+                column.setPreferredWidth(250);
             }
         }
         tbObat.setDefaultRenderer(Object.class, new WarnaTable());
 
         TNoRw.setDocument(new batasInput((byte)17).getKata(TNoRw));
-        NIP.setDocument(new batasInput((byte)20).getKata(NIP));
+        KdPetugas.setDocument(new batasInput((byte)20).getKata(KdPetugas));
         TCari.setDocument(new batasInput((int)100).getKata(TCari));
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        petugas.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(petugas.getTable().getSelectedRow()!= -1){                   
-                    NIP.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
-                    NamaPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
-                }  
-                NIP.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
         
         ChkInput.setSelected(false);
         isForm();
@@ -222,9 +186,9 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         Detik = new widget.ComboBox();
         ChkKejadian = new widget.CekBox();
         jLabel18 = new widget.Label();
-        NIP = new widget.TextBox();
-        NamaPetugas = new widget.TextBox();
-        btnPetugas = new widget.Button();
+        KdPetugas = new widget.TextBox();
+        NmPetugas = new widget.TextBox();
+        BtnPetugas = new widget.Button();
         jLabel8 = new widget.Label();
         TglLahir = new widget.TextBox();
         jLabel57 = new widget.Label();
@@ -253,6 +217,9 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         jSeparator2 = new javax.swing.JSeparator();
         TingkatResiko1 = new widget.Label();
         Status = new widget.TextBox();
+        jLabel31 = new widget.Label();
+        scrollPane2 = new widget.ScrollPane();
+        Saran = new widget.TextArea();
 
         jPopupMenu1.setName("jPopupMenu1"); // NOI18N
 
@@ -260,7 +227,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         MnPenilaianRisikoDekubitus.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         MnPenilaianRisikoDekubitus.setForeground(new java.awt.Color(50, 50, 50));
         MnPenilaianRisikoDekubitus.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
-        MnPenilaianRisikoDekubitus.setText("Formulir Penilaian Risiko Dekubitus");
+        MnPenilaianRisikoDekubitus.setText("Formulir Pengkajian Risiko Dekubitus");
         MnPenilaianRisikoDekubitus.setName("MnPenilaianRisikoDekubitus"); // NOI18N
         MnPenilaianRisikoDekubitus.setPreferredSize(new java.awt.Dimension(290, 26));
         MnPenilaianRisikoDekubitus.addActionListener(new java.awt.event.ActionListener() {
@@ -276,8 +243,13 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
-        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Penilaian Risiko Dekubitus ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
+        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Pengkajian Risiko Dekubitus ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
         internalFrame1.setName("internalFrame1"); // NOI18N
         internalFrame1.setLayout(new java.awt.BorderLayout(1, 1));
@@ -443,7 +415,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "15-06-2023" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "07-09-2024" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -457,7 +429,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "15-06-2023" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "07-09-2024" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -518,7 +490,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
 
         PanelInput.setName("PanelInput"); // NOI18N
         PanelInput.setOpaque(false);
-        PanelInput.setPreferredSize(new java.awt.Dimension(192, 206));
+        PanelInput.setPreferredSize(new java.awt.Dimension(192, 300));
         PanelInput.setLayout(new java.awt.BorderLayout(1, 1));
 
         ChkInput.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/143.png"))); // NOI18N
@@ -578,7 +550,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         TPasien.setBounds(336, 10, 285, 23);
 
         Tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "15-06-2023" }));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "07-09-2024" }));
         Tanggal.setDisplayFormat("dd-MM-yyyy");
         Tanggal.setName("Tanggal"); // NOI18N
         Tanggal.setOpaque(false);
@@ -651,33 +623,33 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         FormInput.add(jLabel18);
         jLabel18.setBounds(400, 40, 70, 23);
 
-        NIP.setEditable(false);
-        NIP.setHighlighter(null);
-        NIP.setName("NIP"); // NOI18N
-        FormInput.add(NIP);
-        NIP.setBounds(474, 40, 94, 23);
+        KdPetugas.setEditable(false);
+        KdPetugas.setHighlighter(null);
+        KdPetugas.setName("KdPetugas"); // NOI18N
+        FormInput.add(KdPetugas);
+        KdPetugas.setBounds(474, 40, 94, 23);
 
-        NamaPetugas.setEditable(false);
-        NamaPetugas.setName("NamaPetugas"); // NOI18N
-        FormInput.add(NamaPetugas);
-        NamaPetugas.setBounds(570, 40, 187, 23);
+        NmPetugas.setEditable(false);
+        NmPetugas.setName("NmPetugas"); // NOI18N
+        FormInput.add(NmPetugas);
+        NmPetugas.setBounds(570, 40, 187, 23);
 
-        btnPetugas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
-        btnPetugas.setMnemonic('2');
-        btnPetugas.setToolTipText("ALt+2");
-        btnPetugas.setName("btnPetugas"); // NOI18N
-        btnPetugas.addActionListener(new java.awt.event.ActionListener() {
+        BtnPetugas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
+        BtnPetugas.setMnemonic('2');
+        BtnPetugas.setToolTipText("ALt+2");
+        BtnPetugas.setName("BtnPetugas"); // NOI18N
+        BtnPetugas.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnPetugasActionPerformed(evt);
+                BtnPetugasActionPerformed(evt);
             }
         });
-        btnPetugas.addKeyListener(new java.awt.event.KeyAdapter() {
+        BtnPetugas.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
-                btnPetugasKeyPressed(evt);
+                BtnPetugasKeyPressed(evt);
             }
         });
-        FormInput.add(btnPetugas);
-        btnPetugas.setBounds(761, 40, 28, 23);
+        FormInput.add(BtnPetugas);
+        BtnPetugas.setBounds(761, 40, 28, 23);
 
         jLabel8.setText("Tgl.Lahir :");
         jLabel8.setName("jLabel8"); // NOI18N
@@ -885,6 +857,29 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         FormInput.add(Status);
         Status.setBounds(479, 150, 225, 23);
 
+        jLabel31.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel31.setText("Penatalaksanaan :");
+        jLabel31.setName("jLabel31"); // NOI18N
+        FormInput.add(jLabel31);
+        jLabel31.setBounds(10, 190, 100, 23);
+
+        scrollPane2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        scrollPane2.setName("scrollPane2"); // NOI18N
+
+        Saran.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+        Saran.setColumns(20);
+        Saran.setRows(5);
+        Saran.setName("Saran"); // NOI18N
+        Saran.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                SaranKeyPressed(evt);
+            }
+        });
+        scrollPane2.setViewportView(Saran);
+
+        FormInput.add(scrollPane2);
+        scrollPane2.setBounds(30, 210, 755, 43);
+
         scrollInput.setViewportView(FormInput);
 
         PanelInput.add(scrollInput, java.awt.BorderLayout.CENTER);
@@ -911,20 +906,20 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
         if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"pasien");
-        }else if(NIP.getText().trim().equals("")||NamaPetugas.getText().trim().equals("")){
-            Valid.textKosong(NIP,"Petugas");
+        }else if(KdPetugas.getText().trim().equals("")||NmPetugas.getText().trim().equals("")){
+            Valid.textKosong(KdPetugas,"Petugas");
         }else{
-            if(Sequel.menyimpantf("penilaian_risiko_dekubitus","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data",15,new String[]{
+            if(Sequel.menyimpantf("penilaian_risiko_dekubitus","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data",16,new String[]{
                 TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
                 SkalaResiko1.getSelectedItem().toString(),NilaiResiko1.getText(),SkalaResiko2.getSelectedItem().toString(),NilaiResiko2.getText(),
                 SkalaResiko3.getSelectedItem().toString(),NilaiResiko3.getText(),SkalaResiko4.getSelectedItem().toString(),NilaiResiko4.getText(), 
-                SkalaResiko5.getSelectedItem().toString(),NilaiResiko5.getText(),NilaiResikoTotal.getText(),Status.getText(),NIP.getText()
+                SkalaResiko5.getSelectedItem().toString(),NilaiResiko5.getText(),NilaiResikoTotal.getText(),Status.getText(),Saran.getText(),KdPetugas.getText()
             })==true){
-                tabMode.addRow(new String[]{
+                tabMode.addRow(new Object[]{
                     TNoRw.getText(),TNoRM.getText(),TPasien.getText(),TglLahir.getText(),JK.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
                     SkalaResiko1.getSelectedItem().toString(),NilaiResiko1.getText(),SkalaResiko2.getSelectedItem().toString(),NilaiResiko2.getText(),
                     SkalaResiko3.getSelectedItem().toString(),NilaiResiko3.getText(),SkalaResiko4.getSelectedItem().toString(),NilaiResiko4.getText(), 
-                    SkalaResiko5.getSelectedItem().toString(),NilaiResiko5.getText(),NilaiResikoTotal.getText(),Status.getText(),NIP.getText(),NamaPetugas.getText()
+                    SkalaResiko5.getSelectedItem().toString(),NilaiResiko5.getText(),NilaiResikoTotal.getText(),Status.getText(),Saran.getText(),KdPetugas.getText(),NmPetugas.getText()
                 });
                 emptTeks();
                 LCount.setText(""+tabMode.getRowCount());
@@ -957,7 +952,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
             if(akses.getkode().equals("Admin Utama")){
                 hapus();
             }else{
-                if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString())){
+                if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString())){
                     hapus();
                 }else{
                     JOptionPane.showMessageDialog(null,"Hanya bisa dihapus oleh petugas yang bersangkutan..!!");
@@ -979,14 +974,14 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
     private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnEditActionPerformed
         if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"pasien");
-        }else if(NIP.getText().trim().equals("")||NamaPetugas.getText().trim().equals("")){
-            Valid.textKosong(NIP,"Petugas");
+        }else if(KdPetugas.getText().trim().equals("")||NmPetugas.getText().trim().equals("")){
+            Valid.textKosong(KdPetugas,"Petugas");
         }else{
             if(tbObat.getSelectedRow()>-1){
                 if(akses.getkode().equals("Admin Utama")){
                     ganti();
                 }else{
-                    if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString())){
+                    if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString())){
                         ganti();
                     }else{
                         JOptionPane.showMessageDialog(null,"Hanya bisa diganti oleh petugas yang bersangkutan..!!");
@@ -1007,7 +1002,6 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnEditKeyPressed
 
     private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
-        petugas.dispose();
         dispose();
 }//GEN-LAST:event_BtnKeluarActionPerformed
 
@@ -1032,12 +1026,12 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
             param.put("emailrs",akses.getemailrs());   
             param.put("logo",Sequel.cariGambar("select setting.logo from setting")); 
             if(TCari.getText().trim().equals("")){
-                Valid.MyReportqry("rptPenilaianRisikoDekubitas.jasper","report","::[ Data Penilaian Risiko Dekubitus ]::",
+                Valid.MyReportqry("rptPenilaianRisikoDekubitas.jasper","report","::[ Data Pengkajian Risiko Dekubitus ]::",
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,penilaian_risiko_dekubitus.tanggal,"+
                     "penilaian_risiko_dekubitus.kondisi_fisik,penilaian_risiko_dekubitus.kondisi_fisik_nilai,penilaian_risiko_dekubitus.status_mental,"+
                     "penilaian_risiko_dekubitus.status_mental_nilai,penilaian_risiko_dekubitus.aktifitas,penilaian_risiko_dekubitus.aktifitas_nilai,"+
                     "penilaian_risiko_dekubitus.mobilitas,penilaian_risiko_dekubitus.mobilitas_nilai,penilaian_risiko_dekubitus.inkontinensia,"+
-                    "penilaian_risiko_dekubitus.inkontinensia_nilai,penilaian_risiko_dekubitus.totalnilai,penilaian_risiko_dekubitus.kategorinilai,"+
+                    "penilaian_risiko_dekubitus.inkontinensia_nilai,penilaian_risiko_dekubitus.totalnilai,penilaian_risiko_dekubitus.kategorinilai,penilaian_risiko_dekubitus.saran,"+
                     "penilaian_risiko_dekubitus.nip,petugas.nama "+
                     "from penilaian_risiko_dekubitus inner join reg_periksa on penilaian_risiko_dekubitus.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
@@ -1045,12 +1039,12 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
                     "penilaian_risiko_dekubitus.tanggal between '"+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:00' and '"+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59' "+
                     "order by penilaian_risiko_dekubitus.tanggal",param);
             }else{
-                Valid.MyReportqry("rptPenilaianRisikoDekubitas.jasper","report","::[ Data Penilaian Risiko Dekubitus ]::",
+                Valid.MyReportqry("rptPenilaianRisikoDekubitas.jasper","report","::[ Data Pengkajian Risiko Dekubitus ]::",
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,penilaian_risiko_dekubitus.tanggal,"+
                     "penilaian_risiko_dekubitus.kondisi_fisik,penilaian_risiko_dekubitus.kondisi_fisik_nilai,penilaian_risiko_dekubitus.status_mental,"+
                     "penilaian_risiko_dekubitus.status_mental_nilai,penilaian_risiko_dekubitus.aktifitas,penilaian_risiko_dekubitus.aktifitas_nilai,"+
                     "penilaian_risiko_dekubitus.mobilitas,penilaian_risiko_dekubitus.mobilitas_nilai,penilaian_risiko_dekubitus.inkontinensia,"+
-                    "penilaian_risiko_dekubitus.inkontinensia_nilai,penilaian_risiko_dekubitus.totalnilai,penilaian_risiko_dekubitus.kategorinilai,"+
+                    "penilaian_risiko_dekubitus.inkontinensia_nilai,penilaian_risiko_dekubitus.totalnilai,penilaian_risiko_dekubitus.kategorinilai,penilaian_risiko_dekubitus.saran,"+
                     "penilaian_risiko_dekubitus.nip,petugas.nama "+
                     "from penilaian_risiko_dekubitus inner join reg_periksa on penilaian_risiko_dekubitus.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
@@ -1083,7 +1077,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -1096,13 +1090,13 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
             TCari.setText("");
-            tampil();
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -1149,20 +1143,44 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
     }//GEN-LAST:event_MenitKeyPressed
 
     private void DetikKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DetikKeyPressed
-        Valid.pindah(evt,Menit,btnPetugas);
+        Valid.pindah(evt,Menit,BtnPetugas);
     }//GEN-LAST:event_DetikKeyPressed
 
-    private void btnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPetugasActionPerformed
-        petugas.emptTeks();
-        petugas.isCek();
-        petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        petugas.setLocationRelativeTo(internalFrame1);
-        petugas.setVisible(true);
-    }//GEN-LAST:event_btnPetugasActionPerformed
+    private void BtnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPetugasActionPerformed
+        if (petugas == null || !petugas.isDisplayable()) {
+            petugas=new DlgCariPetugas(null,false);
+            petugas.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            petugas.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(petugas.getTable().getSelectedRow()!= -1){                   
+                        KdPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
+                        NmPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
+                    }  
+                    BtnPetugas.requestFocus();
+                    petugas=null;
+                }
+            });
 
-    private void btnPetugasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnPetugasKeyPressed
+            petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            petugas.setLocationRelativeTo(internalFrame1);
+        }
+        if (petugas == null) return;
+        if (!petugas.isVisible()) {
+            petugas.isCek();    
+            petugas.emptTeks();
+        }
+        
+        if (petugas.isVisible()) {
+            petugas.toFront();
+            return;
+        }
+        petugas.setVisible(true); 
+    }//GEN-LAST:event_BtnPetugasActionPerformed
+
+    private void BtnPetugasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnPetugasKeyPressed
         Valid.pindah(evt,Detik,SkalaResiko1);
-    }//GEN-LAST:event_btnPetugasKeyPressed
+    }//GEN-LAST:event_BtnPetugasKeyPressed
 
     private void MnPenilaianRisikoDekubitusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnPenilaianRisikoDekubitusActionPerformed
         if(tbObat.getSelectedRow()>-1){
@@ -1176,12 +1194,12 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
             param.put("logo",Sequel.cariGambar("select setting.logo from setting")); 
             finger=Sequel.cariIsi("select sha1(sidikjari.sidikjari) from sidikjari inner join pegawai on pegawai.id=sidikjari.id where pegawai.nik=?",tbObat.getValueAt(tbObat.getSelectedRow(),18).toString());
             param.put("finger","Dikeluarkan di "+akses.getnamars()+", Kabupaten/Kota "+akses.getkabupatenrs()+"\nDitandatangani secara elektronik oleh "+tbObat.getValueAt(tbObat.getSelectedRow(),19).toString()+"\nID "+(finger.equals("")?tbObat.getValueAt(tbObat.getSelectedRow(),18).toString():finger)+"\n"+Tanggal.getSelectedItem());
-            Valid.MyReportqry("rptFormulirPenilaianRisikoDekubitus.jasper","report","::[ Formulir Penilaian Risiko Dekubitus]::",
-                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,penilaian_risiko_dekubitus.tanggal,"+
+            Valid.MyReportqry("rptFormulirPenilaianRisikoDekubitus.jasper","report","::[ Formulir Pengkajian Risiko Dekubitus]::",
+                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,pasien.tmp_lahir,penilaian_risiko_dekubitus.tanggal,"+
                     "penilaian_risiko_dekubitus.kondisi_fisik,penilaian_risiko_dekubitus.kondisi_fisik_nilai,penilaian_risiko_dekubitus.status_mental,"+
                     "penilaian_risiko_dekubitus.status_mental_nilai,penilaian_risiko_dekubitus.aktifitas,penilaian_risiko_dekubitus.aktifitas_nilai,"+
                     "penilaian_risiko_dekubitus.mobilitas,penilaian_risiko_dekubitus.mobilitas_nilai,penilaian_risiko_dekubitus.inkontinensia,"+
-                    "penilaian_risiko_dekubitus.inkontinensia_nilai,penilaian_risiko_dekubitus.totalnilai,penilaian_risiko_dekubitus.kategorinilai,"+
+                    "penilaian_risiko_dekubitus.inkontinensia_nilai,penilaian_risiko_dekubitus.totalnilai,penilaian_risiko_dekubitus.kategorinilai,penilaian_risiko_dekubitus.saran,"+
                     "penilaian_risiko_dekubitus.nip,petugas.nama "+
                     "from penilaian_risiko_dekubitus inner join reg_periksa on penilaian_risiko_dekubitus.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
@@ -1203,7 +1221,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
     }//GEN-LAST:event_SkalaResiko1ItemStateChanged
 
     private void SkalaResiko1KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_SkalaResiko1KeyPressed
-        Valid.pindah(evt,btnPetugas,SkalaResiko2);
+        Valid.pindah(evt,BtnPetugas,SkalaResiko2);
     }//GEN-LAST:event_SkalaResiko1KeyPressed
 
     private void SkalaResiko2ItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_SkalaResiko2ItemStateChanged
@@ -1274,6 +1292,35 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         Valid.pindah(evt,SkalaResiko4,BtnSimpan);
     }//GEN-LAST:event_SkalaResiko5KeyPressed
 
+    private void SaranKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_SaranKeyPressed
+        Valid.pindah2(evt,Status,BtnSimpan);
+    }//GEN-LAST:event_SaranKeyPressed
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
+
     /**
     * @param args the command line arguments
     */
@@ -1297,6 +1344,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
     private widget.Button BtnEdit;
     private widget.Button BtnHapus;
     private widget.Button BtnKeluar;
+    private widget.Button BtnPetugas;
     private widget.Button BtnPrint;
     private widget.Button BtnSimpan;
     private widget.CekBox ChkInput;
@@ -1307,18 +1355,19 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
     private widget.PanelBiasa FormInput;
     private widget.TextBox JK;
     private widget.ComboBox Jam;
+    private widget.TextBox KdPetugas;
     private widget.Label LCount;
     private widget.ComboBox Menit;
     private javax.swing.JMenuItem MnPenilaianRisikoDekubitus;
-    private widget.TextBox NIP;
-    private widget.TextBox NamaPetugas;
     private widget.TextBox NilaiResiko1;
     private widget.TextBox NilaiResiko2;
     private widget.TextBox NilaiResiko3;
     private widget.TextBox NilaiResiko4;
     private widget.TextBox NilaiResiko5;
     private widget.TextBox NilaiResikoTotal;
+    private widget.TextBox NmPetugas;
     private javax.swing.JPanel PanelInput;
+    private widget.TextArea Saran;
     private widget.ScrollPane Scroll;
     private widget.ComboBox SkalaResiko1;
     private widget.ComboBox SkalaResiko2;
@@ -1350,6 +1399,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
     private widget.Label jLabel229;
     private widget.Label jLabel231;
     private widget.Label jLabel235;
+    private widget.Label jLabel31;
     private widget.Label jLabel4;
     private widget.Label jLabel57;
     private widget.Label jLabel6;
@@ -1361,10 +1411,11 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
     private widget.panelisi panelGlass8;
     private widget.panelisi panelGlass9;
     private widget.ScrollPane scrollInput;
+    private widget.ScrollPane scrollPane2;
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
     
-    public void tampil() {
+    private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
             if(TCari.getText().toString().trim().equals("")){
@@ -1373,7 +1424,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
                     "penilaian_risiko_dekubitus.kondisi_fisik,penilaian_risiko_dekubitus.kondisi_fisik_nilai,penilaian_risiko_dekubitus.status_mental,"+
                     "penilaian_risiko_dekubitus.status_mental_nilai,penilaian_risiko_dekubitus.aktifitas,penilaian_risiko_dekubitus.aktifitas_nilai,"+
                     "penilaian_risiko_dekubitus.mobilitas,penilaian_risiko_dekubitus.mobilitas_nilai,penilaian_risiko_dekubitus.inkontinensia,"+
-                    "penilaian_risiko_dekubitus.inkontinensia_nilai,penilaian_risiko_dekubitus.totalnilai,penilaian_risiko_dekubitus.kategorinilai,"+
+                    "penilaian_risiko_dekubitus.inkontinensia_nilai,penilaian_risiko_dekubitus.totalnilai,penilaian_risiko_dekubitus.kategorinilai,penilaian_risiko_dekubitus.saran,"+
                     "penilaian_risiko_dekubitus.nip,petugas.nama "+
                     "from penilaian_risiko_dekubitus inner join reg_periksa on penilaian_risiko_dekubitus.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
@@ -1385,7 +1436,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
                     "penilaian_risiko_dekubitus.kondisi_fisik,penilaian_risiko_dekubitus.kondisi_fisik_nilai,penilaian_risiko_dekubitus.status_mental,"+
                     "penilaian_risiko_dekubitus.status_mental_nilai,penilaian_risiko_dekubitus.aktifitas,penilaian_risiko_dekubitus.aktifitas_nilai,"+
                     "penilaian_risiko_dekubitus.mobilitas,penilaian_risiko_dekubitus.mobilitas_nilai,penilaian_risiko_dekubitus.inkontinensia,"+
-                    "penilaian_risiko_dekubitus.inkontinensia_nilai,penilaian_risiko_dekubitus.totalnilai,penilaian_risiko_dekubitus.kategorinilai,"+
+                    "penilaian_risiko_dekubitus.inkontinensia_nilai,penilaian_risiko_dekubitus.totalnilai,penilaian_risiko_dekubitus.kategorinilai,penilaian_risiko_dekubitus.saran,"+
                     "penilaian_risiko_dekubitus.nip,petugas.nama "+
                     "from penilaian_risiko_dekubitus inner join reg_periksa on penilaian_risiko_dekubitus.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
@@ -1410,11 +1461,11 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
                     
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode.addRow(new String[]{
-                        rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("tgl_lahir"),rs.getString("jk"),rs.getString("tanggal"),
+                    tabMode.addRow(new Object[]{
+                        rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getDate("tgl_lahir"),rs.getString("jk"),rs.getString("tanggal"),
                         rs.getString("kondisi_fisik"),rs.getString("kondisi_fisik_nilai"),rs.getString("status_mental"),rs.getString("status_mental_nilai"),rs.getString("aktifitas"),
                         rs.getString("aktifitas_nilai"),rs.getString("mobilitas"),rs.getString("mobilitas_nilai"),rs.getString("inkontinensia"),rs.getString("inkontinensia_nilai"),
-                        rs.getString("totalnilai"),rs.getString("kategorinilai"),rs.getString("nip"),rs.getString("nama")
+                        rs.getString("totalnilai"),rs.getString("kategorinilai"),rs.getString("saran"),rs.getString("nip"),rs.getString("nama")
                     });
                 }
             } catch (Exception e) {
@@ -1447,6 +1498,9 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         NilaiResiko5.setText("4");
         NilaiResikoTotal.setText("20");
         Status.setText("Risiko Rendah");
+        Saran.setText("Penatalaksanaan : Risiko Rendah\n"
+                                + "1. Kaji kembali setiap minggu\n"                               
+                                + "2. Kaji kembali jika ada perubahan kondisi signifikan");
         SkalaResiko1.requestFocus();
     } 
 
@@ -1469,6 +1523,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
             NilaiResiko5.setText(tbObat.getValueAt(tbObat.getSelectedRow(),15).toString());
             NilaiResikoTotal.setText(tbObat.getValueAt(tbObat.getSelectedRow(),16).toString());
             Status.setText(tbObat.getValueAt(tbObat.getSelectedRow(),17).toString());
+            Saran.setText(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString());
             Jam.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString().substring(11,13));
             Menit.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString().substring(14,16));
             Detik.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString().substring(17,19));
@@ -1519,7 +1574,7 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
     private void isForm(){
         if(ChkInput.isSelected()==true){
             ChkInput.setVisible(false);
-            PanelInput.setPreferredSize(new Dimension(WIDTH,206));
+            PanelInput.setPreferredSize(new Dimension(WIDTH,300));
             FormInput.setVisible(true);      
             ChkInput.setVisible(true);
         }else if(ChkInput.isSelected()==false){           
@@ -1536,12 +1591,12 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
         BtnEdit.setEnabled(akses.getpenilaian_risiko_dekubitus());
         BtnPrint.setEnabled(akses.getpenilaian_risiko_dekubitus()); 
         if(akses.getjml2()>=1){
-            NIP.setEditable(false);
-            btnPetugas.setEnabled(false);
-            NIP.setText(akses.getkode());
-            NamaPetugas.setText(petugas.tampil3(NIP.getText()));
-            if(NamaPetugas.getText().equals("")){
-                NIP.setText("");
+            KdPetugas.setEditable(false);
+            BtnPetugas.setEnabled(false);
+            KdPetugas.setText(akses.getkode());
+            NmPetugas.setText(Sequel.CariPetugas(KdPetugas.getText()));
+            if(NmPetugas.getText().equals("")){
+                KdPetugas.setText("");
                 JOptionPane.showMessageDialog(null,"User login bukan petugas...!!");
             }
         }            
@@ -1602,12 +1657,12 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
 
     private void ganti() {
         if(Sequel.mengedittf("penilaian_risiko_dekubitus","tanggal=? and no_rawat=?","no_rawat=?,tanggal=?,kondisi_fisik=?,kondisi_fisik_nilai=?,status_mental=?,"+
-                "status_mental_nilai=?,aktifitas=?,aktifitas_nilai=?,mobilitas=?,mobilitas_nilai=?,inkontinensia=?,inkontinensia_nilai=?,totalnilai=?,kategorinilai=?,"+
-                "nip=?",17,new String[]{
+                "status_mental_nilai=?,aktifitas=?,aktifitas_nilai=?,mobilitas=?,mobilitas_nilai=?,inkontinensia=?,inkontinensia_nilai=?,totalnilai=?,kategorinilai=?,saran=?,"+
+                "nip=?",18,new String[]{
                 TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
                 SkalaResiko1.getSelectedItem().toString(),NilaiResiko1.getText(),SkalaResiko2.getSelectedItem().toString(),NilaiResiko2.getText(),
                 SkalaResiko3.getSelectedItem().toString(),NilaiResiko3.getText(),SkalaResiko4.getSelectedItem().toString(),NilaiResiko4.getText(), 
-                SkalaResiko5.getSelectedItem().toString(),NilaiResiko5.getText(),NilaiResikoTotal.getText(),Status.getText(),NIP.getText(),
+                SkalaResiko5.getSelectedItem().toString(),NilaiResiko5.getText(),NilaiResikoTotal.getText(),Status.getText(),Saran.getText(),KdPetugas.getText(),
                 tbObat.getValueAt(tbObat.getSelectedRow(),5).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
             })==true){
             tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),0);
@@ -1628,8 +1683,9 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
             tbObat.setValueAt(NilaiResiko5.getText(),tbObat.getSelectedRow(),15);
             tbObat.setValueAt(NilaiResikoTotal.getText(),tbObat.getSelectedRow(),16);
             tbObat.setValueAt(Status.getText(),tbObat.getSelectedRow(),17);
-            tbObat.setValueAt(NIP.getText(),tbObat.getSelectedRow(),18);
-            tbObat.setValueAt(NamaPetugas.getText(),tbObat.getSelectedRow(),19);
+            tbObat.setValueAt(Saran.getText(),tbObat.getSelectedRow(),18);
+            tbObat.setValueAt(KdPetugas.getText(),tbObat.getSelectedRow(),19);
+            tbObat.setValueAt(NmPetugas.getText(),tbObat.getSelectedRow(),20);
             emptTeks();
         }
     }
@@ -1651,14 +1707,66 @@ public final class RMPenilaianRisikoDekubitus extends javax.swing.JDialog {
             NilaiResikoTotal.setText((Integer.parseInt(NilaiResiko1.getText())+Integer.parseInt(NilaiResiko2.getText())+Integer.parseInt(NilaiResiko3.getText())+Integer.parseInt(NilaiResiko4.getText())+Integer.parseInt(NilaiResiko5.getText()))+"");
             if(Integer.parseInt(NilaiResikoTotal.getText())<12){
                 Status.setText("Risiko Tinggi");
+                Saran.setText("Penatalaksanaan : Risiko Tinggi\n"
+                                + "1. Buat jadwal tertulis miring kanan dan kiri (perubahan posisi)\n"
+                                + "2. Gunakan alas yang lembut atau bantal pada area tertekan\n"
+                                + "3. KIE pasien dan keluarga untuk melaksanakan perubahan posisi 2 jam\n"
+                                + "4. Berikan mobilisasi maksimal\n"
+                                + "5. Amankan tumit\n"
+                                + "6. Menjaga kelembapan kulit, nutrisi adekuat serta resiko gesekan kulit");
             }else if(Integer.parseInt(NilaiResikoTotal.getText())<16){
                 Status.setText("Risiko Sedang");
+                Saran.setText("Penatalaksanaan : Risiko Sedang\n"
+                                + "1. Laksanakan perubahan posisi secara berkala\n"
+                                + "2. Gunakan alas yang lembut atau bantal pada area tertekan\n"
+                                + "3. KIE pasien dan keluarga untuk melaksanakan perubahan posisi 4 jam\n"
+                                + "4. Berikan mobilisasi maksimal\n"
+                                + "5. Amankan tumit\n"
+                                + "6. Menjaga kelembapan kulit, nutrisi adekuat serta resiko gesekan kulit");
             }else if(Integer.parseInt(NilaiResikoTotal.getText())>=16){
                 Status.setText("Risiko Rendah");
+                Saran.setText("Penatalaksanaan : Risiko Rendah\n"
+                                + "1. Kaji kembali setiap minggu\n"                               
+                                + "2. Kaji kembali jika ada perubahan kondisi signifikan");
             }
         } catch (Exception e) {
             NilaiResikoTotal.setText("20");
             Status.setText("Risiko Rendah");
+            Saran.setText("Penatalaksanaan : Risiko Rendah\n"
+                                + "1. Kaji kembali setiap minggu\n"                               
+                                + "2. Kaji kembali jika ada perubahan kondisi signifikan");
         }
+    }
+	
+	private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

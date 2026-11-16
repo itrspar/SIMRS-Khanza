@@ -16,6 +16,7 @@ public class KhanzaAntrianLoket2 {
      * @param args the command line arguments
      */
     public static void main(String[] args) {
+          DlgAntrian.pasangTema(); // FlatLaf: tampilan modern + tombol minimize
           DlgAntrian antrian=new DlgAntrian(null,false);
           antrian.setVisible(true);
     }

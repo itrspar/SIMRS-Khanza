@@ -15,6 +15,7 @@ import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.io.BufferedWriter;
@@ -26,8 +27,13 @@ import java.sql.ResultSet;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -49,9 +55,11 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;
     private int i=0;
-    private DlgCariPetugas petugas=new DlgCariPetugas(null,false);
+    private DlgCariPetugas petugas;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
     private StringBuilder htmlContent;
-    private String finger="",lokasifile="";
+    private String finger="",lokasifile="",bln_angka="", bln_romawi="";
     
     public SuratPersetujuanRawatInap(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
@@ -62,7 +70,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         tabMode=new DefaultTableModel(null,new Object[]{
             "No.Persetujuan","No.Rawat","No.R.M.","Nama Pasien","Umur","J.K.","Tgl.Lahir","Tanggal","Nama Pembuat Persetujuan", 
             "No.KTP P.P.","Pendidikan P.P.","Alamat Pembuat Persetujuan","No.Telp P.P.","Ruang Dipilih","Kelas Ruang",
-            "Persetujuan Terhadap","Hak Kelas","Nama & Alamat Keluarga Terdekat","Pembayaran/Pembiayaan","NIP","Nama Petugas"
+            "Persetujuan Terhadap","Hak Kelas","Nama & Alamat Keluarga Terdekat","Pembayaran/Pembiayaan","Keterangan Pembayaran","NIP","Nama Petugas"
         }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -72,7 +80,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 21; i++) {
+        for (i = 0; i < 22; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(105);
@@ -116,12 +124,14 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
                 column.setPreferredWidth(80);
             }else if(i==20){
                 column.setPreferredWidth(150);
+            }else if(i==21){
+                column.setPreferredWidth(150);
             }
         }
         tbObat.setDefaultRenderer(Object.class, new WarnaTable());
         
         TNoRw.setDocument(new batasInput((byte)17).getKata(TNoRw));    
-        NIP.setDocument(new batasInput((byte)20).getKata(NIP));  
+        KdPetugas.setDocument(new batasInput((byte)20).getKata(KdPetugas));  
         NoSurat.setDocument(new batasInput((byte)20).getKata(NoSurat));
         TCari.setDocument(new batasInput((int)100).getKata(TCari));
         NamaPJ.setDocument(new batasInput((byte)50).getKata(NamaPJ));
@@ -130,54 +140,8 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         NamaKeluarga.setDocument(new batasInput((int)130).getKata(NamaKeluarga));
         AlamatPj.setDocument(new batasInput((int)100).getKata(AlamatPj));  
         NoTelp.setDocument(new batasInput((byte)30).getKata(NoTelp));     
-        Pembiayaan.setDocument(new batasInput((byte)30).getKata(Pembiayaan));    
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        petugas.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(petugas.getTable().getSelectedRow()!= -1){                   
-                    NIP.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
-                    NamaPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
-                }  
-                NIP.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
-        
+        //Pembiayaan.setDocument(new batasInput((byte)150).getKata(Pembiayaan));    
+                        
         ChkInput.setSelected(false);
         isForm();
         
@@ -223,6 +187,8 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         LoadHTML = new widget.editorpane();
         JK = new widget.TextBox();
         Umur = new widget.TextBox();
+        jPopupMenu1 = new javax.swing.JPopupMenu();
+        MnCetakPRI = new javax.swing.JMenuItem();
         internalFrame1 = new widget.InternalFrame();
         Scroll = new widget.ScrollPane();
         tbObat = new widget.Table();
@@ -262,9 +228,9 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         jLabel17 = new widget.Label();
         LahirPasien = new widget.TextBox();
         jLabel18 = new widget.Label();
-        NIP = new widget.TextBox();
-        NamaPetugas = new widget.TextBox();
-        btnPetugas = new widget.Button();
+        KdPetugas = new widget.TextBox();
+        NmPetugas = new widget.TextBox();
+        BtnPetugas = new widget.Button();
         jLabel16 = new widget.Label();
         Tanggal = new widget.Tanggal();
         jLabel14 = new widget.Label();
@@ -283,10 +249,11 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         HakKelas = new widget.ComboBox();
         jLabel24 = new widget.Label();
         jLabel25 = new widget.Label();
-        Pembiayaan = new widget.TextBox();
         jLabel26 = new widget.Label();
         NamaKeluarga = new widget.TextBox();
         jLabel27 = new widget.Label();
+        JenisBayar = new widget.ComboBox();
+        Pembiayaan = new widget.TextBox();
         ChkInput = new widget.CekBox();
         PanelAccor = new widget.PanelBiasa();
         ChkAccor = new widget.CekBox();
@@ -307,9 +274,31 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         Umur.setHighlighter(null);
         Umur.setName("Umur"); // NOI18N
 
+        jPopupMenu1.setName("jPopupMenu1"); // NOI18N
+
+        MnCetakPRI.setBackground(new java.awt.Color(250, 250, 250));
+        MnCetakPRI.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        MnCetakPRI.setForeground(new java.awt.Color(50, 50, 50));
+        MnCetakPRI.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
+        MnCetakPRI.setText("Cetak Surat Persetujuan Rawat Inap");
+        MnCetakPRI.setToolTipText("");
+        MnCetakPRI.setName("MnCetakPRI"); // NOI18N
+        MnCetakPRI.setPreferredSize(new java.awt.Dimension(200, 26));
+        MnCetakPRI.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                MnCetakPRIActionPerformed(evt);
+            }
+        });
+        jPopupMenu1.add(MnCetakPRI);
+
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Data Persetujuan Rawat Inap ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
@@ -322,6 +311,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
 
         tbObat.setAutoCreateRowSorter(true);
         tbObat.setToolTipText("Silahkan klik untuk memilih data yang mau diedit ataupun dihapus");
+        tbObat.setComponentPopupMenu(jPopupMenu1);
         tbObat.setName("tbObat"); // NOI18N
         tbObat.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
@@ -484,7 +474,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-06-2023" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-03-2025" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -498,7 +488,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-06-2023" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-03-2025" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -595,7 +585,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         jLabel8.setText(":");
         jLabel8.setName("jLabel8"); // NOI18N
         FormInput.add(jLabel8);
-        jLabel8.setBounds(0, 180, 130, 23);
+        jLabel8.setBounds(130, 90, 10, 23);
 
         NamaPJ.setName("NamaPJ"); // NOI18N
         NamaPJ.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -604,7 +594,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
             }
         });
         FormInput.add(NamaPJ);
-        NamaPJ.setBounds(104, 90, 190, 23);
+        NamaPJ.setBounds(450, 90, 280, 23);
 
         jLabel9.setText("Pendidikan :");
         jLabel9.setName("jLabel9"); // NOI18N
@@ -621,25 +611,30 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         FormInput.add(PendidikanPJ);
         PendidikanPJ.setBounds(369, 120, 140, 23);
 
-        jLabel10.setText("Nama :");
+        jLabel10.setText("Nama Pembuat Persetujuan :");
         jLabel10.setName("jLabel10"); // NOI18N
         FormInput.add(jLabel10);
-        jLabel10.setBounds(0, 90, 100, 23);
+        jLabel10.setBounds(260, 90, 180, 23);
 
         jLabel11.setText("Alamat :");
         jLabel11.setName("jLabel11"); // NOI18N
         FormInput.add(jLabel11);
-        jLabel11.setBounds(310, 90, 55, 23);
+        jLabel11.setBounds(730, 90, 55, 23);
 
         Hubungan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Suami", "Istri", "Anak", "Ayah", "Ibu", "Saudara", "Keponakan", "Diri Saya" }));
         Hubungan.setName("Hubungan"); // NOI18N
+        Hubungan.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                HubunganItemStateChanged(evt);
+            }
+        });
         Hubungan.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 HubunganKeyPressed(evt);
             }
         });
         FormInput.add(Hubungan);
-        Hubungan.setBounds(134, 180, 110, 23);
+        Hubungan.setBounds(150, 90, 110, 23);
 
         AlamatPj.setName("AlamatPj"); // NOI18N
         AlamatPj.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -648,7 +643,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
             }
         });
         FormInput.add(AlamatPj);
-        AlamatPj.setBounds(369, 90, 364, 23);
+        AlamatPj.setBounds(790, 90, 364, 23);
 
         jLabel17.setText("Tgl.Lahir :");
         jLabel17.setName("jLabel17"); // NOI18N
@@ -665,33 +660,33 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         FormInput.add(jLabel18);
         jLabel18.setBounds(170, 40, 55, 23);
 
-        NIP.setEditable(false);
-        NIP.setHighlighter(null);
-        NIP.setName("NIP"); // NOI18N
-        FormInput.add(NIP);
-        NIP.setBounds(229, 40, 100, 23);
+        KdPetugas.setEditable(false);
+        KdPetugas.setHighlighter(null);
+        KdPetugas.setName("KdPetugas"); // NOI18N
+        FormInput.add(KdPetugas);
+        KdPetugas.setBounds(229, 40, 100, 23);
 
-        NamaPetugas.setEditable(false);
-        NamaPetugas.setName("NamaPetugas"); // NOI18N
-        FormInput.add(NamaPetugas);
-        NamaPetugas.setBounds(331, 40, 150, 23);
+        NmPetugas.setEditable(false);
+        NmPetugas.setName("NmPetugas"); // NOI18N
+        FormInput.add(NmPetugas);
+        NmPetugas.setBounds(331, 40, 150, 23);
 
-        btnPetugas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
-        btnPetugas.setMnemonic('2');
-        btnPetugas.setToolTipText("ALt+2");
-        btnPetugas.setName("btnPetugas"); // NOI18N
-        btnPetugas.addActionListener(new java.awt.event.ActionListener() {
+        BtnPetugas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
+        BtnPetugas.setMnemonic('2');
+        BtnPetugas.setToolTipText("ALt+2");
+        BtnPetugas.setName("BtnPetugas"); // NOI18N
+        BtnPetugas.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnPetugasActionPerformed(evt);
+                BtnPetugasActionPerformed(evt);
             }
         });
-        btnPetugas.addKeyListener(new java.awt.event.KeyAdapter() {
+        BtnPetugas.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
-                btnPetugasKeyPressed(evt);
+                BtnPetugasKeyPressed(evt);
             }
         });
-        FormInput.add(btnPetugas);
-        btnPetugas.setBounds(483, 40, 28, 23);
+        FormInput.add(BtnPetugas);
+        BtnPetugas.setBounds(483, 40, 28, 23);
 
         jLabel16.setText("Tanggal :");
         jLabel16.setName("jLabel16"); // NOI18N
@@ -700,10 +695,15 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         jLabel16.setBounds(0, 40, 70, 23);
 
         Tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-06-2023" }));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-03-2025" }));
         Tanggal.setDisplayFormat("dd-MM-yyyy");
         Tanggal.setName("Tanggal"); // NOI18N
         Tanggal.setOpaque(false);
+        Tanggal.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                TanggalItemStateChanged(evt);
+            }
+        });
         Tanggal.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 TanggalKeyPressed(evt);
@@ -815,21 +815,12 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         jLabel24.setText("Persetujuan Terhadap");
         jLabel24.setName("jLabel24"); // NOI18N
         FormInput.add(jLabel24);
-        jLabel24.setBounds(16, 180, 120, 23);
+        jLabel24.setBounds(20, 90, 120, 23);
 
         jLabel25.setText("Pembayaran/Pembiayaan Secara :");
         jLabel25.setName("jLabel25"); // NOI18N
         FormInput.add(jLabel25);
-        jLabel25.setBounds(269, 180, 180, 23);
-
-        Pembiayaan.setName("Pembiayaan"); // NOI18N
-        Pembiayaan.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                PembiayaanKeyPressed(evt);
-            }
-        });
-        FormInput.add(Pembiayaan);
-        Pembiayaan.setBounds(453, 180, 280, 23);
+        jLabel25.setBounds(0, 180, 180, 23);
 
         jLabel26.setText(":");
         jLabel26.setName("jLabel26"); // NOI18N
@@ -850,6 +841,20 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         jLabel27.setName("jLabel27"); // NOI18N
         FormInput.add(jLabel27);
         jLabel27.setBounds(16, 210, 180, 23);
+
+        JenisBayar.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "BPJS Kesehatan", "BPJS Ketenagakerjaan", "Umum", "Asuransi", "Perusahaan" }));
+        JenisBayar.setName("JenisBayar"); // NOI18N
+        JenisBayar.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                JenisBayarKeyPressed(evt);
+            }
+        });
+        FormInput.add(JenisBayar);
+        JenisBayar.setBounds(190, 180, 200, 23);
+
+        Pembiayaan.setName("Pembiayaan"); // NOI18N
+        FormInput.add(Pembiayaan);
+        Pembiayaan.setBounds(400, 180, 340, 24);
 
         PanelInput.add(FormInput, java.awt.BorderLayout.CENTER);
 
@@ -983,22 +988,28 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
             Valid.textKosong(NoTelp,"Nomor Telp");
         }else if(NoKTP.getText().trim().equals("")){
             Valid.textKosong(NoKTP,"Nomor KTP");
-        }else if(NamaPetugas.getText().trim().equals("")){
-            Valid.textKosong(NamaPetugas,"Petugas");
+        }else if(NmPetugas.getText().trim().equals("")){
+            Valid.textKosong(NmPetugas,"Petugas");
         }else if(NoSurat.getText().trim().equals("")){
             Valid.textKosong(NoSurat,"No.Persetujuan");
         }else{
-            if(Sequel.menyimpantf("surat_persetujuan_rawat_inap","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data",15,new String[]{
+            // 🔍 Cek apakah No.permintaan sudah ada di database
+            if(Sequel.cariInteger("SELECT COUNT(no_surat) FROM surat_persetujuan_rawat_inap WHERE no_surat=?", NoSurat.getText()) > 0){
+                // Jika sudah ada, generate ulang otomatis
+                autoNomor();
+            }
+            
+            if(Sequel.menyimpantf("surat_persetujuan_rawat_inap","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data",16,new String[]{
                     NoSurat.getText(),TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+""),NamaPJ.getText(),NoKTP.getText(),
                     PendidikanPJ.getSelectedItem().toString(),AlamatPj.getText(),NoTelp.getText(),RuangDipilih.getText(),
                     KelasDipilih.getSelectedItem().toString(),Hubungan.getSelectedItem().toString(),HakKelas.getSelectedItem().toString(),
-                    NamaKeluarga.getText(),Pembiayaan.getText(),NIP.getText()
+                    NamaKeluarga.getText(),JenisBayar.getSelectedItem().toString(),Pembiayaan.getText(),KdPetugas.getText()
                 })==true){
-                tabMode.addRow(new String[]{
+                tabMode.addRow(new Object[]{
                     NoSurat.getText(),TNoRw.getText(),TNoRM.getText(),TPasien.getText(),Umur.getText(),JK.getText(),LahirPasien.getText(),
                     Valid.SetTgl(Tanggal.getSelectedItem()+""),NamaPJ.getText(),NoKTP.getText(),PendidikanPJ.getSelectedItem().toString(),
                     AlamatPj.getText(),NoTelp.getText(),RuangDipilih.getText(),KelasDipilih.getSelectedItem().toString(),Hubungan.getSelectedItem().toString(),
-                    HakKelas.getSelectedItem().toString(),NamaKeluarga.getText(),Pembiayaan.getText(),NIP.getText(),NamaPetugas.getText()
+                    HakKelas.getSelectedItem().toString(),NamaKeluarga.getText(),JenisBayar.getSelectedItem().toString(),Pembiayaan.getText(),KdPetugas.getText(),NmPetugas.getText()
                 });
                 LCount.setText(""+tabMode.getRowCount());
                 emptTeks();
@@ -1031,7 +1042,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
             if(akses.getkode().equals("Admin Utama")){
                 hapus();
             }else{
-                if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString())){
+                if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),20).toString())){
                     hapus();
                 }else{
                     JOptionPane.showMessageDialog(null,"Hanya bisa dihapus oleh petugas yang bersangkutan..!!");
@@ -1062,8 +1073,8 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
             Valid.textKosong(NoTelp,"Nomor Telp");
         }else if(NoKTP.getText().trim().equals("")){
             Valid.textKosong(NoKTP,"Nomor KTP");
-        }else if(NamaPetugas.getText().trim().equals("")){
-            Valid.textKosong(NamaPetugas,"Petugas");
+        }else if(NmPetugas.getText().trim().equals("")){
+            Valid.textKosong(NmPetugas,"Petugas");
         }else if(NoSurat.getText().trim().equals("")){
             Valid.textKosong(NoSurat,"No.Persetujuan");
         }else{
@@ -1071,7 +1082,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
                 if(akses.getkode().equals("Admin Utama")){
                     ganti();
                 }else{
-                    if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString())){
+                    if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),20).toString())){
                         ganti();
                     }else{
                         JOptionPane.showMessageDialog(null,"Hanya bisa diganti oleh petugas yang bersangkutan..!!");
@@ -1092,7 +1103,6 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnEditKeyPressed
 
     private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
-        petugas.dispose();
         dispose();
 }//GEN-LAST:event_BtnKeluarActionPerformed
 
@@ -1130,7 +1140,8 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Persetujuan Terhadap</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Hak Kelas</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Nama & Alamat Keluarga Terdekat</b></td>"+
-                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Pembayaran/Pembiayaan</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Jenis Pembayaran/Pembiayaan</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Keterangan Pembayaran/Pembiayaan</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>NIP</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Nama Petugas</b></td>"+
                     "</tr>"
@@ -1160,6 +1171,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
                            "<td valign='top'>"+tbObat.getValueAt(i,18).toString()+"</td>"+
                            "<td valign='top'>"+tbObat.getValueAt(i,19).toString()+"</td>"+
                            "<td valign='top'>"+tbObat.getValueAt(i,20).toString()+"</td>"+ 
+                           "<td valign='top'>"+tbObat.getValueAt(i,21).toString()+"</td>"+ 
                         "</tr>");
                 }
                 LoadHTML.setText(
@@ -1229,7 +1241,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -1242,13 +1254,13 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            tampil();
             TCari.setText("");
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -1284,17 +1296,41 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         }
     }//GEN-LAST:event_tbObatKeyReleased
 
-    private void btnPetugasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnPetugasKeyPressed
+    private void BtnPetugasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnPetugasKeyPressed
         Valid.pindah(evt,Tanggal,NamaPJ);
-    }//GEN-LAST:event_btnPetugasKeyPressed
+    }//GEN-LAST:event_BtnPetugasKeyPressed
 
-    private void btnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPetugasActionPerformed
-        petugas.emptTeks();
-        petugas.isCek();
-        petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        petugas.setLocationRelativeTo(internalFrame1);
+    private void BtnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPetugasActionPerformed
+        if (petugas == null || !petugas.isDisplayable()) {
+            petugas=new DlgCariPetugas(null,false);
+            petugas.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            petugas.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(petugas.getTable().getSelectedRow()!= -1){                   
+                        KdPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
+                        NmPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
+                    }  
+                    BtnPetugas.requestFocus();
+                    petugas=null;
+                }
+            });
+
+            petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            petugas.setLocationRelativeTo(internalFrame1);
+        }
+        if (petugas == null) return;
+        if (!petugas.isVisible()) {
+            petugas.isCek();    
+            petugas.emptTeks();
+        }
+        
+        if (petugas.isVisible()) {
+            petugas.toFront();
+            return;
+        }
         petugas.setVisible(true);
-    }//GEN-LAST:event_btnPetugasActionPerformed
+    }//GEN-LAST:event_BtnPetugasActionPerformed
 
     private void AlamatPjKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_AlamatPjKeyPressed
         Valid.pindah(evt,NamaPJ,NoKTP);
@@ -1329,7 +1365,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
     }//GEN-LAST:event_TanggalKeyPressed
 
     private void NoSuratKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NoSuratKeyPressed
-        Valid.pindah(evt,btnPetugas,NamaPJ);
+        Valid.pindah(evt,BtnPetugas,NamaPJ);
     }//GEN-LAST:event_NoSuratKeyPressed
 
     private void NoKTPKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NoKTPKeyPressed
@@ -1385,10 +1421,6 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         Valid.pindah(evt,KelasDipilih,Hubungan);
     }//GEN-LAST:event_HakKelasKeyPressed
 
-    private void PembiayaanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PembiayaanKeyPressed
-        Valid.pindah(evt,Hubungan,NamaKeluarga);
-    }//GEN-LAST:event_PembiayaanKeyPressed
-
     private void NamaKeluargaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NamaKeluargaKeyPressed
         Valid.pindah(evt,Pembiayaan,BtnSimpan);
     }//GEN-LAST:event_NamaKeluargaKeyPressed
@@ -1420,6 +1452,112 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
             JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data terlebih dahulu..!!!!");
         }
     }//GEN-LAST:event_BtnPrint1ActionPerformed
+
+    private void MnCetakPRIActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnCetakPRIActionPerformed
+        if(TPasien.getText().trim().equals("")){
+            JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu pasien...!!!");
+        }else{
+            this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                Map<String, Object> param = new HashMap<>();
+                param.put("namars",akses.getnamars());
+                param.put("alamatrs",akses.getalamatrs());
+                param.put("kotars",akses.getkabupatenrs());
+                param.put("propinsirs",akses.getpropinsirs());
+                param.put("kontakrs",akses.getkontakrs());
+                param.put("emailrs",akses.getemailrs());
+                param.put("logo",Sequel.cariGambar("select setting.logo from setting"));
+                //param.put("photo","http://"+koneksiDB.HOSTHYBRIDWEB()+":"+koneksiDB.PORTWEB()+"/"+koneksiDB.HYBRIDWEB()+"/persetujuanrawatinap/"+lokasifile);
+                finger=Sequel.cariIsi("select sha1(sidikjari.sidikjari) from sidikjari inner join pegawai on pegawai.id=sidikjari.id where pegawai.nik=?",tbObat.getValueAt(tbObat.getSelectedRow(),19).toString());
+                param.put("finger","Dikeluarkan di "+akses.getnamars()+", Kabupaten/Kota "+akses.getkabupatenrs()+"\nDitandatangani secara elektronik oleh "+tbObat.getValueAt(tbObat.getSelectedRow(),20).toString()+"\nID "+(finger.equals("")?tbObat.getValueAt(tbObat.getSelectedRow(),19).toString():finger)+"\n"+Valid.SetTgl3(tbObat.getValueAt(tbObat.getSelectedRow(),7).toString()));
+                Valid.MyReportqry("rptSuratPersetujuanPasienRawatInap2.jasper","report","::[ Surat Persetujuan Pasien Rawat Inap ]::",
+                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,pasien.pekerjaan,reg_periksa.umurdaftar,reg_periksa.tgl_registrasi,reg_periksa.jam_reg,reg_periksa.sttsumur,pasien.tmp_lahir,concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat_pasien,"+
+		    "surat_persetujuan_rawat_inap.tanggal,surat_persetujuan_rawat_inap.nama_pj,surat_persetujuan_rawat_inap.no_ktppj,surat_persetujuan_rawat_inap.pendidikan_pj,surat_persetujuan_rawat_inap.alamatpj,surat_persetujuan_rawat_inap.no_telppj,surat_persetujuan_rawat_inap.ruang,surat_persetujuan_rawat_inap.kelas,surat_persetujuan_rawat_inap.hubungan,surat_persetujuan_rawat_inap.hak_kelas,"+
+                    "surat_persetujuan_rawat_inap.nama_alamat_keluarga_terdekat,surat_persetujuan_rawat_inap.bayar_secara,surat_persetujuan_rawat_inap.ket_bayar,surat_persetujuan_rawat_inap.nip,petugas.nama,surat_persetujuan_rawat_inap.no_surat from surat_persetujuan_rawat_inap inner join reg_periksa on surat_persetujuan_rawat_inap.no_rawat=reg_periksa.no_rawat inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
+                    "inner join petugas on surat_persetujuan_rawat_inap.nip=petugas.nip inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
+                    "where surat_persetujuan_rawat_inap.no_surat='"+tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()+"'",param);
+                this.setCursor(Cursor.getDefaultCursor());
+        }           
+    }//GEN-LAST:event_MnCetakPRIActionPerformed
+
+    private void JenisBayarKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_JenisBayarKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_JenisBayarKeyPressed
+
+    private void TanggalItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_TanggalItemStateChanged
+        try{
+        autoNomor();
+        } catch (Exception e) {
+        }// TODO add your handling code here:
+    }//GEN-LAST:event_TanggalItemStateChanged
+
+    private void HubunganItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_HubunganItemStateChanged
+        if(Hubungan.getSelectedIndex()==7){
+            try {
+                ps=koneksi.prepareStatement("select concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab) asal,"+
+                            "pasien.no_ktp,pasien.jk,pasien.tmp_lahir,pasien.tgl_lahir,pasien.no_tlp,pasien.pnd "+
+                            "from pasien inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel "+
+                            "inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
+                            "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab "+
+                            "inner join penjab on pasien.kd_pj=penjab.kd_pj "+
+                            "where pasien.no_rkm_medis=?");
+                try {            
+                    ps.setString(1,TNoRM.getText());
+                    rs=ps.executeQuery();
+                    while(rs.next()){
+                        NamaPJ.setText(TPasien.getText());
+                        AlamatPj.setText(rs.getString("asal"));                
+                        NoKTP.setText(rs.getString("no_ktp"));
+                        PendidikanPJ.setSelectedItem(rs.getString("pnd")); 
+                        NoTelp.setText(rs.getString("no_tlp")); 
+                    }
+                } catch (Exception ex) {
+                    System.out.println(ex);
+                }finally{
+                    if(rs != null ){
+                        rs.close();
+                    }
+
+                    if(ps != null ){
+                        ps.close();
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println(e);
+            }
+        }else{
+            NamaPJ.setText("");
+            AlamatPj.setText(""); 
+            NoKTP.setText(""); 
+            PendidikanPJ.setSelectedIndex(0); 
+            NoTelp.setText("");             
+                                  
+        }// TODO add your handling code here:
+    }//GEN-LAST:event_HubunganItemStateChanged
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
 
     /**
     * @param args the command line arguments
@@ -1459,15 +1597,17 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
     private widget.ComboBox HakKelas;
     private widget.ComboBox Hubungan;
     private widget.TextBox JK;
+    private widget.ComboBox JenisBayar;
     private widget.ComboBox KelasDipilih;
     private widget.Label LCount;
     private widget.TextBox LahirPasien;
     private widget.editorpane LoadHTML;
     private widget.editorpane LoadHTML2;
-    private widget.TextBox NIP;
+    private javax.swing.JMenuItem MnCetakPRI;
+    private widget.TextBox KdPetugas;
     private widget.TextBox NamaKeluarga;
     private widget.TextBox NamaPJ;
-    private widget.TextBox NamaPetugas;
+    private widget.TextBox NmPetugas;
     private widget.TextBox NoKTP;
     private widget.TextBox NoSurat;
     private widget.TextBox NoTelp;
@@ -1485,7 +1625,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
     private widget.Tanggal Tanggal;
     private widget.TextBox Umur;
     private widget.Button btnAmbil;
-    private widget.Button btnPetugas;
+    private widget.Button BtnPetugas;
     private widget.InternalFrame internalFrame1;
     private widget.Label jLabel10;
     private widget.Label jLabel11;
@@ -1512,12 +1652,13 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
     private widget.Label jLabel8;
     private widget.Label jLabel9;
     private javax.swing.JPanel jPanel3;
+    private javax.swing.JPopupMenu jPopupMenu1;
     private widget.panelisi panelGlass8;
     private widget.panelisi panelGlass9;
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
 
-    public void tampil() {
+    private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
             if(TCari.getText().trim().equals("")){
@@ -1527,7 +1668,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
                     "surat_persetujuan_rawat_inap.no_ktppj,surat_persetujuan_rawat_inap.pendidikan_pj,surat_persetujuan_rawat_inap.alamatpj,"+
                     "surat_persetujuan_rawat_inap.no_telppj,surat_persetujuan_rawat_inap.ruang,surat_persetujuan_rawat_inap.kelas,"+
                     "surat_persetujuan_rawat_inap.hubungan,surat_persetujuan_rawat_inap.hak_kelas,surat_persetujuan_rawat_inap.nama_alamat_keluarga_terdekat,"+
-                    "surat_persetujuan_rawat_inap.bayar_secara,surat_persetujuan_rawat_inap.nip,petugas.nama from surat_persetujuan_rawat_inap "+
+                    "surat_persetujuan_rawat_inap.bayar_secara,surat_persetujuan_rawat_inap.ket_bayar,surat_persetujuan_rawat_inap.nip,petugas.nama from surat_persetujuan_rawat_inap "+
                     "inner join reg_periksa on surat_persetujuan_rawat_inap.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                     "inner join petugas on surat_persetujuan_rawat_inap.nip=petugas.nip where "+
@@ -1539,7 +1680,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
                     "surat_persetujuan_rawat_inap.no_ktppj,surat_persetujuan_rawat_inap.pendidikan_pj,surat_persetujuan_rawat_inap.alamatpj,"+
                     "surat_persetujuan_rawat_inap.no_telppj,surat_persetujuan_rawat_inap.ruang,surat_persetujuan_rawat_inap.kelas,"+
                     "surat_persetujuan_rawat_inap.hubungan,surat_persetujuan_rawat_inap.hak_kelas,surat_persetujuan_rawat_inap.nama_alamat_keluarga_terdekat,"+
-                    "surat_persetujuan_rawat_inap.bayar_secara,surat_persetujuan_rawat_inap.nip,petugas.nama from surat_persetujuan_rawat_inap "+
+                    "surat_persetujuan_rawat_inap.bayar_secara,surat_persetujuan_rawat_inap.ket_bayar,surat_persetujuan_rawat_inap.nip,petugas.nama from surat_persetujuan_rawat_inap "+
                     "inner join reg_periksa on surat_persetujuan_rawat_inap.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                     "inner join petugas on surat_persetujuan_rawat_inap.nip=petugas.nip where "+
@@ -1568,13 +1709,13 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
                   
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode.addRow(new String[]{
+                    tabMode.addRow(new Object[]{
                         rs.getString("no_surat"),rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),
-                        rs.getString("umurdaftar")+" "+rs.getString("sttsumur"),rs.getString("jk"),rs.getString("tgl_lahir"),
+                        rs.getString("umurdaftar")+" "+rs.getString("sttsumur"),rs.getString("jk"),rs.getDate("tgl_lahir"),
                         rs.getString("tanggal"),rs.getString("nama_pj"),rs.getString("no_ktppj"),rs.getString("pendidikan_pj"),
                         rs.getString("alamatpj"),rs.getString("no_telppj"),rs.getString("ruang"),rs.getString("kelas"),
                         rs.getString("hubungan"),rs.getString("hak_kelas"),rs.getString("nama_alamat_keluarga_terdekat"),
-                        rs.getString("bayar_secara"),rs.getString("nip"),rs.getString("nama") 
+                        rs.getString("bayar_secara"),rs.getString("ket_bayar"),rs.getString("nip"),rs.getString("nama") 
                     });
                 }
             } catch (Exception e) {
@@ -1605,12 +1746,49 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         RuangDipilih.setText("");
         NoKTP.setText("");
         AlamatPj.setText("");
-        Valid.autoNomer3("select ifnull(MAX(CONVERT(RIGHT(surat_persetujuan_rawat_inap.no_surat,3),signed)),0) from surat_persetujuan_rawat_inap where surat_persetujuan_rawat_inap.tanggal='"+Valid.SetTgl(Tanggal.getSelectedItem()+"")+"' ",
-                "PRI"+Tanggal.getSelectedItem().toString().substring(6,10)+Tanggal.getSelectedItem().toString().substring(3,5)+Tanggal.getSelectedItem().toString().substring(0,2),3,NoSurat);
+        autoNomor();
+        //Valid.autoNomer3("select ifnull(MAX(CONVERT(RIGHT(surat_persetujuan_rawat_inap.no_surat,3),signed)),0) from surat_persetujuan_rawat_inap where surat_persetujuan_rawat_inap.tanggal='"+Valid.SetTgl(Tanggal.getSelectedItem()+"")+"' ",
+                //"PRI"+Tanggal.getSelectedItem().toString().substring(6,10)+Tanggal.getSelectedItem().toString().substring(3,5)+Tanggal.getSelectedItem().toString().substring(0,2),3,NoSurat);
         NamaPJ.requestFocus();
     }
 
- 
+    private void autoNomor() { 
+        bln_angka = "";
+        bln_romawi = "";
+        bln_angka = Tanggal.getSelectedItem().toString().substring(3,5);
+        if (bln_angka.equals("01")) {
+            bln_romawi = "I";
+        } else if (bln_angka.equals("02")) {
+            bln_romawi = "II";
+        } else if (bln_angka.equals("03")) {
+            bln_romawi = "III";
+        } else if (bln_angka.equals("04")) {
+            bln_romawi = "IV";
+        } else if (bln_angka.equals("05")) {
+            bln_romawi = "V";
+        } else if (bln_angka.equals("06")) {
+            bln_romawi = "VI";
+        } else if (bln_angka.equals("07")) {
+            bln_romawi = "VII";
+        } else if (bln_angka.equals("08")) {
+            bln_romawi = "VIII";
+        } else if (bln_angka.equals("09")) {
+            bln_romawi = "IX";
+        } else if (bln_angka.equals("10")) {
+            bln_romawi = "X";
+        } else if (bln_angka.equals("11")) {
+            bln_romawi = "XI";
+        } else if (bln_angka.equals("12")) {
+            bln_romawi = "XII";
+        }
+        
+       
+        Valid.autoNomerSuratKhusus("select ifnull(MAX(CONVERT(LEFT(no_surat,3),signed)),0), MONTH(tanggal) bln from surat_persetujuan_rawat_inap where "
+                + "tanggal like '%" + Valid.SetTgl(Tanggal.getSelectedItem() + "") + "%' ", "/RSPAR/SPRI" + "/" + bln_romawi + "/" + Tanggal.getSelectedItem().toString().substring(0,2) + "/" + Tanggal.getSelectedItem().toString().substring(6,10), 3, NoSurat);
+        bln_angka = Sequel.cariIsi("SELECT MONTH(tanggal) bln FROM  surat_persetujuan_rawat_inap WHERE tanggal like '%" + Valid.SetTgl(Tanggal.getSelectedItem() + "").substring(0, 7) + "%'");
+                
+    }
+    
     private void getData() {
          if(tbObat.getSelectedRow()!= -1){
             NoSurat.setText(tbObat.getValueAt(tbObat.getSelectedRow(),0).toString());
@@ -1630,7 +1808,8 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
             Hubungan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),15).toString());
             HakKelas.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),16).toString());
             NamaKeluarga.setText(tbObat.getValueAt(tbObat.getSelectedRow(),17).toString());
-            Pembiayaan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString());
+            JenisBayar.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString());
+            Pembiayaan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString());
             Valid.SetTgl(Tanggal,tbObat.getValueAt(tbObat.getSelectedRow(),7).toString());
         }
     }
@@ -1674,6 +1853,7 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         isRawat();
         ChkInput.setSelected(true);
         isForm();
+        runBackground(() ->tampil());
     }
     private void isForm(){
         if(ChkInput.isSelected()==true){
@@ -1696,12 +1876,12 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
         BtnEdit.setEnabled(akses.getsurat_persetujuan_rawat_inap());
         BtnPrint.setEnabled(akses.getsurat_persetujuan_rawat_inap()); 
         if(akses.getjml2()>=1){
-            NIP.setEditable(false);
-            btnPetugas.setEnabled(false);
-            NIP.setText(akses.getkode());
-            NamaPetugas.setText(petugas.tampil3(NIP.getText()));
-            if(NamaPetugas.getText().equals("")){
-                NIP.setText("");
+            KdPetugas.setEditable(false);
+            BtnPetugas.setEnabled(false);
+            KdPetugas.setText(akses.getkode());
+            NmPetugas.setText(Sequel.CariPetugas(KdPetugas.getText()));
+            if(NmPetugas.getText().equals("")){
+                KdPetugas.setText("");
                 JOptionPane.showMessageDialog(null,"User login bukan petugas...!!");
             }
         }            
@@ -1709,11 +1889,11 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
   
     private void ganti() {
         if(Sequel.mengedittf("surat_persetujuan_rawat_inap","no_surat=?","no_surat=?,no_rawat=?,tanggal=?,nama_pj=?,no_ktppj=?,pendidikan_pj=?,alamatpj=?,"+
-            "no_telppj=?,ruang=?,kelas=?,hubungan=?,hak_kelas=?,nama_alamat_keluarga_terdekat=?,bayar_secara=?,nip=?",16,new String[]{
+            "no_telppj=?,ruang=?,kelas=?,hubungan=?,hak_kelas=?,nama_alamat_keluarga_terdekat=?,bayar_secara=?,ket_bayar=?,nip=?",17,new String[]{
             NoSurat.getText(),TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+""),NamaPJ.getText(),NoKTP.getText(),
             PendidikanPJ.getSelectedItem().toString(),AlamatPj.getText(),NoTelp.getText(),RuangDipilih.getText(),
             KelasDipilih.getSelectedItem().toString(),Hubungan.getSelectedItem().toString(),HakKelas.getSelectedItem().toString(),
-            NamaKeluarga.getText(),Pembiayaan.getText(),NIP.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
+            NamaKeluarga.getText(),JenisBayar.getSelectedItem().toString(),Pembiayaan.getText(),KdPetugas.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
         })==true){
             tbObat.setValueAt(NoSurat.getText(),tbObat.getSelectedRow(),0);
             tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),1);
@@ -1733,9 +1913,10 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
             tbObat.setValueAt(Hubungan.getSelectedItem().toString(),tbObat.getSelectedRow(),15);
             tbObat.setValueAt(HakKelas.getSelectedItem().toString(),tbObat.getSelectedRow(),16);
             tbObat.setValueAt(NamaKeluarga.getText(),tbObat.getSelectedRow(),17);
-            tbObat.setValueAt(Pembiayaan.getText(),tbObat.getSelectedRow(),18);
-            tbObat.setValueAt(NIP.getText(),tbObat.getSelectedRow(),19);
-            tbObat.setValueAt(NamaPetugas.getText(),tbObat.getSelectedRow(),20);
+            tbObat.setValueAt(JenisBayar.getSelectedItem().toString(),tbObat.getSelectedRow(),18);
+            tbObat.setValueAt(Pembiayaan.getText(),tbObat.getSelectedRow(),19);
+            tbObat.setValueAt(KdPetugas.getText(),tbObat.getSelectedRow(),20);
+            tbObat.setValueAt(NmPetugas.getText(),tbObat.getSelectedRow(),21);
             emptTeks();
         }
     }
@@ -1801,6 +1982,38 @@ public final class SuratPersetujuanRawatInap extends javax.swing.JDialog {
                 System.out.println("Notif : "+e);
             }
         }
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }
 

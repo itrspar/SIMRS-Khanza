@@ -85,35 +85,35 @@
 		<band splitType="Stretch"/>
 	</background>
 	<title>
-		<band height="242" splitType="Stretch">
+		<band height="243" splitType="Stretch">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<textField isBlankWhenNull="true">
-				<reportElement x="2" y="14" width="520" height="25" forecolor="#000000" backcolor="#00FF00" uuid="d59d1e25-b000-4b76-990e-43d1f762778a"/>
-				<textElement textAlignment="Center">
+				<reportElement x="70" y="14" width="452" height="25" forecolor="#000000" backcolor="#00FF00" uuid="d59d1e25-b000-4b76-990e-43d1f762778a"/>
+				<textElement textAlignment="Left" verticalAlignment="Bottom">
 					<font fontName="Tahoma" size="20" isBold="false" isItalic="false"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="2" y="68" width="520" height="14" uuid="3d86d860-2aa0-450f-830f-d67f516f36e2"/>
-				<textElement textAlignment="Center">
+				<reportElement x="70" y="68" width="452" height="14" uuid="3d86d860-2aa0-450f-830f-d67f516f36e2"/>
+				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA["E-mail : "+$P{emailrs}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="2" y="55" width="520" height="14" uuid="78f068bf-9ce0-4719-ba91-dd93da2a497b"/>
-				<textElement textAlignment="Center">
+				<reportElement x="70" y="55" width="452" height="14" uuid="78f068bf-9ce0-4719-ba91-dd93da2a497b"/>
+				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$P{kontakrs}]]></textFieldExpression>
 			</textField>
 			<textField isBlankWhenNull="true">
-				<reportElement x="2" y="42" width="520" height="14" uuid="330af5db-88ff-44ec-82db-4f62609d973e"/>
-				<textElement textAlignment="Center">
+				<reportElement x="70" y="42" width="452" height="14" uuid="330af5db-88ff-44ec-82db-4f62609d973e"/>
+				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>

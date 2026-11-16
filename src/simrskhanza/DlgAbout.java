@@ -173,35 +173,35 @@ public class DlgAbout extends javax.swing.JDialog {
 
         jLabel17.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         jLabel17.setForeground(new java.awt.Color(50, 50, 50));
-        jLabel17.setText("Update 2024-08-06");
+        jLabel17.setText("Update 2026-11-01");
         jLabel17.setName("jLabel17"); // NOI18N
         panelGlass1.add(jLabel17);
         jLabel17.setBounds(107, 8, 120, 14);
 
         jLabel5.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         jLabel5.setForeground(new java.awt.Color(50, 50, 50));
-        jLabel5.setText("MySQL Server");
+        jLabel5.setText("-");
         jLabel5.setName("jLabel5"); // NOI18N
         panelGlass1.add(jLabel5);
         jLabel5.setBounds(107, 22, 120, 14);
 
         jLabel18.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         jLabel18.setForeground(new java.awt.Color(50, 50, 50));
-        jLabel18.setText("sik");
+        jLabel18.setText("-");
         jLabel18.setName("jLabel18"); // NOI18N
         panelGlass1.add(jLabel18);
         jLabel18.setBounds(107, 36, 120, 14);
 
         jLabel29.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         jLabel29.setForeground(new java.awt.Color(50, 50, 50));
-        jLabel29.setText("database.xml");
+        jLabel29.setText("-");
         jLabel29.setName("jLabel29"); // NOI18N
         panelGlass1.add(jLabel29);
         jLabel29.setBounds(107, 50, 120, 14);
 
         jLabel30.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         jLabel30.setForeground(new java.awt.Color(50, 50, 50));
-        jLabel30.setText("3306");
+        jLabel30.setText("-");
         jLabel30.setName("jLabel30"); // NOI18N
         panelGlass1.add(jLabel30);
         jLabel30.setBounds(107, 64, 120, 14);
@@ -270,7 +270,7 @@ public class DlgAbout extends javax.swing.JDialog {
 
         jLabel25.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         jLabel25.setForeground(new java.awt.Color(50, 50, 50));
-        jLabel25.setText("RS Puri Husada Sleman Yogyakarta, RS Pelita Insani Martapura,");
+        jLabel25.setText("RS Permata Hati Bungo, RS Pelita Insani Martapura,");
         jLabel25.setName("jLabel25"); // NOI18N
         panelGlass4.add(jLabel25);
         jLabel25.setBounds(126, 120, 320, 14);

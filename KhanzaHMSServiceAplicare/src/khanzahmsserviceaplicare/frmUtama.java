@@ -17,11 +17,13 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.Calendar;
 import java.util.Date;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 /**
  *
@@ -30,13 +32,13 @@ import org.springframework.http.MediaType;
 public class frmUtama extends javax.swing.JFrame {
     private  Connection koneksi=koneksiDB.condb();
     private final sekuel Sequel=new sekuel();
-    private String requestJson;
+    private String requestJson,utc="";
     private final String URL = "";
     private final String kodeppk = Sequel.cariIsi("select setting.kode_ppk from setting");
     private final BPJSApiAplicare api=new BPJSApiAplicare();
     private  HttpHeaders headers;
     private  HttpEntity requestEntity;
-    private final  ObjectMapper mapper= new ObjectMapper();
+    private final  ObjectMapper mapper= new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
     private  JsonNode root;
     private  JsonNode nameNode;
     private  PreparedStatement ps;
@@ -130,7 +132,7 @@ public class frmUtama extends javax.swing.JFrame {
     private javax.swing.JButton jButton1;
     private javax.swing.JScrollPane jScrollPane1;
     // End of variables declaration//GEN-END:variables
-    private void jam(){
+    private void jamori(){
         ActionListener taskPerformer = new ActionListener(){
             private int nilai_jam;
             private int nilai_menit;
@@ -167,7 +169,7 @@ public class frmUtama extends javax.swing.JFrame {
                     TeksArea.setText("");
                 }
                 
-                if((nilai_jam%4==0)&&(detik.equals("01")&&menit.equals("01"))){
+                if((detik.equals("01")&&menit.equals("01"))){
                     try {
                         koneksi=koneksiDB.condb();
                         TeksArea.append("Memulai update aplicare\n");
@@ -185,8 +187,10 @@ public class frmUtama extends javax.swing.JFrame {
                                     headers = new HttpHeaders();
                                     headers.setContentType(MediaType.APPLICATION_JSON);
                                     headers.add("X-Cons-ID",koneksiDB.CONSIDAPIAPLICARE());
-                                    headers.add("X-Timestamp",String.valueOf(api.GetUTCdatetimeAsString()));            
-                                    headers.add("X-Signature",api.getHmac());
+                                    utc=String.valueOf(api.GetUTCdatetimeAsString());
+                                    headers.add("X-Timestamp",utc);
+                                    headers.add("X-Signature",api.getHmac(utc));
+                                    headers.add("user_key",koneksiDB.USERKEYAPIAPLICARE());
                                     requestJson ="{\"kodekelas\":\""+rs.getString("kode_kelas_aplicare")+"\", "+
                                                   "\"koderuang\":\""+rs.getString("kd_bangsal")+"\","+ 
                                                   "\"namaruang\":\""+rs.getString("nm_bangsal")+"\","+ 
@@ -226,4 +230,262 @@ public class frmUtama extends javax.swing.JFrame {
         // Timer
         new Timer(1000, taskPerformer).start();
     }
+    
+    private void jam(){
+    // ── Kirim data langsung saat program pertama dibuka ──────────────────
+    kirimDataSekarang();
+
+    ActionListener taskPerformer = new ActionListener(){
+        private int nilai_jam;
+        private int nilai_menit;
+        private int nilai_detik;
+        public void actionPerformed(ActionEvent e) {
+            String nol_jam = "";
+            String nol_menit = "";
+            String nol_detik = "";
+            Date now = Calendar.getInstance().getTime();
+            nilai_jam = now.getHours();
+            nilai_menit = now.getMinutes();
+            nilai_detik = now.getSeconds();
+            if (nilai_jam <= 9) nol_jam = "0";
+            if (nilai_menit <= 9) nol_menit = "0";
+            if (nilai_detik <= 9) nol_detik = "0";
+
+            String jam   = nol_jam   + Integer.toString(nilai_jam);
+            String menit = nol_menit + Integer.toString(nilai_menit);
+            String detik = nol_detik + Integer.toString(nilai_detik);
+
+            // Bersihkan TeksArea tiap jam 01:01:01
+            if(jam.equals("01") && menit.equals("01") && detik.equals("01")){
+                TeksArea.setText("");
+            }
+
+            // Interval kirim tiap menit ke-01 detik ke-01
+            if(detik.equals("01") && menit.equals("01")){
+                kirimDataSekarang();
+            }
+        }
+    };
+    new Timer(1000, taskPerformer).start();
+}
+
+// ── Method utama pengiriman data ─────────────────────────────────────────
+private void kirimDataSekarang(){
+    new Thread(() -> {
+        final int MAX_RETRY = 5;
+        final int DELAY_MS  = 800;
+
+        try {
+            koneksi = koneksiDB.condb();
+
+            Date now = Calendar.getInstance().getTime();
+            String waktuMulai = String.format("%02d:%02d:%02d",
+                    now.getHours(), now.getMinutes(), now.getSeconds());
+
+            log("========================================", true, true);
+            log("[" + waktuMulai + "] Memulai update Aplicare", true, true);
+            log("========================================", true, true);
+
+            // ── Query dengan tipe_bangsal ─────────────────────────────────
+            PreparedStatement psAll = koneksi.prepareStatement(
+                "SELECT a.kode_kelas_aplicare, a.kd_bangsal, b.nm_bangsal, " +
+                "a.kelas, a.tipe_bangsal " +
+                "FROM aplicare_ketersediaan_kamar a " +
+                "INNER JOIN bangsal b ON a.kd_bangsal = b.kd_bangsal " +
+                "ORDER BY a.kode_kelas_aplicare"
+            );
+            ResultSet rsAll = psAll.executeQuery();
+
+            // Tampung ke list agar cursor DB bisa ditutup sebelum HTTP call
+            java.util.List<String[]> listData = new java.util.ArrayList<>();
+            while (rsAll.next()) {
+                String tipeBangsal = rsAll.getString("tipe_bangsal");
+                listData.add(new String[]{
+                    rsAll.getString("kode_kelas_aplicare"),
+                    rsAll.getString("kd_bangsal"),
+                    rsAll.getString("nm_bangsal"),
+                    rsAll.getString("kelas"),
+                    tipeBangsal == null ? "" : tipeBangsal.trim()
+                });
+            }
+            rsAll.close();
+            psAll.close();
+
+            log("Total kamar ditemukan : " + listData.size(), true, true);
+
+            int totalKamar = 0;
+            int berhasil   = 0;
+            int gagal      = 0;
+
+            for (String[] row : listData) {
+                totalKamar++;
+                String kodeKelas = row[0];
+                String kdBangsal = row[1];
+                String nmBangsal = row[2];
+                String kelas     = row[3];
+                String tipe      = row[4];
+
+                log("\n[KAMAR #" + totalKamar + "] " + kodeKelas + " - " + nmBangsal + " (" + tipe + ")", true, true);
+
+                try {
+                    // ── Hitung kapasitas (kamar aktif) ────────────────────
+                    PreparedStatement psKap = koneksi.prepareStatement(
+                        "SELECT COUNT(kd_kamar) FROM kamar " +
+                        "WHERE statusdata='1' AND statustempattidur='Aktif' AND statusbridging='Aktif' " +
+                        "AND kelas=? AND kd_bangsal=?"
+                    );
+                    psKap.setString(1, kelas);
+                    psKap.setString(2, kdBangsal);
+                    ResultSet rsKap = psKap.executeQuery();
+                    int kapasitas = rsKap.next() ? rsKap.getInt(1) : 0;
+                    rsKap.close();
+                    psKap.close();
+
+                    // ── Hitung tersedia (kamar KOSONG + aktif) ────────────
+                    PreparedStatement psTsd = koneksi.prepareStatement(
+                        "SELECT COUNT(kd_kamar) FROM kamar " +
+                        "WHERE statusdata='1' AND statustempattidur='Aktif' AND statusbridging='Aktif' " +
+                        "AND status='KOSONG' AND kelas=? AND kd_bangsal=?"
+                    );
+                    psTsd.setString(1, kelas);
+                    psTsd.setString(2, kdBangsal);
+                    ResultSet rsTsd = psTsd.executeQuery();
+                    int tersedia = rsTsd.next() ? rsTsd.getInt(1) : 0;
+                    rsTsd.close();
+                    psTsd.close();
+
+                    // ── Logika tipe bangsal ───────────────────────────────
+                    int tersediaPria, tersediaWanita, tersediaPW;
+                    switch (tipe) {
+                        case "Pria":
+                            tersediaPria   = tersedia;
+                            tersediaWanita = 0;
+                            tersediaPW     = 0;
+                            break;
+                        case "Wanita":
+                            tersediaPria   = 0;
+                            tersediaWanita = tersedia;
+                            tersediaPW     = 0;
+                            break;
+                        case "Pria dan Wanita":
+                        default:
+                            tersediaPria   = 0;
+                            tersediaWanita = 0;
+                            tersediaPW     = tersedia;
+                            break;
+                    }
+
+                    // ── Log data lokal ────────────────────────────────────
+                    log("  DB Lokal   -> kapasitas=" + kapasitas +
+                        " | isi=" + (kapasitas - tersedia) +
+                        " | tersedia=" + tersedia +
+                        " | pria=" + tersediaPria +
+                        " | wanita=" + tersediaWanita +
+                        " | pw=" + tersediaPW, true, true);
+
+                    // ── Build JSON ────────────────────────────────────────
+                    String requestJson =
+                        "{\"kodekelas\":\""            + kodeKelas      + "\"," +
+                        "\"koderuang\":\""             + kdBangsal      + "\"," +
+                        "\"namaruang\":\""             + nmBangsal      + "\"," +
+                        "\"kapasitas\":\""             + kapasitas      + "\"," +
+                        "\"tersedia\":\""              + tersedia       + "\"," +
+                        "\"tersediapria\":\""          + tersediaPria   + "\"," +
+                        "\"tersediawanita\":\""        + tersediaWanita + "\"," +
+                        "\"tersediapriawanita\":\""    + tersediaPW     + "\"}";
+
+                    String urlLengkap = koneksiDB.URLAPIAPLICARE() + "/rest/bed/update/" + kodeppk;
+
+                    // ── Retry loop ────────────────────────────────────────
+                    for (int attempt = 1; attempt <= MAX_RETRY; attempt++) {
+                        try {
+                            Thread.sleep(DELAY_MS);
+
+                            HttpHeaders hdrs = new HttpHeaders();
+                            hdrs.setContentType(MediaType.APPLICATION_JSON);
+                            hdrs.add("X-Cons-ID",   koneksiDB.CONSIDAPIAPLICARE());
+                            utc = String.valueOf(api.GetUTCdatetimeAsString());
+                            hdrs.add("X-Timestamp", utc);
+                            hdrs.add("X-Signature", api.getHmac(utc));
+                            hdrs.add("user_key",    koneksiDB.USERKEYAPIAPLICARE());
+
+                            log("  REQUEST    -> POST " + urlLengkap + " [attempt-" + attempt + "]", true, true);                            
+                            log("  BODY       -> " + requestJson, true, true);
+
+                            HttpEntity<String> entity = new HttpEntity<>(requestJson, hdrs);
+                            long tAwal = System.currentTimeMillis();
+
+                            ResponseEntity<String> responseEntity = api.getRest()
+                                    .exchange(urlLengkap, HttpMethod.POST, entity, String.class);
+
+                            long   durasi    = System.currentTimeMillis() - tAwal;
+                            int    httpStatus = responseEntity.getStatusCode().value();
+                            String bodyRaw   = responseEntity.getBody();
+
+                            log("  RESPONSE   -> HTTP " + httpStatus + " (" + durasi + " ms)", true, true);
+                            log("  BODY RAW   -> " + bodyRaw, false, true);
+
+                            JsonNode root     = mapper.readTree(bodyRaw);
+                            JsonNode meta     = root.path("metadata");
+                            String   kodeMeta = meta.path("code").isValueNode()    ? meta.path("code").asText()    : "-";
+                            String   pesanMeta= meta.path("message").isValueNode() ? meta.path("message").asText() : "-";
+
+                            log("  METADATA   -> code=" + kodeMeta + " | message=" + pesanMeta, true, true);
+
+                            // ── GANTI blok if di bawah ini ─────────────────────────────────────────
+                            if (httpStatus == 200 && pesanMeta.toLowerCase().contains("berhasil")) {
+                                berhasil++;
+                                log("  STATUS     -> [OK]", true, true);
+                                break; // ✅ sukses, stop retry
+                            } else {
+                                gagal++;
+                                log("  STATUS     -> [GAGAL] code=" + kodeMeta + " | " + pesanMeta, true, true);
+                                break; // respon valid tapi gagal, tidak perlu retry
+                            }
+
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            break;
+                        } catch (Exception ex) {
+                            log("  ERROR      -> attempt-" + attempt + "/" + MAX_RETRY + " : " + ex.getMessage(), true, true);
+                            log("  STACKTRACE -> " + ex.toString(), false, true);
+                            if (attempt == MAX_RETRY) {
+                                gagal++;
+                                log("  STATUS     -> [GAGAL] Menyerah setelah " + MAX_RETRY + " percobaan.", true, true);
+                            } else {
+                                log("  RETRY      -> ke-" + (attempt + 1) + "...", true, true);
+                            }
+                        }
+                    } // end retry loop
+
+                } catch (Exception ex) {
+                    gagal++;
+                    log("  ERROR DB   -> " + ex.getClass().getSimpleName() + " : " + ex.getMessage(), true, true);
+                    System.out.println("kirimDataSekarang DB error [" + kdBangsal + "|" + kelas + "]: " + ex);
+                }
+            } // end for listData
+
+            // ── Ringkasan ─────────────────────────────────────────────────
+            log("\n========================================", true, true);
+            log("SELESAI  -> total=" + totalKamar +
+                " | berhasil=" + berhasil +
+                " | gagal=" + gagal, true, true);
+            log("========================================\n", true, true);
+
+        } catch (Exception ez) {
+            log("[FATAL] " + ez.getClass().getSimpleName() + ": " + ez.getMessage(), true, true);
+            System.out.println("kirimDataSekarang fatal: " + ez);
+        }
+    }).start();
+}
+
+// ── Helper log ke TeksArea dan/atau console ──────────────────────────────
+private void log(String pesan, boolean keTeksArea, boolean keConsole){
+    if(keTeksArea){
+        SwingUtilities.invokeLater(() -> TeksArea.append(pesan + "\n"));
+    }
+    if(keConsole){
+        System.out.println(pesan);
+    }
+}
 }

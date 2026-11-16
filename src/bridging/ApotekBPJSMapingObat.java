@@ -19,20 +19,34 @@ import fungsi.akses;
 import inventory.DlgBarang;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
-import java.awt.event.KeyListener;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.awt.event.WindowListener;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import bridging.ApiApotekBPJS;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+
 
 /**
  *
@@ -46,8 +60,19 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;    
     private int i=0;
-    private DlgBarang barang=new DlgBarang(null,false);
-    private ApotekBPJSCekReferensiDPHO barangbpjs=new ApotekBPJSCekReferensiDPHO(null,false);
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
+    private DlgBarang barang;
+    private ApotekBPJSCekReferensiDPHO barangbpjs;
+    
+    private ApiApotekBPJS api    = new ApiApotekBPJS();
+    private ObjectMapper mapper  = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
+    private String link          = koneksiDB.URLAPIAPOTEKBPJS();
+    private String        utc    = "";
+    private HttpHeaders   headers;
+    private HttpEntity    requestEntity;
+    private JsonNode      root, response, nameNode;
+    private String        URL     = "";
     
 
     /** Creates new form DlgJnsPerawatanRalan
@@ -61,7 +86,7 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
         setSize(628,674);
 
         tabMode=new DefaultTableModel(null,new Object[]{
-            "Kode Obat RS","Nama Obat RS","Kode Obat BPJS","Nama Obat Apotek BPJS"}){
+            "Kode Obat RS","Nama Obat RS","Kode Obat BPJS","Nama Obat Apotek BPJS","Stok BPJS"}){
              @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
         tbJnsPerawatan.setModel(tabMode);
@@ -69,7 +94,7 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
         tbJnsPerawatan.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbJnsPerawatan.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < 5; i++) {
             TableColumn column = tbJnsPerawatan.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(100);
@@ -79,109 +104,15 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
                 column.setPreferredWidth(100);
             }else if(i==3){
                 column.setPreferredWidth(260);
+            }else if(i==4){
+                column.setPreferredWidth(80);
             }
         }
         tbJnsPerawatan.setDefaultRenderer(Object.class, new WarnaTable());
 
         kdobat.setDocument(new batasInput((byte)5).getKata(kdobat)); 
         KdObatBPJS.setDocument(new batasInput((byte)15).getKata(KdObatBPJS)); 
-        TCari.setDocument(new batasInput((byte)100).getKata(TCari));                  
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }  
-        
-        barang.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(barang.getTable().getSelectedRow()!= -1){                    
-                    kdobat.setText(barang.getTable().getValueAt(barang.getTable().getSelectedRow(),1).toString());
-                    TObat.setText(barang.getTable().getValueAt(barang.getTable().getSelectedRow(),2).toString());
-                }
-                kdobat.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
-        
-        barang.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                    barang.dispose();
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        barangbpjs.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(barangbpjs.getTable().getSelectedRow()!= -1){                   
-                    KdObatBPJS.setText(barangbpjs.getTable().getValueAt(barangbpjs.getTable().getSelectedRow(),0).toString());
-                    NmObatBPJS.setText(barangbpjs.getTable().getValueAt(barangbpjs.getTable().getSelectedRow(),1).toString());
-                    KdObatBPJS.requestFocus();
-                }                  
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        barangbpjs.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                    barangbpjs.dispose();
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });  
-    
+        TCari.setDocument(new batasInput((byte)100).getKata(TCari)); 
     }
 
     /** This method is called from within the constructor to
@@ -204,6 +135,8 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
         BtnEdit = new widget.Button();
         BtnPrint = new widget.Button();
         BtnAll = new widget.Button();
+        BtnTampilStok = new widget.Button();
+        BtnUpdate = new widget.Button();
         BtnKeluar = new widget.Button();
         panelGlass9 = new widget.panelisi();
         jLabel6 = new widget.Label();
@@ -237,7 +170,7 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
         Scroll.setName("Scroll"); // NOI18N
         Scroll.setOpaque(true);
 
-        tbJnsPerawatan.setAutoCreateRowSorter(true);
+        tbJnsPerawatan.setAutoCreateRowSorter(false);
         tbJnsPerawatan.setToolTipText("Silahkan klik untuk memilih data yang mau diedit ataupun dihapus");
         tbJnsPerawatan.setName("tbJnsPerawatan"); // NOI18N
         tbJnsPerawatan.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -370,6 +303,42 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
             }
         });
         panelGlass8.add(BtnAll);
+
+        BtnTampilStok.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/drug_search.png"))); // NOI18N
+        BtnTampilStok.setMnemonic('M');
+        BtnTampilStok.setText("Stok obat bpjs");
+        BtnTampilStok.setToolTipText("");
+        BtnTampilStok.setName("BtnTampilStok"); // NOI18N
+        BtnTampilStok.setPreferredSize(new java.awt.Dimension(150, 30));
+        BtnTampilStok.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnTampilStokActionPerformed(evt);
+            }
+        });
+        BtnTampilStok.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnTampilStokKeyPressed(evt);
+            }
+        });
+        panelGlass8.add(BtnTampilStok);
+
+        BtnUpdate.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Syncobat.png"))); // NOI18N
+        BtnUpdate.setMnemonic('M');
+        BtnUpdate.setText("Update stok obat bpjs");
+        BtnUpdate.setToolTipText("");
+        BtnUpdate.setName("BtnUpdate"); // NOI18N
+        BtnUpdate.setPreferredSize(new java.awt.Dimension(170, 30));
+        BtnUpdate.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnUpdateActionPerformed(evt);
+            }
+        });
+        BtnUpdate.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnUpdateKeyPressed(evt);
+            }
+        });
+        panelGlass8.add(BtnUpdate);
 
         BtnKeluar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/exit.png"))); // NOI18N
         BtnKeluar.setMnemonic('K');
@@ -515,9 +484,42 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnPoliRSActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPoliRSActionPerformed
-        barang.isCek();        
-        barang.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        barang.setLocationRelativeTo(internalFrame1);
+        if (barang == null || !barang.isDisplayable()) {
+            barang=new DlgBarang(null,false);
+            barang.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            barang.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(barang.getTable().getSelectedRow()!= -1){                    
+                        kdobat.setText(barang.getTable().getValueAt(barang.getTable().getSelectedRow(),1).toString());
+                        TObat.setText(barang.getTable().getValueAt(barang.getTable().getSelectedRow(),2).toString());
+                    }
+                    kdobat.requestFocus();
+                    barang=null;
+                }
+            }); 
+
+            barang.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        barang.dispose();
+                    }
+                }
+            });   
+            barang.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            barang.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (barang == null) return;
+        if (!barang.isVisible()) {
+            barang.isCek();    
+            barang.emptTeks();
+        }  
+        if (barang.isVisible()) {
+            barang.toFront();
+            return;
+        }    
         barang.setVisible(true);
 }//GEN-LAST:event_btnPoliRSActionPerformed
 
@@ -534,8 +536,11 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
             if(Sequel.menyimpantf("maping_obat_apotek_bpjs","?,?,?","Mapping Obat",3,new String[]{
                 kdobat.getText(),KdObatBPJS.getText(),NmObatBPJS.getText()
             })==true){
-                tampil();
+                tabMode.addRow(new Object[]{
+                    kdobat.getText(),TObat.getText(),KdObatBPJS.getText(),NmObatBPJS.getText()
+                });
                 emptTeks();
+                LCount.setText(""+tabMode.getRowCount());
             }                
         }
 }//GEN-LAST:event_BtnSimpanActionPerformed
@@ -557,9 +562,10 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnBatalKeyPressed
 
     private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnHapusActionPerformed
-        Valid.hapusTable(tabMode,kdobat,"maping_obat_apotek_bpjs","kode_brng");
-        tampil();
-        emptTeks();
+        if(Valid.hapusTabletf(tabMode,kdobat,"maping_obat_apotek_bpjs","kode_brng")==true){
+            tabMode.removeRow(tbJnsPerawatan.getSelectedRow());
+            LCount.setText(""+tabMode.getRowCount());
+        }
 }//GEN-LAST:event_BtnHapusActionPerformed
 
     private void BtnHapusKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnHapusKeyPressed
@@ -580,8 +586,11 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
                 if(Sequel.mengedittf("maping_obat_apotek_bpjs","kode_brng=?","kode_brng=?,kode_brng_apotek_bpjs=?,nama_brng_apotek_bpjs=?",4,new String[]{
                         kdobat.getText(),KdObatBPJS.getText(),NmObatBPJS.getText(),tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),0).toString()
                     })==true){
+                    tabMode.setValueAt(kdobat.getText(),tbJnsPerawatan.getSelectedRow(),0);
+                    tabMode.setValueAt(TObat.getText(),tbJnsPerawatan.getSelectedRow(),1);
+                    tabMode.setValueAt(KdObatBPJS.getText(),tbJnsPerawatan.getSelectedRow(),2);
+                    tabMode.setValueAt(NmObatBPJS.getText(),tbJnsPerawatan.getSelectedRow(),3);
                     emptTeks();
-                    tampil();
                 }
             }                
         }
@@ -644,7 +653,7 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -657,12 +666,12 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            tampil();
+            runBackground(() ->tampil());
             TCari.setText("");
         }else{
             Valid.pindah(evt, BtnPrint, BtnKeluar);
@@ -690,15 +699,347 @@ public final class ApotekBPJSMapingObat extends javax.swing.JDialog {
 }//GEN-LAST:event_tbJnsPerawatanKeyPressed
 
 private void btnPoliBPJSActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPoliBPJSActionPerformed
-    barangbpjs.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-    barangbpjs.setLocationRelativeTo(internalFrame1);
+    if (barangbpjs == null || !barangbpjs.isDisplayable()) {
+        barangbpjs=new ApotekBPJSCekReferensiDPHO(null,false);
+        barangbpjs.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if(barangbpjs.getTable().getSelectedRow()!= -1){                   
+                    KdObatBPJS.setText(barangbpjs.getTable().getValueAt(barangbpjs.getTable().getSelectedRow(),0).toString());
+                    NmObatBPJS.setText(barangbpjs.getTable().getValueAt(barangbpjs.getTable().getSelectedRow(),1).toString());
+                    KdObatBPJS.requestFocus();
+                }   
+                barangbpjs=null;
+            }
+        });
+
+        barangbpjs.getTable().addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                    barangbpjs.dispose();
+                }
+            }
+        }); 
+        barangbpjs.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+        barangbpjs.setLocationRelativeTo(internalFrame1);
+    }
+        
+    if (barangbpjs == null) return;
+    if (barangbpjs.isVisible()) {
+        barangbpjs.toFront();
+        return;
+    }    
     barangbpjs.setVisible(true);
 }//GEN-LAST:event_btnPoliBPJSActionPerformed
 
     private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
-        tampil();
-        emptTeks();
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
     }//GEN-LAST:event_formWindowOpened
+
+    private void BtnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnUpdateActionPerformed
+        // ── Validasi tabel kosong ──
+        if (tabMode.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this,
+                "Tidak ada data mapping obat yang ditampilkan.",
+                "Info", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+ 
+        // ── Konfirmasi user ──
+        int konfirmasi = JOptionPane.showConfirmDialog(this,
+            "Update stok " + tabMode.getRowCount() + " obat ke Apotek BPJS Online?\n" +
+            "Stok yang dikirim = stok terkini dari gudang lokal RS.",
+            "Konfirmasi Update Stok BPJS",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.QUESTION_MESSAGE);
+        if (konfirmasi != JOptionPane.YES_OPTION) return;
+ 
+        // ── Jalankan di background thread agar UI tidak freeze ──
+        new Thread(() -> {
+            int berhasil = 0, gagal = 0, dilewati = 0;
+            StringBuilder pesanGagal = new StringBuilder();
+ 
+            // ── Proteksi duplikat ──
+            java.util.Set<String> sudahDiproses = new java.util.HashSet<>();
+ 
+            for (int idx = 0; idx < tabMode.getRowCount(); idx++) {
+                PreparedStatement psStok = null;
+                ResultSet rsStok = null;
+                try {
+ 
+                    // ── index 0 = kode_brng LOKAL RS → query stok gudangbarang ──
+                    Object kdLokalObj = tabMode.getValueAt(idx, 0);
+                    if (kdLokalObj == null || kdLokalObj.toString().trim().isEmpty()) continue;
+                    String kodeLokal = kdLokalObj.toString().trim();
+ 
+                    // ── Skip duplikat ──
+                    if (sudahDiproses.contains(kodeLokal)) {
+                        dilewati++;
+                        System.out.println("[UpdateStok SKIP duplikat] kodeLokal=" + kodeLokal);
+                        continue;
+                    }
+                    sudahDiproses.add(kodeLokal);
+ 
+                    // ── index 2 = kode_brng_apotek_bpjs → KDOBAT dikirim ke API ──
+                    Object kdBpjsObj = tabMode.getValueAt(idx, 2);
+                    if (kdBpjsObj == null || kdBpjsObj.toString().trim().isEmpty()) {
+                        dilewati++;
+                        System.out.println("[UpdateStok SKIP belum mapping] kodeLokal=" + kodeLokal);
+                        continue;
+                    }
+                    String kodeBPJS = kdBpjsObj.toString().trim();
+ 
+                    // ── Ambil stok terkini dari gudangbarang ──
+                    double stokLokal = 0;
+                    try {
+                        psStok = koneksi.prepareStatement(
+                            "SELECT IFNULL(SUM(gudangbarang.stok), 0) " +
+                            "FROM gudangbarang " +
+                            "WHERE gudangbarang.kode_brng = ? " +
+                            "  AND gudangbarang.no_batch  = '' " +
+                            "  AND gudangbarang.no_faktur = ''");
+                        psStok.setString(1, kodeLokal);
+                        rsStok = psStok.executeQuery();
+                        if (rsStok.next()) {
+                            stokLokal = rsStok.getDouble(1);
+                        }
+                    } finally {
+                        if (rsStok != null) try { rsStok.close();  } catch (Exception e) {}
+                        if (psStok != null) try { psStok.close();  } catch (Exception e) {}
+                    }
+ 
+                    // ── Di form mapping tidak ada jmlKirim, stok final = stok lokal saja ──
+                    long stokFinal = (long) stokLokal;
+ 
+                    // ── Request body JSON ──
+                    String requestBody = "{" +
+                        "\"KDOBAT\":\"" + kodeBPJS + "\"," +
+                        "\"STOK\":"     + stokFinal +
+                    "}";
+ 
+                    // ── Header autentikasi BPJS (dibuat baru tiap iterasi) ──
+                    HttpHeaders hdrs = new HttpHeaders();
+                    hdrs.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+                    hdrs.add("x-cons-id",   koneksiDB.CONSIDAPIAPOTEKBPJS());
+                    String utcStok = String.valueOf(api.GetUTCdatetimeAsString());
+                    hdrs.add("x-timestamp", utcStok);
+                    hdrs.add("x-signature", api.getHmac(utcStok));
+                    hdrs.add("user_key",    koneksiDB.USERKEYAPIAPOTEKBPJS());
+ 
+                    HttpEntity<String> entity = new HttpEntity<>(requestBody, hdrs);
+ 
+                    String urlUpdateStok = link + "/UpdateStokObat/updatestok";
+                    System.out.println("[UpdateStok Mapping] POST " + urlUpdateStok +
+                        " | kodeLokal=" + kodeLokal +
+                        " | KDOBAT="    + kodeBPJS  +
+                        " | stokLokal=" + stokLokal +
+                        " | stokFinal=" + stokFinal +
+                        " | body="      + requestBody);
+ 
+                    // ── Kirim ke API BPJS ──
+                    String responseBody = api.getRest()
+                        .exchange(urlUpdateStok, HttpMethod.POST, entity, String.class)
+                        .getBody();
+ 
+                    // ── Parse response ──
+                    JsonNode rootResp = mapper.readTree(responseBody);
+                    JsonNode metaNode = rootResp.path("metaData");
+                    String metaCode   = metaNode.path("code").asText();
+                    String metaMsg    = metaNode.path("message").asText();
+ 
+                    System.out.println("[UpdateStok Mapping Response] kodeLokal=" + kodeLokal +
+                        " | KDOBAT=" + kodeBPJS +
+                        " | code="   + metaCode +
+                        " | msg="    + metaMsg);
+ 
+                    if ("200".equals(metaCode)) {
+                        berhasil++;
+                    } else {
+                        gagal++;
+                        pesanGagal.append("- ").append(kodeBPJS)
+                                  .append(" (lokal: ").append(kodeLokal).append(")")
+                                  .append(" → [").append(metaCode).append("] ")
+                                  .append(metaMsg).append("\n");
+                    }
+ 
+                } catch (org.springframework.web.client.HttpClientErrorException e) {
+                    gagal++;
+                    Object kdErr = tabMode.getValueAt(idx, 2);
+                    String errBody = e.getResponseBodyAsString();
+                    pesanGagal.append("- ").append(kdErr != null ? kdErr : "baris " + idx)
+                              .append(" → ").append(errBody).append("\n");
+                    System.out.println("[UpdateStok Mapping ERROR HTTP] baris=" + idx +
+                        " | status=" + e.getStatusCode() +
+                        " | body="   + errBody);
+                } catch (Exception e) {
+                    gagal++;
+                    Object kdErr = tabMode.getValueAt(idx, 2);
+                    pesanGagal.append("- ").append(kdErr != null ? kdErr : "baris " + idx)
+                              .append(" → ").append(e.getMessage()).append("\n");
+                    System.out.println("[UpdateStok Mapping ERROR] baris=" + idx + " : " + e);
+                }
+            } // end for
+ 
+            // ── Tampilkan hasil di EDT ──
+            final int fBerhasil = berhasil;
+            final int fGagal    = gagal;
+            final int fDilewati = dilewati;
+            final String fPesan = pesanGagal.toString();
+ 
+            SwingUtilities.invokeLater(() -> {
+                String info = "Berhasil  : " + fBerhasil + " obat\n" +
+                              "Dilewati  : " + fDilewati + " obat (duplikat/belum mapping)\n" +
+                              "Gagal     : " + fGagal    + " obat";
+                if (fGagal == 0) {
+                    JOptionPane.showMessageDialog(
+                        ApotekBPJSMapingObat.this,
+                        "Update stok BPJS selesai.\n\n" + info,
+                        "Sukses", JOptionPane.INFORMATION_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(
+                        ApotekBPJSMapingObat.this,
+                        "Update stok BPJS selesai.\n\n" + info +
+                        "\n\nDetail gagal:\n" + fPesan,
+                        "Hasil Update", JOptionPane.WARNING_MESSAGE);
+                }
+            });
+ 
+        }).start();
+    }//GEN-LAST:event_BtnUpdateActionPerformed
+
+    private void BtnUpdateKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnUpdateKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_BtnUpdateKeyPressed
+
+    private void BtnTampilStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnTampilStokActionPerformed
+        // ── Validasi tabel kosong ──
+        if (tabMode.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this,
+                "Tidak ada data mapping obat yang ditampilkan.",
+                "Info", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+ 
+        // ── Jalankan di background thread agar UI tidak freeze ──
+        new Thread(() -> {
+            try {
+                // ── Ambil daftar DPHO dari API BPJS ──
+                // Sama persis seperti method tampil() di form ApotekReferensiDPHO
+                headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                headers.add("x-cons-id",   koneksiDB.CONSIDAPIAPOTEKBPJS());
+                utc = String.valueOf(api.GetUTCdatetimeAsString());
+                headers.add("x-timestamp", utc);
+                headers.add("x-signature", api.getHmac(utc));
+                headers.add("user_key",    koneksiDB.USERKEYAPIAPOTEKBPJS());
+ 
+                requestEntity = new HttpEntity(headers);
+                URL = link + "/referensi/dpho";
+                System.out.println("[TampilStok] GET " + URL);
+ 
+                root     = mapper.readTree(api.getRest().exchange(URL, HttpMethod.GET, requestEntity, String.class).getBody());
+                nameNode = root.path("metaData");
+ 
+                if (!nameNode.path("code").asText().equals("200")) {
+                    SwingUtilities.invokeLater(() ->
+                        JOptionPane.showMessageDialog(ApotekBPJSMapingObat.this,
+                            "Gagal ambil data DPHO: " + nameNode.path("message").asText(),
+                            "Error", JOptionPane.ERROR_MESSAGE));
+                    return;
+                }
+ 
+                // ── Decrypt response dan bangun HashMap kodeobat → stok ──
+                // Data DPHO hanya di-fetch sekali, pencarian per baris dari memori
+                response = mapper.readTree(api.Decrypt(root.path("response").asText(), utc));
+ 
+                java.util.Map<String, String> mapStokBPJS = new java.util.HashMap<>();
+                if (response.path("list").isArray()) {
+                    for (JsonNode item : response.path("list")) {
+                        mapStokBPJS.put(
+                            item.path("kodeobat").asText(),
+                            item.path("stok").asText()
+                        );
+                    }
+                }
+ 
+                System.out.println("[TampilStok] Total obat DPHO dari API: " + mapStokBPJS.size());
+ 
+                // ── Cocokkan kode BPJS tabel (index 2) dengan kodeobat DPHO ──
+                // Lalu isi kolom Stok BPJS (index 4)
+                int ditemukan = 0, tidakDitemukan = 0;
+                for (int idx = 0; idx < tabMode.getRowCount(); idx++) {
+                    Object kdBpjsObj = tabMode.getValueAt(idx, 2);
+                    if (kdBpjsObj == null || kdBpjsObj.toString().trim().isEmpty()) {
+                        tabMode.setValueAt("-", idx, 4);
+                        tidakDitemukan++;
+                        continue;
+                    }
+                    String kodeBPJS = kdBpjsObj.toString().trim();
+                    String stokBPJS = mapStokBPJS.get(kodeBPJS);
+ 
+                    if (stokBPJS != null) {
+                        tabMode.setValueAt(stokBPJS, idx, 4);
+                        ditemukan++;
+                        System.out.println("[TampilStok] kode=" + kodeBPJS + " | stok=" + stokBPJS);
+                    } else {
+                        tabMode.setValueAt("tidak ditemukan", idx, 4);
+                        tidakDitemukan++;
+                        System.out.println("[TampilStok] kode=" + kodeBPJS + " | tidak ditemukan di DPHO");
+                    }
+                }
+ 
+                final int fDitemukan      = ditemukan;
+                final int fTidakDitemukan = tidakDitemukan;
+ 
+                SwingUtilities.invokeLater(() ->
+                    JOptionPane.showMessageDialog(ApotekBPJSMapingObat.this,
+                        "Tampil stok BPJS selesai.\n\n" +
+                        "Ditemukan     : " + fDitemukan      + " obat\n" +
+                        "Tidak ada data: " + fTidakDitemukan + " obat",
+                        "Selesai", JOptionPane.INFORMATION_MESSAGE));
+ 
+            } catch (Exception ex) {
+                System.out.println("[TampilStok ERROR] " + ex);
+                SwingUtilities.invokeLater(() -> {
+                    if (ex.toString().contains("UnknownHostException")) {
+                        JOptionPane.showMessageDialog(ApotekBPJSMapingObat.this,
+                            "Koneksi ke server BPJS terputus...!",
+                            "Error Koneksi", JOptionPane.ERROR_MESSAGE);
+                    } else {
+                        JOptionPane.showMessageDialog(ApotekBPJSMapingObat.this,
+                            "Gagal menampilkan stok BPJS:\n" + ex.getMessage(),
+                            "Error", JOptionPane.ERROR_MESSAGE);
+                    }
+                });
+            }
+        }).start();
+    }//GEN-LAST:event_BtnTampilStokActionPerformed
+
+    private void BtnTampilStokKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnTampilStokKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_BtnTampilStokKeyPressed
 
     /**
     * @param args the command line arguments
@@ -725,6 +1066,8 @@ private void btnPoliBPJSActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
     private widget.Button BtnKeluar;
     private widget.Button BtnPrint;
     private widget.Button BtnSimpan;
+    private widget.Button BtnTampilStok;
+    private widget.Button BtnUpdate;
     private widget.PanelBiasa FormInput;
     private widget.TextBox KdObatBPJS;
     private widget.Label LCount;
@@ -749,15 +1092,18 @@ private void btnPoliBPJSActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
     private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
-           ps=koneksi.prepareStatement(
-                   "select maping_obat_apotek_bpjs.kode_brng,databarang.nama_brng,maping_obat_apotek_bpjs.kode_brng_apotek_bpjs,maping_obat_apotek_bpjs.nama_brng_apotek_bpjs "+
-                   "from maping_obat_apotek_bpjs inner join databarang on maping_obat_apotek_bpjs.kode_brng=databarang.kode_brng where "+
-                   "maping_obat_apotek_bpjs.kode_brng like ? or databarang.nama_brng like ? or maping_obat_apotek_bpjs.kode_brng_apotek_bpjs like ? or maping_obat_apotek_bpjs.nama_brng_apotek_bpjs like ? order by databarang.nama_brng");
+            ps=koneksi.prepareStatement(
+               "select maping_obat_apotek_bpjs.kode_brng,databarang.nama_brng,maping_obat_apotek_bpjs.kode_brng_apotek_bpjs,maping_obat_apotek_bpjs.nama_brng_apotek_bpjs from maping_obat_apotek_bpjs inner join databarang on maping_obat_apotek_bpjs.kode_brng=databarang.kode_brng "+
+               (TCari.getText().trim().equals("")?"":"where maping_obat_apotek_bpjs.kode_brng like ? or databarang.nama_brng like ? or maping_obat_apotek_bpjs.kode_brng_apotek_bpjs like ? or maping_obat_apotek_bpjs.nama_brng_apotek_bpjs like ?")+"order by databarang.nama_brng"
+            );
             try {
-                ps.setString(1,"%"+TCari.getText()+"%");
-                ps.setString(2,"%"+TCari.getText()+"%");
-                ps.setString(3,"%"+TCari.getText()+"%");
-                ps.setString(4,"%"+TCari.getText()+"%");
+                if(!TCari.getText().trim().equals("")){
+                    ps.setString(1,"%"+TCari.getText()+"%");
+                    ps.setString(2,"%"+TCari.getText()+"%");
+                    ps.setString(3,"%"+TCari.getText()+"%");
+                    ps.setString(4,"%"+TCari.getText()+"%");
+                }
+                    
                 rs=ps.executeQuery();
                 while(rs.next()){
                     tabMode.addRow(new Object[]{
@@ -808,10 +1154,35 @@ private void btnPoliBPJSActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
         return tbJnsPerawatan;
     }    
 
-   
-    
-    
-    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
 
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
     
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
+    }
 }

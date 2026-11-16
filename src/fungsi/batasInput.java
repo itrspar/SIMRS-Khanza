@@ -122,6 +122,39 @@ public class batasInput {
             }
         };return filter;
     }
+    
+    public PlainDocument getOnlyAngkaNegatif(final JTextField inputan) {
+    filter = new PlainDocument() {
+        @Override
+        public void insertString(int offs, String str, AttributeSet a) throws BadLocationException {
+            StringBuilder buf = new StringBuilder();
+            int c = 0;
+            char[] upp = str.toCharArray();
+            
+            for (int i = 0; i < upp.length; i++) {
+                char currentChar = upp[i];
+                // Check if the character is a digit or a decimal point
+                boolean isOnlyAngka = Character.isDigit(currentChar);
+                boolean isOnlyTitik = currentChar == '.';
+                boolean isOnlyMinus = currentChar == '-' && offs == 0 && inputan.getText().length() == 0;
+                
+                // Allow the digit, decimal point, or minus sign (only at the start)
+                if (isOnlyAngka || isOnlyTitik || isOnlyMinus) {
+                    upp[c] = currentChar;
+                    c++;
+                }
+            }
+            
+            buf.append(upp, 0, c);
+            int x = inputan.getText().length();
+            if (x < length) {
+                super.insertString(offs, new String(buf), a);
+                }
+            }
+        };
+        return filter;
+    }
+
 
     public PlainDocument getKata(final JTextField inputan){
         filter=new PlainDocument(){

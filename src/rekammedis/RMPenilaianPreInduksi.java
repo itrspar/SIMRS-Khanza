@@ -15,6 +15,7 @@ import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.io.BufferedWriter;
@@ -26,8 +27,13 @@ import java.sql.ResultSet;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -35,6 +41,9 @@ import javax.swing.text.Document;
 import javax.swing.text.html.HTMLEditorKit;
 import javax.swing.text.html.StyleSheet;
 import kepegawaian.DlgCariDokter;
+import kepegawaian.DlgCariPetugas;
+import java.util.Calendar;
+import java.util.Date;
 
 
 /**
@@ -49,7 +58,10 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;
     private int i=0;
-    private DlgCariDokter dokter=new DlgCariDokter(null,false);
+    private DlgCariPetugas petugas = new DlgCariPetugas(null, false);
+    private DlgCariDokter dokter = new DlgCariDokter(null, false);
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;    
     private StringBuilder htmlContent;
     private String finger="";
     
@@ -62,12 +74,12 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         
         tabMode=new DefaultTableModel(null,new Object[]{
             "No.Rawat","No.RM","Nama Pasien","Tgl.Lahir","J.K.","Kode Dokter","Nama Dokter","Tanggal","TD(mmHg)","Nadi(x/menit)",
-            "RR(x/menit)","Suhu(°C)","EKG","Lain-lain","Asesmen","Perencanaan","Infus Perifier, Tempat & Ukuran","CVC","Posisi",
-            "Premedikasi","Keterangan Premedikasi","Induksi","Keterangan Induksi","Face Mask No","Oro/Nasopharing No","ETT No",
+            "RR(x/menit)","Suhu(°C)","EKG","Lain-lain","Asesmen","Tindakan","Perencanaan","Infus Perifier, Tempat & Ukuran","CVC","Posisi",
+            "Premedikasi","Keterangan Premedikasi","Induksi 1","Keterangan Induksi 1","Induksi 2","Keterangan Induksi 2","Face Mask No","Oro/Nasopharing No","ETT No",
             "ETT Jenis","ETT Fiksasi","LMA No","LMA Jenis","Tracheostomi","Bronchoscopi Fiberoptik","Glidescopi","Tatalaksana Lain-lain",
             "Intubasi Sesudah Tidur","Intubasi Oral","Intubasi Tracheostomi","Keterangan Intubasi","Sulit Ventilasi","Sulit Intubasi",
             "Ventilasi","T.R.Jenis","T.R.Lokasi","T.R.Jenis Jarum/No","T.R.Kateter","T.R.Kateter Fiksasi","T.R.Obat Obatan","T.R.Komplikasi",
-            "T.R.Hasil"
+            "T.R.Hasil","Jalan Nafas","Keterangan Jalan Nafas","Tatalaksana Pemberian Obat","Lokasi Pemberian","Adrenalin","Keterangan Adrenalin","Ket Populasi","NIP","Petugas"
         }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -76,7 +88,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 49; i++) {
+        for (i = 0; i < 61; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(105);
@@ -176,6 +188,30 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
                 column.setPreferredWidth(250);
             }else if(i==48){
                 column.setPreferredWidth(150);
+            }else if(i==49){
+                column.setPreferredWidth(150);
+            }else if(i==50){
+                column.setPreferredWidth(120);
+            }else if(i==51){
+                column.setPreferredWidth(102);
+            }else if(i==52){
+                column.setPreferredWidth(65);
+            }else if(i==53){
+                column.setPreferredWidth(150);
+            }else if(i==54){
+                column.setPreferredWidth(250);
+            }else if(i==55){
+                column.setPreferredWidth(250);
+            }else if(i==56){
+                column.setPreferredWidth(150);
+            }else if(i==57){
+                column.setPreferredWidth(150);
+            }else if(i==58){
+                column.setPreferredWidth(150);
+            }else if(i==59){
+                column.setPreferredWidth(150);
+            }else if(i==60){
+                column.setPreferredWidth(150);
             }
         }
         tbObat.setDefaultRenderer(Object.class, new WarnaTable());
@@ -192,6 +228,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         CVC.setDocument(new batasInput((int)70).getKata(CVC));
         KeteranganPremedikasi.setDocument(new batasInput((int)50).getKata(KeteranganPremedikasi));
         KeteranganInfusInduksi.setDocument(new batasInput((int)70).getKata(KeteranganInfusInduksi));
+        KeteranganInfusInduksi1.setDocument(new batasInput((int)70).getKata(KeteranganInfusInduksi1));
         FaceMaskNo.setDocument(new batasInput((int)20).getKata(FaceMaskNo));
         NasopharingNo.setDocument(new batasInput((int)20).getKata(NasopharingNo));
         ETTNo.setDocument(new batasInput((int)20).getKata(ETTNo));
@@ -215,52 +252,11 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         TeknikRegionalKomplikasi.setDocument(new batasInput((int)200).getKata(TeknikRegionalKomplikasi));
         TeknikRegionalHasil.setDocument(new batasInput((int)100).getKata(TeknikRegionalHasil));
         TCari.setDocument(new batasInput((int)100).getKata(TCari));
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        dokter.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(dokter.getTable().getSelectedRow()!= -1){
-                    KdDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
-                    NmDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
-                    KdDokter.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
+        KetJalanNafas.setDocument(new batasInput((int)100).getKata(KetJalanNafas));
+        KetObat.setDocument(new batasInput((int)200).getKata(KetObat));
+        KetAdrenalin.setDocument(new batasInput((int)100).getKata(KetAdrenalin));
+        Lokasi.setDocument(new batasInput((int)100).getKata(Lokasi));
+             
         
         HTMLEditorKit kit = new HTMLEditorKit();
         LoadHTML.setEditable(true);
@@ -444,6 +440,31 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         jLabel167 = new widget.Label();
         TeknikRegionalHasil = new widget.TextBox();
         jLabel48 = new widget.Label();
+        InfusInduksi1 = new widget.ComboBox();
+        KeteranganInfusInduksi1 = new widget.TextBox();
+        jLabel168 = new widget.Label();
+        jLabel169 = new widget.Label();
+        Tindakan = new widget.ComboBox();
+        Lokasi = new widget.TextBox();
+        jLabel170 = new widget.Label();
+        jLabel171 = new widget.Label();
+        JalanNafas = new widget.ComboBox();
+        jLabel172 = new widget.Label();
+        jLabel174 = new widget.Label();
+        Adrenalin = new widget.ComboBox();
+        scrollPane6 = new widget.ScrollPane();
+        KetObat = new widget.TextArea();
+        jLabel176 = new widget.Label();
+        jLabel177 = new widget.Label();
+        KetJalanNafas = new widget.TextBox();
+        jLabel49 = new widget.Label();
+        KetAdrenalin = new widget.TextBox();
+        btnPetugas = new widget.Button();
+        NmPetugas = new widget.TextBox();
+        KdPetugas = new widget.TextBox();
+        jLabel29 = new widget.Label();
+        jLabel35 = new widget.Label();
+        Populasi = new widget.ComboBox();
         internalFrame3 = new widget.InternalFrame();
         Scroll = new widget.ScrollPane();
         tbObat = new widget.Table();
@@ -467,7 +488,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         MnPenilaianMedis.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         MnPenilaianMedis.setForeground(new java.awt.Color(50, 50, 50));
         MnPenilaianMedis.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
-        MnPenilaianMedis.setText("Laporan Penilaian Pre Induksi");
+        MnPenilaianMedis.setText("Laporan Pengkajian Pre Induksi");
         MnPenilaianMedis.setName("MnPenilaianMedis"); // NOI18N
         MnPenilaianMedis.setPreferredSize(new java.awt.Dimension(220, 26));
         MnPenilaianMedis.addActionListener(new java.awt.event.ActionListener() {
@@ -481,7 +502,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         setUndecorated(true);
         setResizable(false);
 
-        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Penilaian Pre Induksi ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
+        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Pengkajian Pre Induksi ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
         internalFrame1.setName("internalFrame1"); // NOI18N
         internalFrame1.setPreferredSize(new java.awt.Dimension(467, 500));
@@ -631,12 +652,12 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         internalFrame2.setLayout(new java.awt.BorderLayout(1, 1));
 
         scrollInput.setName("scrollInput"); // NOI18N
-        scrollInput.setPreferredSize(new java.awt.Dimension(102, 557));
+        scrollInput.setPreferredSize(new java.awt.Dimension(102, 657));
 
         FormInput.setBackground(new java.awt.Color(255, 255, 255));
         FormInput.setBorder(null);
         FormInput.setName("FormInput"); // NOI18N
-        FormInput.setPreferredSize(new java.awt.Dimension(750, 1023));
+        FormInput.setPreferredSize(new java.awt.Dimension(750, 1350));
         FormInput.setLayout(null);
 
         TNoRw.setHighlighter(null);
@@ -738,7 +759,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         label11.setBounds(538, 40, 52, 23);
 
         TglAsuhan.setForeground(new java.awt.Color(50, 70, 50));
-        TglAsuhan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "12-12-2023 15:23:36" }));
+        TglAsuhan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "06-12-2025 11:17:31" }));
         TglAsuhan.setDisplayFormat("dd-MM-yyyy HH:mm:ss");
         TglAsuhan.setName("TglAsuhan"); // NOI18N
         TglAsuhan.setOpaque(false);
@@ -819,7 +840,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(IntubasiSulitIntubasi);
-        IntubasiSulitIntubasi.setBounds(150, 720, 574, 23);
+        IntubasiSulitIntubasi.setBounds(160, 790, 574, 23);
 
         jLabel125.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel125.setText("Asesmen");
@@ -836,7 +857,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(Asesmen);
-        Asesmen.setBounds(68, 170, 268, 23);
+        Asesmen.setBounds(70, 170, 268, 23);
 
         Ventilasi.setFocusTraversalPolicyProvider(true);
         Ventilasi.setName("Ventilasi"); // NOI18N
@@ -846,7 +867,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(Ventilasi);
-        Ventilasi.setBounds(98, 750, 626, 23);
+        Ventilasi.setBounds(100, 820, 626, 23);
 
         jLabel25.setText(":");
         jLabel25.setName("jLabel25"); // NOI18N
@@ -877,7 +898,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         jLabel26.setText("Premedikasi :");
         jLabel26.setName("jLabel26"); // NOI18N
         FormInput.add(jLabel26);
-        jLabel26.setBounds(230, 300, 80, 23);
+        jLabel26.setBounds(230, 330, 80, 23);
 
         RR.setFocusTraversalPolicyProvider(true);
         RR.setName("RR"); // NOI18N
@@ -930,7 +951,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         jLabel31.setText("Perencanaan :");
         jLabel31.setName("jLabel31"); // NOI18N
         FormInput.add(jLabel31);
-        jLabel31.setBounds(370, 110, 210, 23);
+        jLabel31.setBounds(370, 140, 210, 23);
 
         scrollPane1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         scrollPane1.setName("scrollPane1"); // NOI18N
@@ -947,7 +968,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         scrollPane1.setViewportView(Perencanaan);
 
         FormInput.add(scrollPane1);
-        scrollPane1.setBounds(370, 130, 354, 63);
+        scrollPane1.setBounds(370, 160, 354, 63);
 
         jLabel127.setText(":");
         jLabel127.setName("jLabel127"); // NOI18N
@@ -959,20 +980,20 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         jSeparator3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(239, 244, 234)));
         jSeparator3.setName("jSeparator3"); // NOI18N
         FormInput.add(jSeparator3);
-        jSeparator3.setBounds(0, 200, 750, 1);
+        jSeparator3.setBounds(0, 230, 750, 1);
 
         jSeparator4.setBackground(new java.awt.Color(239, 244, 234));
         jSeparator4.setForeground(new java.awt.Color(239, 244, 234));
         jSeparator4.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(239, 244, 234)));
         jSeparator4.setName("jSeparator4"); // NOI18N
         FormInput.add(jSeparator4);
-        jSeparator4.setBounds(0, 200, 750, 1);
+        jSeparator4.setBounds(0, 230, 750, 1);
 
         jLabel128.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel128.setText("Infus Perifier : Tempat & Ukuran");
         jLabel128.setName("jLabel128"); // NOI18N
         FormInput.add(jLabel128);
-        jLabel128.setBounds(12, 200, 220, 23);
+        jLabel128.setBounds(20, 230, 220, 23);
 
         scrollPane2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         scrollPane2.setName("scrollPane2"); // NOI18N
@@ -989,7 +1010,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         scrollPane2.setViewportView(InfusPerifier);
 
         FormInput.add(scrollPane2);
-        scrollPane2.setBounds(12, 220, 712, 43);
+        scrollPane2.setBounds(20, 250, 712, 43);
 
         CVC.setFocusTraversalPolicyProvider(true);
         CVC.setName("CVC"); // NOI18N
@@ -999,23 +1020,23 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(CVC);
-        CVC.setBounds(45, 270, 679, 23);
+        CVC.setBounds(79, 300, 650, 23);
 
         jLabel24.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel24.setText("CVC");
         jLabel24.setName("jLabel24"); // NOI18N
         FormInput.add(jLabel24);
-        jLabel24.setBounds(12, 270, 70, 23);
+        jLabel24.setBounds(40, 300, 30, 23);
 
         jLabel129.setText(":");
         jLabel129.setName("jLabel129"); // NOI18N
         FormInput.add(jLabel129);
-        jLabel129.setBounds(0, 270, 41, 23);
+        jLabel129.setBounds(30, 300, 41, 23);
 
         jLabel131.setText(":");
         jLabel131.setName("jLabel131"); // NOI18N
         FormInput.add(jLabel131);
-        jLabel131.setBounds(0, 300, 79, 23);
+        jLabel131.setBounds(16, 330, 70, 23);
 
         Premedikasi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Oral", "IM", "IV" }));
         Premedikasi.setName("Premedikasi"); // NOI18N
@@ -1025,7 +1046,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(Premedikasi);
-        Premedikasi.setBounds(314, 300, 75, 23);
+        Premedikasi.setBounds(320, 330, 75, 23);
 
         PosisiInfus.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Supine", "Lithotomi", "Lateral", "Prone", "Perlindungan Mata", "Kanan", "Kiri", "Lain-lain" }));
         PosisiInfus.setName("PosisiInfus"); // NOI18N
@@ -1035,13 +1056,13 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(PosisiInfus);
-        PosisiInfus.setBounds(83, 300, 145, 23);
+        PosisiInfus.setBounds(90, 330, 145, 23);
 
         jLabel130.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel130.setText("Posisi");
         jLabel130.setName("jLabel130"); // NOI18N
         FormInput.add(jLabel130);
-        jLabel130.setBounds(44, 300, 60, 23);
+        jLabel130.setBounds(40, 330, 60, 23);
 
         jLabel32.setText("RR :");
         jLabel32.setName("jLabel32"); // NOI18N
@@ -1056,7 +1077,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(KeteranganPremedikasi);
-        KeteranganPremedikasi.setBounds(392, 300, 332, 23);
+        KeteranganPremedikasi.setBounds(400, 330, 332, 23);
 
         InfusInduksi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Intravena", "Inhalasi" }));
         InfusInduksi.setName("InfusInduksi"); // NOI18N
@@ -1066,18 +1087,18 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(InfusInduksi);
-        InfusInduksi.setBounds(90, 330, 100, 23);
+        InfusInduksi.setBounds(90, 360, 100, 23);
 
         jLabel132.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel132.setText("Induksi");
         jLabel132.setName("jLabel132"); // NOI18N
         FormInput.add(jLabel132);
-        jLabel132.setBounds(44, 330, 60, 23);
+        jLabel132.setBounds(40, 360, 60, 23);
 
         jLabel133.setText(":");
         jLabel133.setName("jLabel133"); // NOI18N
         FormInput.add(jLabel133);
-        jLabel133.setBounds(0, 330, 86, 23);
+        jLabel133.setBounds(0, 360, 86, 23);
 
         KeteranganInfusInduksi.setFocusTraversalPolicyProvider(true);
         KeteranganInfusInduksi.setName("KeteranganInfusInduksi"); // NOI18N
@@ -1087,13 +1108,13 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(KeteranganInfusInduksi);
-        KeteranganInfusInduksi.setBounds(193, 330, 531, 23);
+        KeteranganInfusInduksi.setBounds(200, 360, 531, 23);
 
         jLabel134.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel134.setText("Tata Laksana Jalan Nafas :");
         jLabel134.setName("jLabel134"); // NOI18N
         FormInput.add(jLabel134);
-        jLabel134.setBounds(44, 360, 170, 23);
+        jLabel134.setBounds(40, 420, 170, 23);
 
         FaceMaskNo.setFocusTraversalPolicyProvider(true);
         FaceMaskNo.setName("FaceMaskNo"); // NOI18N
@@ -1103,23 +1124,23 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(FaceMaskNo);
-        FaceMaskNo.setBounds(152, 380, 200, 23);
+        FaceMaskNo.setBounds(150, 440, 200, 23);
 
         jLabel33.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel33.setText("Face Mask No");
         jLabel33.setName("jLabel33"); // NOI18N
         FormInput.add(jLabel33);
-        jLabel33.setBounds(74, 380, 110, 23);
+        jLabel33.setBounds(70, 440, 110, 23);
 
         jLabel135.setText(":");
         jLabel135.setName("jLabel135"); // NOI18N
         FormInput.add(jLabel135);
-        jLabel135.setBounds(0, 380, 148, 23);
+        jLabel135.setBounds(0, 440, 148, 23);
 
         jLabel136.setText("Oro/Nasopharing No :");
         jLabel136.setName("jLabel136"); // NOI18N
         FormInput.add(jLabel136);
-        jLabel136.setBounds(390, 380, 130, 23);
+        jLabel136.setBounds(380, 440, 130, 23);
 
         NasopharingNo.setFocusTraversalPolicyProvider(true);
         NasopharingNo.setName("NasopharingNo"); // NOI18N
@@ -1129,12 +1150,12 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(NasopharingNo);
-        NasopharingNo.setBounds(524, 380, 200, 23);
+        NasopharingNo.setBounds(520, 440, 200, 23);
 
         jLabel137.setText(":");
         jLabel137.setName("jLabel137"); // NOI18N
         FormInput.add(jLabel137);
-        jLabel137.setBounds(0, 410, 116, 23);
+        jLabel137.setBounds(0, 470, 116, 23);
 
         ETTNo.setFocusTraversalPolicyProvider(true);
         ETTNo.setName("ETTNo"); // NOI18N
@@ -1144,18 +1165,18 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(ETTNo);
-        ETTNo.setBounds(120, 410, 140, 23);
+        ETTNo.setBounds(120, 470, 140, 23);
 
         jLabel34.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel34.setText("ETT No");
         jLabel34.setName("jLabel34"); // NOI18N
         FormInput.add(jLabel34);
-        jLabel34.setBounds(74, 410, 80, 23);
+        jLabel34.setBounds(70, 470, 80, 23);
 
         jLabel138.setText("ETT Fiksasi :");
         jLabel138.setName("jLabel138"); // NOI18N
         FormInput.add(jLabel138);
-        jLabel138.setBounds(481, 410, 80, 23);
+        jLabel138.setBounds(470, 470, 80, 23);
 
         ETTFiksasi.setFocusTraversalPolicyProvider(true);
         ETTFiksasi.setName("ETTFiksasi"); // NOI18N
@@ -1165,18 +1186,18 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(ETTFiksasi);
-        ETTFiksasi.setBounds(565, 410, 140, 23);
+        ETTFiksasi.setBounds(560, 470, 140, 23);
 
         jLabel36.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel36.setText("cm");
         jLabel36.setName("jLabel36"); // NOI18N
         FormInput.add(jLabel36);
-        jLabel36.setBounds(708, 410, 30, 23);
+        jLabel36.setBounds(710, 470, 30, 23);
 
         jLabel139.setText("ETT Jenis :");
         jLabel139.setName("jLabel139"); // NOI18N
         FormInput.add(jLabel139);
-        jLabel139.setBounds(265, 410, 70, 23);
+        jLabel139.setBounds(260, 470, 70, 23);
 
         ETTJenis.setFocusTraversalPolicyProvider(true);
         ETTJenis.setName("ETTJenis"); // NOI18N
@@ -1186,12 +1207,12 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(ETTJenis);
-        ETTJenis.setBounds(339, 410, 140, 23);
+        ETTJenis.setBounds(330, 470, 140, 23);
 
         jLabel140.setText(":");
         jLabel140.setName("jLabel140"); // NOI18N
         FormInput.add(jLabel140);
-        jLabel140.setBounds(0, 440, 118, 23);
+        jLabel140.setBounds(0, 500, 118, 23);
 
         LMANo.setFocusTraversalPolicyProvider(true);
         LMANo.setName("LMANo"); // NOI18N
@@ -1201,12 +1222,12 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(LMANo);
-        LMANo.setBounds(122, 440, 250, 23);
+        LMANo.setBounds(120, 500, 250, 23);
 
         jLabel141.setText("LMA Jenis :");
         jLabel141.setName("jLabel141"); // NOI18N
         FormInput.add(jLabel141);
-        jLabel141.setBounds(370, 440, 100, 23);
+        jLabel141.setBounds(360, 500, 100, 23);
 
         LMAJenis.setFocusTraversalPolicyProvider(true);
         LMAJenis.setName("LMAJenis"); // NOI18N
@@ -1216,18 +1237,18 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(LMAJenis);
-        LMAJenis.setBounds(474, 440, 250, 23);
+        LMAJenis.setBounds(470, 500, 250, 23);
 
         jLabel37.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel37.setText("LMA No");
         jLabel37.setName("jLabel37"); // NOI18N
         FormInput.add(jLabel37);
-        jLabel37.setBounds(74, 440, 110, 23);
+        jLabel37.setBounds(70, 500, 110, 23);
 
         jLabel142.setText(":");
         jLabel142.setName("jLabel142"); // NOI18N
         FormInput.add(jLabel142);
-        jLabel142.setBounds(0, 470, 147, 23);
+        jLabel142.setBounds(0, 530, 147, 23);
 
         Tracheostomi.setFocusTraversalPolicyProvider(true);
         Tracheostomi.setName("Tracheostomi"); // NOI18N
@@ -1237,24 +1258,24 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(Tracheostomi);
-        Tracheostomi.setBounds(151, 470, 573, 23);
+        Tracheostomi.setBounds(150, 530, 573, 23);
 
         jLabel38.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel38.setText("Tracheostomi");
         jLabel38.setName("jLabel38"); // NOI18N
         FormInput.add(jLabel38);
-        jLabel38.setBounds(74, 470, 110, 23);
+        jLabel38.setBounds(70, 530, 110, 23);
 
         jLabel39.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel39.setText("Bronchoscopi Fiberoptik");
         jLabel39.setName("jLabel39"); // NOI18N
         FormInput.add(jLabel39);
-        jLabel39.setBounds(74, 500, 130, 23);
+        jLabel39.setBounds(70, 560, 130, 23);
 
         jLabel143.setText(":");
         jLabel143.setName("jLabel143"); // NOI18N
         FormInput.add(jLabel143);
-        jLabel143.setBounds(0, 500, 198, 23);
+        jLabel143.setBounds(0, 560, 198, 23);
 
         BronchoscopiFiberoptik.setFocusTraversalPolicyProvider(true);
         BronchoscopiFiberoptik.setName("BronchoscopiFiberoptik"); // NOI18N
@@ -1264,12 +1285,12 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(BronchoscopiFiberoptik);
-        BronchoscopiFiberoptik.setBounds(202, 500, 522, 23);
+        BronchoscopiFiberoptik.setBounds(200, 560, 522, 23);
 
         jLabel144.setText(":");
         jLabel144.setName("jLabel144"); // NOI18N
         FormInput.add(jLabel144);
-        jLabel144.setBounds(0, 530, 131, 23);
+        jLabel144.setBounds(0, 590, 131, 23);
 
         Glidescopi.setFocusTraversalPolicyProvider(true);
         Glidescopi.setName("Glidescopi"); // NOI18N
@@ -1279,18 +1300,18 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(Glidescopi);
-        Glidescopi.setBounds(135, 530, 589, 23);
+        Glidescopi.setBounds(140, 590, 589, 23);
 
         jLabel40.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel40.setText("Glidescopi");
         jLabel40.setName("jLabel40"); // NOI18N
         FormInput.add(jLabel40);
-        jLabel40.setBounds(74, 530, 80, 23);
+        jLabel40.setBounds(70, 590, 80, 23);
 
         jLabel145.setText(":");
         jLabel145.setName("jLabel145"); // NOI18N
         FormInput.add(jLabel145);
-        jLabel145.setBounds(0, 560, 124, 23);
+        jLabel145.setBounds(0, 620, 124, 23);
 
         TatalaksanaLainlain.setFocusTraversalPolicyProvider(true);
         TatalaksanaLainlain.setName("TatalaksanaLainlain"); // NOI18N
@@ -1300,24 +1321,24 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(TatalaksanaLainlain);
-        TatalaksanaLainlain.setBounds(128, 560, 596, 23);
+        TatalaksanaLainlain.setBounds(130, 620, 596, 23);
 
         jLabel41.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel41.setText("Lain-lain");
         jLabel41.setName("jLabel41"); // NOI18N
         FormInput.add(jLabel41);
-        jLabel41.setBounds(74, 560, 80, 23);
+        jLabel41.setBounds(70, 620, 80, 23);
 
         jLabel146.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel146.setText("Intubasi :");
         jLabel146.setName("jLabel146"); // NOI18N
         FormInput.add(jLabel146);
-        jLabel146.setBounds(44, 590, 170, 23);
+        jLabel146.setBounds(50, 660, 170, 23);
 
         jLabel148.setText(":");
         jLabel148.setName("jLabel148"); // NOI18N
         FormInput.add(jLabel148);
-        jLabel148.setBounds(0, 610, 151, 23);
+        jLabel148.setBounds(0, 680, 151, 23);
 
         IntubasiSesudahTidur.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tidak", "Ya" }));
         IntubasiSesudahTidur.setName("IntubasiSesudahTidur"); // NOI18N
@@ -1327,18 +1348,18 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(IntubasiSesudahTidur);
-        IntubasiSesudahTidur.setBounds(155, 610, 85, 23);
+        IntubasiSesudahTidur.setBounds(160, 680, 85, 23);
 
         jLabel147.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel147.setText("Sesudah Tidur");
         jLabel147.setName("jLabel147"); // NOI18N
         FormInput.add(jLabel147);
-        jLabel147.setBounds(74, 610, 90, 23);
+        jLabel147.setBounds(80, 680, 90, 23);
 
         jLabel149.setText("Oral :");
         jLabel149.setName("jLabel149"); // NOI18N
         FormInput.add(jLabel149);
-        jLabel149.setBounds(313, 610, 60, 23);
+        jLabel149.setBounds(320, 680, 60, 23);
 
         IntubasiOral.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tidak", "Ya" }));
         IntubasiOral.setName("IntubasiOral"); // NOI18N
@@ -1348,12 +1369,12 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(IntubasiOral);
-        IntubasiOral.setBounds(377, 610, 85, 23);
+        IntubasiOral.setBounds(380, 680, 85, 23);
 
         jLabel150.setText("Tracheostomi :");
         jLabel150.setName("jLabel150"); // NOI18N
         FormInput.add(jLabel150);
-        jLabel150.setBounds(545, 610, 90, 23);
+        jLabel150.setBounds(550, 680, 90, 23);
 
         IntubasiTracheostomi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tidak", "Ya" }));
         IntubasiTracheostomi.setName("IntubasiTracheostomi"); // NOI18N
@@ -1363,7 +1384,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(IntubasiTracheostomi);
-        IntubasiTracheostomi.setBounds(639, 610, 85, 23);
+        IntubasiTracheostomi.setBounds(640, 680, 85, 23);
 
         scrollPane3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         scrollPane3.setName("scrollPane3"); // NOI18N
@@ -1380,23 +1401,23 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         scrollPane3.setViewportView(KeteranganIntubasi);
 
         FormInput.add(scrollPane3);
-        scrollPane3.setBounds(142, 640, 582, 43);
+        scrollPane3.setBounds(150, 710, 582, 43);
 
         jLabel152.setText(":");
         jLabel152.setName("jLabel152"); // NOI18N
         FormInput.add(jLabel152);
-        jLabel152.setBounds(0, 640, 138, 23);
+        jLabel152.setBounds(10, 710, 138, 23);
 
         jLabel151.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel151.setText("Keterangan");
         jLabel151.setName("jLabel151"); // NOI18N
         FormInput.add(jLabel151);
-        jLabel151.setBounds(74, 640, 90, 23);
+        jLabel151.setBounds(80, 710, 90, 23);
 
         jLabel153.setText(":");
         jLabel153.setName("jLabel153"); // NOI18N
         FormInput.add(jLabel153);
-        jLabel153.setBounds(0, 690, 149, 23);
+        jLabel153.setBounds(140, 760, 10, 23);
 
         IntubasiSulitVentilasi.setFocusTraversalPolicyProvider(true);
         IntubasiSulitVentilasi.setName("IntubasiSulitVentilasi"); // NOI18N
@@ -1406,46 +1427,46 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(IntubasiSulitVentilasi);
-        IntubasiSulitVentilasi.setBounds(153, 690, 571, 23);
+        IntubasiSulitVentilasi.setBounds(160, 760, 571, 23);
 
         jLabel42.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel42.setText("Sulit Ventilasi");
         jLabel42.setName("jLabel42"); // NOI18N
         FormInput.add(jLabel42);
-        jLabel42.setBounds(74, 690, 90, 23);
+        jLabel42.setBounds(70, 760, 90, 23);
 
         jLabel43.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel43.setText("Sulit Intubasi");
         jLabel43.setName("jLabel43"); // NOI18N
         FormInput.add(jLabel43);
-        jLabel43.setBounds(74, 720, 90, 23);
+        jLabel43.setBounds(70, 790, 70, 23);
 
         jLabel154.setText(":");
         jLabel154.setName("jLabel154"); // NOI18N
         FormInput.add(jLabel154);
-        jLabel154.setBounds(0, 720, 146, 23);
+        jLabel154.setBounds(140, 790, 10, 23);
 
         jLabel155.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel155.setText("Ventilasi");
         jLabel155.setName("jLabel155"); // NOI18N
         FormInput.add(jLabel155);
-        jLabel155.setBounds(44, 750, 100, 23);
+        jLabel155.setBounds(50, 820, 100, 23);
 
         jLabel156.setText(":");
         jLabel156.setName("jLabel156"); // NOI18N
         FormInput.add(jLabel156);
-        jLabel156.setBounds(0, 750, 94, 23);
+        jLabel156.setBounds(0, 820, 94, 23);
 
         jLabel157.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel157.setText("Teknik Regional/Block Perifier :");
         jLabel157.setName("jLabel157"); // NOI18N
         FormInput.add(jLabel157);
-        jLabel157.setBounds(44, 780, 190, 23);
+        jLabel157.setBounds(40, 860, 190, 23);
 
         jLabel158.setText(":");
         jLabel158.setName("jLabel158"); // NOI18N
         FormInput.add(jLabel158);
-        jLabel158.setBounds(0, 800, 107, 23);
+        jLabel158.setBounds(0, 880, 107, 23);
 
         TeknikRegionalJenis.setFocusTraversalPolicyProvider(true);
         TeknikRegionalJenis.setName("TeknikRegionalJenis"); // NOI18N
@@ -1455,18 +1476,18 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(TeknikRegionalJenis);
-        TeknikRegionalJenis.setBounds(111, 800, 613, 23);
+        TeknikRegionalJenis.setBounds(110, 880, 613, 23);
 
         jLabel44.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel44.setText("Jenis");
         jLabel44.setName("jLabel44"); // NOI18N
         FormInput.add(jLabel44);
-        jLabel44.setBounds(74, 800, 90, 23);
+        jLabel44.setBounds(70, 880, 90, 23);
 
         jLabel159.setText(":");
         jLabel159.setName("jLabel159"); // NOI18N
         FormInput.add(jLabel159);
-        jLabel159.setBounds(0, 830, 111, 23);
+        jLabel159.setBounds(0, 910, 111, 23);
 
         TeknikRegionalLokasi.setFocusTraversalPolicyProvider(true);
         TeknikRegionalLokasi.setName("TeknikRegionalLokasi"); // NOI18N
@@ -1476,13 +1497,13 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(TeknikRegionalLokasi);
-        TeknikRegionalLokasi.setBounds(115, 830, 310, 23);
+        TeknikRegionalLokasi.setBounds(120, 910, 310, 23);
 
         jLabel45.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel45.setText("Lokasi");
         jLabel45.setName("jLabel45"); // NOI18N
         FormInput.add(jLabel45);
-        jLabel45.setBounds(74, 830, 90, 23);
+        jLabel45.setBounds(70, 910, 90, 23);
 
         TeknikRegionalJenisJarum.setFocusTraversalPolicyProvider(true);
         TeknikRegionalJenisJarum.setName("TeknikRegionalJenisJarum"); // NOI18N
@@ -1492,17 +1513,17 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(TeknikRegionalJenisJarum);
-        TeknikRegionalJenisJarum.setBounds(554, 830, 170, 23);
+        TeknikRegionalJenisJarum.setBounds(550, 910, 170, 23);
 
         jLabel46.setText("Jenis Jarum / No :");
         jLabel46.setName("jLabel46"); // NOI18N
         FormInput.add(jLabel46);
-        jLabel46.setBounds(450, 830, 100, 23);
+        jLabel46.setBounds(440, 910, 100, 23);
 
         jLabel162.setText(":");
         jLabel162.setName("jLabel162"); // NOI18N
         FormInput.add(jLabel162);
-        jLabel162.setBounds(0, 860, 118, 23);
+        jLabel162.setBounds(0, 940, 118, 23);
 
         TeknikRegionalKateter.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tidak", "Ya" }));
         TeknikRegionalKateter.setName("TeknikRegionalKateter"); // NOI18N
@@ -1512,18 +1533,18 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(TeknikRegionalKateter);
-        TeknikRegionalKateter.setBounds(122, 860, 85, 23);
+        TeknikRegionalKateter.setBounds(120, 940, 85, 23);
 
         jLabel161.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel161.setText("Keteter");
         jLabel161.setName("jLabel161"); // NOI18N
         FormInput.add(jLabel161);
-        jLabel161.setBounds(74, 860, 90, 23);
+        jLabel161.setBounds(70, 940, 90, 23);
 
         jLabel160.setText("Kateter Fiksasi :");
         jLabel160.setName("jLabel160"); // NOI18N
         FormInput.add(jLabel160);
-        jLabel160.setBounds(210, 860, 116, 23);
+        jLabel160.setBounds(200, 940, 116, 23);
 
         TeknikRegionalKateterFiksasi.setFocusTraversalPolicyProvider(true);
         TeknikRegionalKateterFiksasi.setName("TeknikRegionalKateterFiksasi"); // NOI18N
@@ -1533,18 +1554,18 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(TeknikRegionalKateterFiksasi);
-        TeknikRegionalKateterFiksasi.setBounds(330, 860, 140, 23);
+        TeknikRegionalKateterFiksasi.setBounds(320, 940, 140, 23);
 
         jLabel47.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel47.setText("cm");
         jLabel47.setName("jLabel47"); // NOI18N
         FormInput.add(jLabel47);
-        jLabel47.setBounds(473, 860, 30, 23);
+        jLabel47.setBounds(470, 940, 30, 23);
 
         jLabel164.setText(":");
         jLabel164.setName("jLabel164"); // NOI18N
         FormInput.add(jLabel164);
-        jLabel164.setBounds(0, 890, 143, 23);
+        jLabel164.setBounds(0, 970, 143, 23);
 
         scrollPane4.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         scrollPane4.setName("scrollPane4"); // NOI18N
@@ -1561,18 +1582,18 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         scrollPane4.setViewportView(TeknikRegionalObatobatan);
 
         FormInput.add(scrollPane4);
-        scrollPane4.setBounds(147, 890, 577, 43);
+        scrollPane4.setBounds(140, 970, 577, 43);
 
         jLabel163.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel163.setText("Obat-obatan");
         jLabel163.setName("jLabel163"); // NOI18N
         FormInput.add(jLabel163);
-        jLabel163.setBounds(74, 890, 90, 23);
+        jLabel163.setBounds(70, 970, 90, 23);
 
         jLabel166.setText(":");
         jLabel166.setName("jLabel166"); // NOI18N
         FormInput.add(jLabel166);
-        jLabel166.setBounds(0, 940, 133, 23);
+        jLabel166.setBounds(0, 1020, 133, 23);
 
         scrollPane5.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         scrollPane5.setName("scrollPane5"); // NOI18N
@@ -1589,18 +1610,18 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         scrollPane5.setViewportView(TeknikRegionalKomplikasi);
 
         FormInput.add(scrollPane5);
-        scrollPane5.setBounds(137, 940, 587, 43);
+        scrollPane5.setBounds(130, 1020, 587, 43);
 
         jLabel165.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel165.setText("Komplikasi");
         jLabel165.setName("jLabel165"); // NOI18N
         FormInput.add(jLabel165);
-        jLabel165.setBounds(74, 940, 90, 23);
+        jLabel165.setBounds(70, 1020, 90, 23);
 
         jLabel167.setText(":");
         jLabel167.setName("jLabel167"); // NOI18N
         FormInput.add(jLabel167);
-        jLabel167.setBounds(0, 990, 105, 23);
+        jLabel167.setBounds(0, 1070, 105, 23);
 
         TeknikRegionalHasil.setFocusTraversalPolicyProvider(true);
         TeknikRegionalHasil.setName("TeknikRegionalHasil"); // NOI18N
@@ -1610,19 +1631,214 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             }
         });
         FormInput.add(TeknikRegionalHasil);
-        TeknikRegionalHasil.setBounds(109, 990, 615, 23);
+        TeknikRegionalHasil.setBounds(110, 1070, 615, 23);
 
         jLabel48.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel48.setText("Hasil");
         jLabel48.setName("jLabel48"); // NOI18N
         FormInput.add(jLabel48);
-        jLabel48.setBounds(74, 990, 90, 23);
+        jLabel48.setBounds(70, 1070, 90, 23);
+
+        InfusInduksi1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Intravena", "Inhalasi" }));
+        InfusInduksi1.setName("InfusInduksi1"); // NOI18N
+        InfusInduksi1.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                InfusInduksi1KeyPressed(evt);
+            }
+        });
+        FormInput.add(InfusInduksi1);
+        InfusInduksi1.setBounds(90, 390, 100, 23);
+
+        KeteranganInfusInduksi1.setFocusTraversalPolicyProvider(true);
+        KeteranganInfusInduksi1.setName("KeteranganInfusInduksi1"); // NOI18N
+        KeteranganInfusInduksi1.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KeteranganInfusInduksi1KeyPressed(evt);
+            }
+        });
+        FormInput.add(KeteranganInfusInduksi1);
+        KeteranganInfusInduksi1.setBounds(200, 390, 531, 23);
+
+        jLabel168.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel168.setText("Tindakan");
+        jLabel168.setName("jLabel168"); // NOI18N
+        FormInput.add(jLabel168);
+        jLabel168.setBounds(10, 200, 60, 23);
+
+        jLabel169.setText(":");
+        jLabel169.setName("jLabel169"); // NOI18N
+        FormInput.add(jLabel169);
+        jLabel169.setBounds(0, 200, 64, 23);
+
+        Tindakan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Anestesi Regional", "Sedasi", "Anestesi Umum", "Anestesi Lokal" }));
+        Tindakan.setName("Tindakan"); // NOI18N
+        Tindakan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TindakanKeyPressed(evt);
+            }
+        });
+        FormInput.add(Tindakan);
+        Tindakan.setBounds(70, 200, 268, 23);
+
+        Lokasi.setFocusTraversalPolicyProvider(true);
+        Lokasi.setName("Lokasi"); // NOI18N
+        Lokasi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                LokasiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Lokasi);
+        Lokasi.setBounds(170, 1240, 560, 23);
+
+        jLabel170.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel170.setText("Lokal :");
+        jLabel170.setName("jLabel170"); // NOI18N
+        FormInput.add(jLabel170);
+        jLabel170.setBounds(50, 1110, 170, 23);
+
+        jLabel171.setText(":");
+        jLabel171.setName("jLabel171"); // NOI18N
+        FormInput.add(jLabel171);
+        jLabel171.setBounds(140, 1130, 10, 23);
+
+        JalanNafas.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Normal", "Abnormal" }));
+        JalanNafas.setName("JalanNafas"); // NOI18N
+        JalanNafas.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                JalanNafasKeyPressed(evt);
+            }
+        });
+        FormInput.add(JalanNafas);
+        JalanNafas.setBounds(160, 1130, 110, 23);
+
+        jLabel172.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel172.setText("Jalan Nafas");
+        jLabel172.setName("jLabel172"); // NOI18N
+        FormInput.add(jLabel172);
+        jLabel172.setBounds(60, 1130, 90, 23);
+
+        jLabel174.setText("Penggunaan Adrenalin :");
+        jLabel174.setName("jLabel174"); // NOI18N
+        FormInput.add(jLabel174);
+        jLabel174.setBounds(50, 1270, 120, 23);
+
+        Adrenalin.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tidak", "Ya" }));
+        Adrenalin.setName("Adrenalin"); // NOI18N
+        Adrenalin.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                AdrenalinKeyPressed(evt);
+            }
+        });
+        FormInput.add(Adrenalin);
+        Adrenalin.setBounds(190, 1270, 85, 23);
+
+        scrollPane6.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        scrollPane6.setName("scrollPane6"); // NOI18N
+
+        KetObat.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+        KetObat.setColumns(20);
+        KetObat.setRows(5);
+        KetObat.setName("KetObat"); // NOI18N
+        KetObat.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KetObatKeyPressed(evt);
+            }
+        });
+        scrollPane6.setViewportView(KetObat);
+
+        FormInput.add(scrollPane6);
+        scrollPane6.setBounds(60, 1190, 582, 43);
+
+        jLabel176.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel176.setText("Tatalaksana Pemberian Obat :");
+        jLabel176.setName("jLabel176"); // NOI18N
+        FormInput.add(jLabel176);
+        jLabel176.setBounds(60, 1160, 210, 23);
+
+        jLabel177.setText(":");
+        jLabel177.setName("jLabel177"); // NOI18N
+        FormInput.add(jLabel177);
+        jLabel177.setBounds(150, 1240, 10, 23);
+
+        KetJalanNafas.setFocusTraversalPolicyProvider(true);
+        KetJalanNafas.setName("KetJalanNafas"); // NOI18N
+        KetJalanNafas.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KetJalanNafasKeyPressed(evt);
+            }
+        });
+        FormInput.add(KetJalanNafas);
+        KetJalanNafas.setBounds(280, 1130, 450, 23);
+
+        jLabel49.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel49.setText("Lokasi Pemberian");
+        jLabel49.setName("jLabel49"); // NOI18N
+        FormInput.add(jLabel49);
+        jLabel49.setBounds(60, 1240, 90, 23);
+
+        KetAdrenalin.setFocusTraversalPolicyProvider(true);
+        KetAdrenalin.setName("KetAdrenalin"); // NOI18N
+        KetAdrenalin.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KetAdrenalinKeyPressed(evt);
+            }
+        });
+        FormInput.add(KetAdrenalin);
+        KetAdrenalin.setBounds(280, 1270, 450, 23);
+
+        btnPetugas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
+        btnPetugas.setMnemonic('2');
+        btnPetugas.setToolTipText("ALt+2");
+        btnPetugas.setName("btnPetugas"); // NOI18N
+        btnPetugas.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnPetugasActionPerformed(evt);
+            }
+        });
+        btnPetugas.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                btnPetugasKeyPressed(evt);
+            }
+        });
+        FormInput.add(btnPetugas);
+        btnPetugas.setBounds(380, 1310, 28, 23);
+
+        NmPetugas.setEditable(false);
+        NmPetugas.setName("NmPetugas"); // NOI18N
+        FormInput.add(NmPetugas);
+        NmPetugas.setBounds(190, 1310, 187, 23);
+
+        KdPetugas.setEditable(false);
+        KdPetugas.setHighlighter(null);
+        KdPetugas.setName("KdPetugas"); // NOI18N
+        FormInput.add(KdPetugas);
+        KdPetugas.setBounds(90, 1310, 94, 23);
+
+        jLabel29.setText("Petugas :");
+        jLabel29.setName("jLabel29"); // NOI18N
+        FormInput.add(jLabel29);
+        jLabel29.setBounds(10, 1310, 70, 23);
+
+        jLabel35.setText("Populasi :");
+        jLabel35.setName("jLabel35"); // NOI18N
+        FormInput.add(jLabel35);
+        jLabel35.setBounds(360, 110, 60, 23);
+
+        Populasi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Anak", "Dewasa", "Geriatri" }));
+        Populasi.setName("Populasi"); // NOI18N
+        Populasi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PopulasiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Populasi);
+        Populasi.setBounds(430, 110, 130, 23);
 
         scrollInput.setViewportView(FormInput);
 
         internalFrame2.add(scrollInput, java.awt.BorderLayout.CENTER);
 
-        TabRawat.addTab("Input Penilaian", internalFrame2);
+        TabRawat.addTab("Input Pengkajian", internalFrame2);
 
         internalFrame3.setBorder(null);
         internalFrame3.setName("internalFrame3"); // NOI18N
@@ -1659,7 +1875,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "12-12-2023" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "06-12-2025" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -1673,7 +1889,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "12-12-2023" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "06-12-2025" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -1724,7 +1940,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
 
         internalFrame3.add(panelGlass9, java.awt.BorderLayout.PAGE_END);
 
-        TabRawat.addTab("Data Penilaian", internalFrame3);
+        TabRawat.addTab("Data Pengkajian", internalFrame3);
 
         internalFrame1.add(TabRawat, java.awt.BorderLayout.CENTER);
 
@@ -1749,31 +1965,27 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         }else if(Perencanaan.getText().trim().equals("")){
             Valid.textKosong(Perencanaan,"Perencanaan");
         }else if(InfusPerifier.getText().trim().equals("")){
-            Valid.textKosong(InfusPerifier,"Infus Perifier, Tempat & Ukuran");
-        }else if(TeknikRegionalObatobatan.getText().trim().equals("")){
-            Valid.textKosong(TeknikRegionalObatobatan,"Obat-obatan");
-        }else if(TeknikRegionalHasil.getText().trim().equals("")){
-            Valid.textKosong(TeknikRegionalHasil,"Hasil");
+            Valid.textKosong(InfusPerifier,"Infus Perifier, Tempat & Ukuran");        
         }else{
-            if(Sequel.menyimpantf("penilaian_pre_induksi","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","No.Rawat, Tanggal & Jam",44,new String[]{
+            if(Sequel.menyimpantf("penilaian_pre_induksi","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","No.Rawat, Tanggal & Jam",55,new String[]{
                     TNoRw.getText(),Valid.SetTgl(TglAsuhan.getSelectedItem()+"")+" "+TglAsuhan.getSelectedItem().toString().substring(11,19),KdDokter.getText(),
-                    TD.getText(),Nadi.getText(),RR.getText(),Suhu.getText(),EKG.getText(),Lainlain.getText(),Asesmen.getSelectedItem().toString(),Perencanaan.getText(),
+                    TD.getText(),Nadi.getText(),RR.getText(),Suhu.getText(),EKG.getText(),Lainlain.getText(),Asesmen.getSelectedItem().toString(),Tindakan.getSelectedItem().toString(),Perencanaan.getText(),
                     InfusPerifier.getText(),CVC.getText(),PosisiInfus.getSelectedItem().toString(),Premedikasi.getSelectedItem().toString(),KeteranganPremedikasi.getText(),
-                    InfusInduksi.getSelectedItem().toString(),KeteranganInfusInduksi.getText(),FaceMaskNo.getText(),NasopharingNo.getText(),ETTNo.getText(),ETTJenis.getText(),
+                    InfusInduksi.getSelectedItem().toString(),KeteranganInfusInduksi.getText(),InfusInduksi1.getSelectedItem().toString(),KeteranganInfusInduksi1.getText(),FaceMaskNo.getText(),NasopharingNo.getText(),ETTNo.getText(),ETTJenis.getText(),
                     ETTFiksasi.getText(),LMANo.getText(),LMAJenis.getText(),Tracheostomi.getText(),BronchoscopiFiberoptik.getText(),Glidescopi.getText(),TatalaksanaLainlain.getText(),
                     IntubasiSesudahTidur.getSelectedItem().toString(),IntubasiOral.getSelectedItem().toString(),IntubasiTracheostomi.getSelectedItem().toString(),
                     KeteranganIntubasi.getText(),IntubasiSulitVentilasi.getText(),IntubasiSulitIntubasi.getText(),Ventilasi.getText(),TeknikRegionalJenis.getText(),
                     TeknikRegionalLokasi.getText(),TeknikRegionalJenisJarum.getText(),TeknikRegionalKateter.getSelectedItem().toString(),TeknikRegionalKateterFiksasi.getText(),
-                    TeknikRegionalObatobatan.getText(),TeknikRegionalKomplikasi.getText(),TeknikRegionalHasil.getText()
+                    TeknikRegionalObatobatan.getText(),TeknikRegionalKomplikasi.getText(),TeknikRegionalHasil.getText(),JalanNafas.getSelectedItem().toString(),KetJalanNafas.getText(),KetObat.getText(),Lokasi.getText(),Adrenalin.getSelectedItem().toString(),KetAdrenalin.getText(),Populasi.getSelectedItem().toString(),KdPetugas.getText()
                 })==true){
-                    tabMode.addRow(new String[]{
+                    tabMode.addRow(new Object[]{
                         TNoRw.getText(),TNoRM.getText(),TPasien.getText(),TglLahir.getText(),Jk.getText(),KdDokter.getText(),NmDokter.getText(),Valid.SetTgl(TglAsuhan.getSelectedItem()+"")+" "+TglAsuhan.getSelectedItem().toString().substring(11,19),
-                        TD.getText(),Nadi.getText(),RR.getText(),Suhu.getText(),EKG.getText(),Lainlain.getText(),Asesmen.getSelectedItem().toString(),Perencanaan.getText(),InfusPerifier.getText(),CVC.getText(),PosisiInfus.getSelectedItem().toString(),
-                        Premedikasi.getSelectedItem().toString(),KeteranganPremedikasi.getText(),InfusInduksi.getSelectedItem().toString(),KeteranganInfusInduksi.getText(),FaceMaskNo.getText(),NasopharingNo.getText(),ETTNo.getText(),ETTJenis.getText(),
+                        TD.getText(),Nadi.getText(),RR.getText(),Suhu.getText(),EKG.getText(),Lainlain.getText(),Asesmen.getSelectedItem().toString(),Tindakan.getSelectedItem().toString(),Perencanaan.getText(),InfusPerifier.getText(),CVC.getText(),PosisiInfus.getSelectedItem().toString(),
+                        Premedikasi.getSelectedItem().toString(),KeteranganPremedikasi.getText(),InfusInduksi.getSelectedItem().toString(),KeteranganInfusInduksi.getText(),InfusInduksi1.getSelectedItem().toString(),KeteranganInfusInduksi1.getText(),FaceMaskNo.getText(),NasopharingNo.getText(),ETTNo.getText(),ETTJenis.getText(),
                         ETTFiksasi.getText(),LMANo.getText(),LMAJenis.getText(),Tracheostomi.getText(),BronchoscopiFiberoptik.getText(),Glidescopi.getText(),TatalaksanaLainlain.getText(),IntubasiSesudahTidur.getSelectedItem().toString(),
                         IntubasiOral.getSelectedItem().toString(),IntubasiTracheostomi.getSelectedItem().toString(),KeteranganIntubasi.getText(),IntubasiSulitVentilasi.getText(),IntubasiSulitIntubasi.getText(),Ventilasi.getText(),TeknikRegionalJenis.getText(),
                         TeknikRegionalLokasi.getText(),TeknikRegionalJenisJarum.getText(),TeknikRegionalKateter.getSelectedItem().toString(),TeknikRegionalKateterFiksasi.getText(),TeknikRegionalObatobatan.getText(),TeknikRegionalKomplikasi.getText(),
-                        TeknikRegionalHasil.getText()
+                        TeknikRegionalHasil.getText(),JalanNafas.getSelectedItem().toString(),KetJalanNafas.getText(),KetObat.getText(),Lokasi.getText(),Adrenalin.getSelectedItem().toString(),KetAdrenalin.getText(),Populasi.getSelectedItem().toString(),KdPetugas.getText(),NmPetugas.getText()
                     });
                     emptTeks();
                     LCount.setText(""+tabMode.getRowCount());
@@ -1805,10 +2017,10 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             if(akses.getkode().equals("Admin Utama")){
                 hapus();
             }else{
-                if(KdDokter.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString())){
+                if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),59).toString())){
                     hapus();
                 }else{
-                    JOptionPane.showMessageDialog(null,"Hanya bisa dihapus oleh dokter yang bersangkutan..!!");
+                    JOptionPane.showMessageDialog(null,"Hanya bisa dihapus oleh petugas yang bersangkutan..!!");
                 }
             }
         }else{
@@ -1831,22 +2043,16 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         }else if(NmDokter.getText().trim().equals("")){
             Valid.textKosong(BtnDokter,"Dokter Anastesi");
         }else if(Perencanaan.getText().trim().equals("")){
-            Valid.textKosong(Perencanaan,"Perencanaan");
-        }else if(InfusPerifier.getText().trim().equals("")){
-            Valid.textKosong(InfusPerifier,"Infus Perifier, Tempat & Ukuran");
-        }else if(TeknikRegionalObatobatan.getText().trim().equals("")){
-            Valid.textKosong(TeknikRegionalObatobatan,"Obat-obatan");
-        }else if(TeknikRegionalHasil.getText().trim().equals("")){
-            Valid.textKosong(TeknikRegionalHasil,"Hasil");
+            Valid.textKosong(Perencanaan,"Perencanaan");        
         }else{
             if(tbObat.getSelectedRow()>-1){
                 if(akses.getkode().equals("Admin Utama")){
                     ganti();
                 }else{
-                    if(KdDokter.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString())){
+                    if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),59).toString())){
                         ganti();
                     }else{
-                        JOptionPane.showMessageDialog(null,"Hanya bisa diganti oleh dokter yang bersangkutan..!!");
+                        JOptionPane.showMessageDialog(null,"Hanya bisa diganti oleh petugas yang bersangkutan..!!");
                     }
                 }
             }else{
@@ -1898,14 +2104,17 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>EKG</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Lain-lain</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Asesmen</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Tindakan</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Perencanaan</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Infus Perifier, Tempat & Ukuran</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>CVC</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Posisi</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Premedikasi</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Keterangan Premedikasi</b></td>"+
-                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Induksi</b></td>"+
-                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Keterangan Induksi</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Induksi 1</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Keterangan Induksi 1</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Induksi 2</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Keterangan Induksi 2</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Face Mask No</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Oro/Nasopharing No</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>ETT No</b></td>"+
@@ -1932,6 +2141,16 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>T.R.Obat Obatan</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>T.R.Komplikasi</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>T.R.Hasil</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Jalan Nafas</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Keterangan Jalan Nafas</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Tatalaksana Pemberian Obat</b></td>"+   
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Lokasi Pemberian</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Penggunaan Adrenalin</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Keterangan Penggunaan Adrenalin</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Populasi</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>NIP</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Nama Petugas</b></td>"+
+                        
                     "</tr>"
                 );
 
@@ -1987,6 +2206,18 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
                             "<td valign='top'>"+tbObat.getValueAt(i,46).toString()+"</td>"+ 
                             "<td valign='top'>"+tbObat.getValueAt(i,47).toString()+"</td>"+ 
                             "<td valign='top'>"+tbObat.getValueAt(i,48).toString()+"</td>"+ 
+                            "<td valign='top'>"+tbObat.getValueAt(i,49).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,50).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,51).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,52).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,53).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,54).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,55).toString()+"</td>"+ 
+                            "<td valign='top'>"+tbObat.getValueAt(i,56).toString()+"</td>"+ 
+                            "<td valign='top'>"+tbObat.getValueAt(i,57).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,58).toString()+"</td>"+ 
+                            "<td valign='top'>"+tbObat.getValueAt(i,59).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,60).toString()+"</td>"+
                         "</tr>");
                 }
                 
@@ -2023,7 +2254,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
                                         "<font size='4' face='Tahoma'>"+akses.getnamars()+"</font><br>"+
                                         akses.getalamatrs()+", "+akses.getkabupatenrs()+", "+akses.getpropinsirs()+"<br>"+
                                         akses.getkontakrs()+", E-mail : "+akses.getemailrs()+"<br><br>"+
-                                        "<font size='2' face='Tahoma'>DATA PENILAIAN PRE INDUKSI<br><br></font>"+        
+                                        "<font size='2' face='Tahoma'>DATA PENGKAJIAN PRE INDUKSI<br><br></font>"+        
                                     "</td>"+
                                "</tr>"+
                             "</table>")
@@ -2057,7 +2288,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -2070,13 +2301,13 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
             TCari.setText("");
-            tampil();
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -2112,10 +2343,29 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
 }//GEN-LAST:event_tbObatKeyPressed
 
     private void BtnDokterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnDokterActionPerformed
+        if (dokter == null || !dokter.isDisplayable()) {
+            dokter=new DlgCariDokter(null,false);
+            dokter.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            dokter.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(dokter.getTable().getSelectedRow()!= -1){        
+                         KdDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
+                         NmDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                    }  
+                    BtnDokter.requestFocus();
+                    dokter=null;
+                }
+            });
+            dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            dokter.setLocationRelativeTo(internalFrame1);
+        }   
+        if (dokter == null) return;
         dokter.isCek();
-        dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        dokter.setLocationRelativeTo(internalFrame1);
-        dokter.setAlwaysOnTop(false);
+        if (dokter.isVisible()) {
+            dokter.toFront();
+            return;
+        }
         dokter.setVisible(true);
     }//GEN-LAST:event_BtnDokterActionPerformed
 
@@ -2140,20 +2390,22 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             finger=Sequel.cariIsi("select sha1(sidikjari.sidikjari) from sidikjari inner join pegawai on pegawai.id=sidikjari.id where pegawai.nik=?",tbObat.getValueAt(tbObat.getSelectedRow(),5).toString());
             param.put("finger","Dikeluarkan di "+akses.getnamars()+", Kabupaten/Kota "+akses.getkabupatenrs()+"\nDitandatangani secara elektronik oleh "+tbObat.getValueAt(tbObat.getSelectedRow(),6).toString()+"\nID "+(finger.equals("")?tbObat.getValueAt(tbObat.getSelectedRow(),5).toString():finger)+"\n"+Valid.SetTgl3(tbObat.getValueAt(tbObat.getSelectedRow(),7).toString())); 
             
-            Valid.MyReportqry("rptCetakPenilaianPreInduksi.jasper","report","::[ Laporan Penilaian Pre Induksi ]::",
-                "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,if(pasien.jk='L','Laki-Laki','Perempuan') as jk,pasien.tgl_lahir,penilaian_pre_induksi.tanggal,"+
+            Valid.MyReportqry("rptCetakPenilaianPreInduksi.jasper","report","::[ Laporan Pengkajian Pre Induksi ]::",
+                "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,if(pasien.jk='L','Laki-Laki','Perempuan') as jk,pasien.tgl_lahir,pasien.tmp_lahir,penilaian_pre_induksi.tanggal,"+
                 "penilaian_pre_induksi.kd_dokter,penilaian_pre_induksi.tensi,penilaian_pre_induksi.nadi,penilaian_pre_induksi.rr,penilaian_pre_induksi.suhu,penilaian_pre_induksi.ekg,"+
-                "penilaian_pre_induksi.lain_lain,penilaian_pre_induksi.asesmen,penilaian_pre_induksi.perencanaan,penilaian_pre_induksi.infus_perifier,penilaian_pre_induksi.cvc,"+
-                "penilaian_pre_induksi.posisi,penilaian_pre_induksi.premedikasi,penilaian_pre_induksi.premedikasi_keterangan,penilaian_pre_induksi.induksi,penilaian_pre_induksi.induksi_keterangan,"+
+                "penilaian_pre_induksi.lain_lain,penilaian_pre_induksi.asesmen,penilaian_pre_induksi.tindakan,penilaian_pre_induksi.perencanaan,penilaian_pre_induksi.infus_perifier,penilaian_pre_induksi.cvc,"+
+                "penilaian_pre_induksi.posisi,penilaian_pre_induksi.premedikasi,penilaian_pre_induksi.premedikasi_keterangan,penilaian_pre_induksi.induksi,penilaian_pre_induksi.induksi_keterangan,penilaian_pre_induksi.induksi2,penilaian_pre_induksi.induksi_keterangan2,"+
                 "penilaian_pre_induksi.face_mask_no,penilaian_pre_induksi.nasopharing_no,penilaian_pre_induksi.ett_no,penilaian_pre_induksi.ett_jenis,penilaian_pre_induksi.ett_viksasi,"+
                 "penilaian_pre_induksi.lma_no,penilaian_pre_induksi.lma_jenis,penilaian_pre_induksi.tracheostomi,penilaian_pre_induksi.bronchoscopi_fiberoptik,penilaian_pre_induksi.glidescopi,"+
                 "penilaian_pre_induksi.lain_lain_tatalaksana,penilaian_pre_induksi.intubasi_sesudah_tidur,penilaian_pre_induksi.intubasi_oral,penilaian_pre_induksi.intubasi_tracheostomi,"+
                 "penilaian_pre_induksi.intubasi_keterangan,penilaian_pre_induksi.sulit_ventilasi,penilaian_pre_induksi.sulit_intubasi,penilaian_pre_induksi.ventilasi,penilaian_pre_induksi.teknik_regional_jenis,"+
                 "penilaian_pre_induksi.teknik_regional_lokasi,penilaian_pre_induksi.teknik_regional_jenis_jarum,penilaian_pre_induksi.teknik_regional_kateter,penilaian_pre_induksi.teknik_regional_kateter_viksasi,"+
-                "penilaian_pre_induksi.teknik_regional_obat_obatan,penilaian_pre_induksi.teknik_regional_komplikasi,penilaian_pre_induksi.teknik_regional_hasil,dokter.nm_dokter "+
+                "penilaian_pre_induksi.teknik_regional_obat_obatan,penilaian_pre_induksi.teknik_regional_komplikasi,penilaian_pre_induksi.teknik_regional_hasil,penilaian_pre_induksi.jalannafas, "+
+                "penilaian_pre_induksi.ketjalannafas,penilaian_pre_induksi.ketobat,penilaian_pre_induksi.lokasi,penilaian_pre_induksi.adrenalin,penilaian_pre_induksi.ketadrenalin,penilaian_pre_induksi.populasi,penilaian_pre_induksi.nip,dokter.nm_dokter,dokter.no_ijn_praktek,petugas.nama "+   
                 "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                 "inner join penilaian_pre_induksi on reg_periksa.no_rawat=penilaian_pre_induksi.no_rawat "+
-                "inner join dokter on penilaian_pre_induksi.kd_dokter=dokter.kd_dokter where penilaian_pre_induksi.no_rawat='"+tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()+"' "+
+                "inner join dokter on penilaian_pre_induksi.kd_dokter=dokter.kd_dokter "+
+                "inner join petugas on penilaian_pre_induksi.nip=petugas.nip where penilaian_pre_induksi.no_rawat='"+tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()+"' "+
                 "and penilaian_pre_induksi.tanggal='"+tbObat.getValueAt(tbObat.getSelectedRow(),7).toString()+"'",param);
         }
     }//GEN-LAST:event_MnPenilaianMedisActionPerformed
@@ -2322,6 +2574,107 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         Valid.pindah(evt,TeknikRegionalKomplikasi,BtnSimpan);
     }//GEN-LAST:event_TeknikRegionalHasilKeyPressed
 
+    private void InfusInduksi1KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_InfusInduksi1KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_InfusInduksi1KeyPressed
+
+    private void KeteranganInfusInduksi1KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KeteranganInfusInduksi1KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KeteranganInfusInduksi1KeyPressed
+
+    private void TindakanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TindakanKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_TindakanKeyPressed
+
+    private void LokasiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_LokasiKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_LokasiKeyPressed
+
+    private void JalanNafasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_JalanNafasKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_JalanNafasKeyPressed
+
+    private void KetObatKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KetObatKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KetObatKeyPressed
+
+    private void KetJalanNafasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KetJalanNafasKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KetJalanNafasKeyPressed
+
+    private void KetAdrenalinKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KetAdrenalinKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KetAdrenalinKeyPressed
+
+    private void AdrenalinKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_AdrenalinKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_AdrenalinKeyPressed
+
+    private void btnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPetugasActionPerformed
+        if (petugas == null || !petugas.isDisplayable()) {
+            petugas=new DlgCariPetugas(null,false);
+            petugas.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            petugas.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(petugas.getTable().getSelectedRow()!= -1){                   
+                        KdPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
+                        NmPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
+                    }  
+                    btnPetugas.requestFocus();
+                    petugas=null;
+                }
+            });
+
+            petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            petugas.setLocationRelativeTo(internalFrame1);
+        }
+        if (petugas == null) return;
+        if (!petugas.isVisible()) {
+            petugas.isCek();    
+            petugas.emptTeks();
+        }
+        
+        if (petugas.isVisible()) {
+            petugas.toFront();
+            return;
+        }
+        petugas.setVisible(true); 
+    }//GEN-LAST:event_btnPetugasActionPerformed
+
+    private void btnPetugasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnPetugasKeyPressed
+        
+    }//GEN-LAST:event_btnPetugasKeyPressed
+
+    private void PopulasiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PopulasiKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_PopulasiKeyPressed
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
+
     /**
     * @param args the command line arguments
     */
@@ -2339,6 +2692,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private widget.ComboBox Adrenalin;
     private widget.ComboBox Asesmen;
     private widget.TextBox BronchoscopiFiberoptik;
     private widget.Button BtnAll;
@@ -2361,15 +2715,22 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
     private widget.PanelBiasa FormInput;
     private widget.TextBox Glidescopi;
     private widget.ComboBox InfusInduksi;
+    private widget.ComboBox InfusInduksi1;
     private widget.TextArea InfusPerifier;
     private widget.ComboBox IntubasiOral;
     private widget.ComboBox IntubasiSesudahTidur;
     private widget.TextBox IntubasiSulitIntubasi;
     private widget.TextBox IntubasiSulitVentilasi;
     private widget.ComboBox IntubasiTracheostomi;
+    private widget.ComboBox JalanNafas;
     private widget.TextBox Jk;
     private widget.TextBox KdDokter;
+    private widget.TextBox KdPetugas;
+    private widget.TextBox KetAdrenalin;
+    private widget.TextBox KetJalanNafas;
+    private widget.TextArea KetObat;
     private widget.TextBox KeteranganInfusInduksi;
+    private widget.TextBox KeteranganInfusInduksi1;
     private widget.TextArea KeteranganIntubasi;
     private widget.TextBox KeteranganPremedikasi;
     private widget.Label LCount;
@@ -2377,11 +2738,14 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
     private widget.TextBox LMANo;
     private widget.TextBox Lainlain;
     private widget.editorpane LoadHTML;
+    private widget.TextBox Lokasi;
     private javax.swing.JMenuItem MnPenilaianMedis;
     private widget.TextBox Nadi;
     private widget.TextBox NasopharingNo;
     private widget.TextBox NmDokter;
+    private widget.TextBox NmPetugas;
     private widget.TextArea Perencanaan;
+    private widget.ComboBox Populasi;
     private widget.ComboBox PosisiInfus;
     private widget.ComboBox Premedikasi;
     private widget.TextBox RR;
@@ -2404,8 +2768,10 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
     private widget.TextArea TeknikRegionalObatobatan;
     private widget.Tanggal TglAsuhan;
     private widget.TextBox TglLahir;
+    private widget.ComboBox Tindakan;
     private widget.TextBox Tracheostomi;
     private widget.TextBox Ventilasi;
+    private widget.Button btnPetugas;
     private widget.InternalFrame internalFrame1;
     private widget.InternalFrame internalFrame2;
     private widget.InternalFrame internalFrame3;
@@ -2456,7 +2822,15 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
     private widget.Label jLabel165;
     private widget.Label jLabel166;
     private widget.Label jLabel167;
+    private widget.Label jLabel168;
+    private widget.Label jLabel169;
     private widget.Label jLabel17;
+    private widget.Label jLabel170;
+    private widget.Label jLabel171;
+    private widget.Label jLabel172;
+    private widget.Label jLabel174;
+    private widget.Label jLabel176;
+    private widget.Label jLabel177;
     private widget.Label jLabel18;
     private widget.Label jLabel19;
     private widget.Label jLabel20;
@@ -2468,11 +2842,13 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
     private widget.Label jLabel26;
     private widget.Label jLabel27;
     private widget.Label jLabel28;
+    private widget.Label jLabel29;
     private widget.Label jLabel30;
     private widget.Label jLabel31;
     private widget.Label jLabel32;
     private widget.Label jLabel33;
     private widget.Label jLabel34;
+    private widget.Label jLabel35;
     private widget.Label jLabel36;
     private widget.Label jLabel37;
     private widget.Label jLabel38;
@@ -2486,6 +2862,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
     private widget.Label jLabel46;
     private widget.Label jLabel47;
     private widget.Label jLabel48;
+    private widget.Label jLabel49;
     private widget.Label jLabel6;
     private widget.Label jLabel7;
     private widget.Label jLabel8;
@@ -2504,43 +2881,48 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
     private widget.ScrollPane scrollPane3;
     private widget.ScrollPane scrollPane4;
     private widget.ScrollPane scrollPane5;
+    private widget.ScrollPane scrollPane6;
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
 
-    public void tampil() {
+    private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
             if(TCari.getText().trim().equals("")){
                 ps=koneksi.prepareStatement(
                         "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,if(pasien.jk='L','Laki-Laki','Perempuan') as jk,pasien.tgl_lahir,penilaian_pre_induksi.tanggal,"+
                         "penilaian_pre_induksi.kd_dokter,penilaian_pre_induksi.tensi,penilaian_pre_induksi.nadi,penilaian_pre_induksi.rr,penilaian_pre_induksi.suhu,penilaian_pre_induksi.ekg,"+
-                        "penilaian_pre_induksi.lain_lain,penilaian_pre_induksi.asesmen,penilaian_pre_induksi.perencanaan,penilaian_pre_induksi.infus_perifier,penilaian_pre_induksi.cvc,"+
-                        "penilaian_pre_induksi.posisi,penilaian_pre_induksi.premedikasi,penilaian_pre_induksi.premedikasi_keterangan,penilaian_pre_induksi.induksi,penilaian_pre_induksi.induksi_keterangan,"+
+                        "penilaian_pre_induksi.lain_lain,penilaian_pre_induksi.asesmen,penilaian_pre_induksi.tindakan,penilaian_pre_induksi.perencanaan,penilaian_pre_induksi.infus_perifier,penilaian_pre_induksi.cvc,"+
+                        "penilaian_pre_induksi.posisi,penilaian_pre_induksi.premedikasi,penilaian_pre_induksi.premedikasi_keterangan,penilaian_pre_induksi.induksi,penilaian_pre_induksi.induksi_keterangan,penilaian_pre_induksi.induksi2,penilaian_pre_induksi.induksi_keterangan2,"+
                         "penilaian_pre_induksi.face_mask_no,penilaian_pre_induksi.nasopharing_no,penilaian_pre_induksi.ett_no,penilaian_pre_induksi.ett_jenis,penilaian_pre_induksi.ett_viksasi,"+
                         "penilaian_pre_induksi.lma_no,penilaian_pre_induksi.lma_jenis,penilaian_pre_induksi.tracheostomi,penilaian_pre_induksi.bronchoscopi_fiberoptik,penilaian_pre_induksi.glidescopi,"+
                         "penilaian_pre_induksi.lain_lain_tatalaksana,penilaian_pre_induksi.intubasi_sesudah_tidur,penilaian_pre_induksi.intubasi_oral,penilaian_pre_induksi.intubasi_tracheostomi,"+
                         "penilaian_pre_induksi.intubasi_keterangan,penilaian_pre_induksi.sulit_ventilasi,penilaian_pre_induksi.sulit_intubasi,penilaian_pre_induksi.ventilasi,penilaian_pre_induksi.teknik_regional_jenis,"+
                         "penilaian_pre_induksi.teknik_regional_lokasi,penilaian_pre_induksi.teknik_regional_jenis_jarum,penilaian_pre_induksi.teknik_regional_kateter,penilaian_pre_induksi.teknik_regional_kateter_viksasi,"+
-                        "penilaian_pre_induksi.teknik_regional_obat_obatan,penilaian_pre_induksi.teknik_regional_komplikasi,penilaian_pre_induksi.teknik_regional_hasil,dokter.nm_dokter "+
+                        "penilaian_pre_induksi.teknik_regional_obat_obatan,penilaian_pre_induksi.teknik_regional_komplikasi,penilaian_pre_induksi.teknik_regional_hasil,penilaian_pre_induksi.jalannafas,"+
+                        "penilaian_pre_induksi.ketjalannafas,penilaian_pre_induksi.ketobat,penilaian_pre_induksi.lokasi,penilaian_pre_induksi.adrenalin,penilaian_pre_induksi.ketadrenalin,penilaian_pre_induksi.populasi,penilaian_pre_induksi.nip,dokter.nm_dokter,petugas.nama "+
                         "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                         "inner join penilaian_pre_induksi on reg_periksa.no_rawat=penilaian_pre_induksi.no_rawat "+
-                        "inner join dokter on penilaian_pre_induksi.kd_dokter=dokter.kd_dokter where "+
+                        "inner join dokter on penilaian_pre_induksi.kd_dokter=dokter.kd_dokter "+
+                        "inner join petugas on penilaian_pre_induksi.nip=petugas.nip where "+
                         "penilaian_pre_induksi.tanggal between ? and ? order by penilaian_pre_induksi.tanggal");
             }else{
                 ps=koneksi.prepareStatement(
                         "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,if(pasien.jk='L','Laki-Laki','Perempuan') as jk,pasien.tgl_lahir,penilaian_pre_induksi.tanggal,"+
                         "penilaian_pre_induksi.kd_dokter,penilaian_pre_induksi.tensi,penilaian_pre_induksi.nadi,penilaian_pre_induksi.rr,penilaian_pre_induksi.suhu,penilaian_pre_induksi.ekg,"+
-                        "penilaian_pre_induksi.lain_lain,penilaian_pre_induksi.asesmen,penilaian_pre_induksi.perencanaan,penilaian_pre_induksi.infus_perifier,penilaian_pre_induksi.cvc,"+
-                        "penilaian_pre_induksi.posisi,penilaian_pre_induksi.premedikasi,penilaian_pre_induksi.premedikasi_keterangan,penilaian_pre_induksi.induksi,penilaian_pre_induksi.induksi_keterangan,"+
+                        "penilaian_pre_induksi.lain_lain,penilaian_pre_induksi.asesmen,penilaian_pre_induksi.tindakan,penilaian_pre_induksi.perencanaan,penilaian_pre_induksi.infus_perifier,penilaian_pre_induksi.cvc,"+
+                        "penilaian_pre_induksi.posisi,penilaian_pre_induksi.premedikasi,penilaian_pre_induksi.premedikasi_keterangan,penilaian_pre_induksi.induksi,penilaian_pre_induksi.induksi_keterangan,penilaian_pre_induksi.induksi2,penilaian_pre_induksi.induksi_keterangan2,"+
                         "penilaian_pre_induksi.face_mask_no,penilaian_pre_induksi.nasopharing_no,penilaian_pre_induksi.ett_no,penilaian_pre_induksi.ett_jenis,penilaian_pre_induksi.ett_viksasi,"+
                         "penilaian_pre_induksi.lma_no,penilaian_pre_induksi.lma_jenis,penilaian_pre_induksi.tracheostomi,penilaian_pre_induksi.bronchoscopi_fiberoptik,penilaian_pre_induksi.glidescopi,"+
                         "penilaian_pre_induksi.lain_lain_tatalaksana,penilaian_pre_induksi.intubasi_sesudah_tidur,penilaian_pre_induksi.intubasi_oral,penilaian_pre_induksi.intubasi_tracheostomi,"+
                         "penilaian_pre_induksi.intubasi_keterangan,penilaian_pre_induksi.sulit_ventilasi,penilaian_pre_induksi.sulit_intubasi,penilaian_pre_induksi.ventilasi,penilaian_pre_induksi.teknik_regional_jenis,"+
                         "penilaian_pre_induksi.teknik_regional_lokasi,penilaian_pre_induksi.teknik_regional_jenis_jarum,penilaian_pre_induksi.teknik_regional_kateter,penilaian_pre_induksi.teknik_regional_kateter_viksasi,"+
-                        "penilaian_pre_induksi.teknik_regional_obat_obatan,penilaian_pre_induksi.teknik_regional_komplikasi,penilaian_pre_induksi.teknik_regional_hasil,dokter.nm_dokter "+
+                        "penilaian_pre_induksi.teknik_regional_obat_obatan,penilaian_pre_induksi.teknik_regional_komplikasi,penilaian_pre_induksi.teknik_regional_hasil,penilaian_pre_induksi.jalannafas,"+
+                        "penilaian_pre_induksi.ketjalannafas,penilaian_pre_induksi.ketobat,penilaian_pre_induksi.lokasi,penilaian_pre_induksi.adrenalin,penilaian_pre_induksi.ketadrenalin,penilaian_pre_induksi.populasi,dokter.nm_dokter,penilaian_pre_induksi.nip,dokter.nm_dokter,petugas.nama "+
                         "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                         "inner join penilaian_pre_induksi on reg_periksa.no_rawat=penilaian_pre_induksi.no_rawat "+
-                        "inner join dokter on penilaian_pre_induksi.kd_dokter=dokter.kd_dokter where "+
+                        "inner join dokter on penilaian_pre_induksi.kd_dokter=dokter.kd_dokter "+
+                        "inner join petugas on penilaian_pre_induksi.nip=petugas.nip where "+
                         "penilaian_pre_induksi.tanggal between ? and ? and (reg_periksa.no_rawat like ? or pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or "+
                         "penilaian_pre_induksi.kd_dokter like ? or dokter.nm_dokter like ?) order by penilaian_pre_induksi.tanggal");
             }
@@ -2560,14 +2942,15 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
                 }   
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode.addRow(new String[]{
-                        rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("tgl_lahir"),rs.getString("jk"),rs.getString("kd_dokter"),rs.getString("nm_dokter"),rs.getString("tanggal"),
-                        rs.getString("tensi"),rs.getString("nadi"),rs.getString("rr"),rs.getString("suhu"),rs.getString("ekg"),rs.getString("lain_lain"),rs.getString("asesmen"),rs.getString("perencanaan"),rs.getString("infus_perifier"),
-                        rs.getString("cvc"),rs.getString("posisi"),rs.getString("premedikasi"),rs.getString("premedikasi_keterangan"),rs.getString("induksi"),rs.getString("induksi_keterangan"),rs.getString("face_mask_no"),
+                    tabMode.addRow(new Object[]{
+                        rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getDate("tgl_lahir"),rs.getString("jk"),rs.getString("kd_dokter"),rs.getString("nm_dokter"),rs.getString("tanggal"),
+                        rs.getString("tensi"),rs.getString("nadi"),rs.getString("rr"),rs.getString("suhu"),rs.getString("ekg"),rs.getString("lain_lain"),rs.getString("asesmen"),rs.getString("tindakan"),rs.getString("perencanaan"),rs.getString("infus_perifier"),
+                        rs.getString("cvc"),rs.getString("posisi"),rs.getString("premedikasi"),rs.getString("premedikasi_keterangan"),rs.getString("induksi"),rs.getString("induksi_keterangan"),rs.getString("induksi2"),rs.getString("induksi_keterangan2"),rs.getString("face_mask_no"),
                         rs.getString("nasopharing_no"),rs.getString("ett_no"),rs.getString("ett_jenis"),rs.getString("ett_viksasi"),rs.getString("lma_no"),rs.getString("lma_jenis"),rs.getString("tracheostomi"),rs.getString("bronchoscopi_fiberoptik"),
                         rs.getString("glidescopi"),rs.getString("lain_lain_tatalaksana"),rs.getString("intubasi_sesudah_tidur"),rs.getString("intubasi_oral"),rs.getString("intubasi_tracheostomi"),rs.getString("intubasi_keterangan"),
                         rs.getString("sulit_ventilasi"),rs.getString("sulit_intubasi"),rs.getString("ventilasi"),rs.getString("teknik_regional_jenis"),rs.getString("teknik_regional_lokasi"),rs.getString("teknik_regional_jenis_jarum"),
-                        rs.getString("teknik_regional_kateter"),rs.getString("teknik_regional_kateter_viksasi"),rs.getString("teknik_regional_obat_obatan"),rs.getString("teknik_regional_komplikasi"),rs.getString("teknik_regional_hasil")
+                        rs.getString("teknik_regional_kateter"),rs.getString("teknik_regional_kateter_viksasi"),rs.getString("teknik_regional_obat_obatan"),rs.getString("teknik_regional_komplikasi"),rs.getString("teknik_regional_hasil"),
+                        rs.getString("jalannafas"),rs.getString("ketjalannafas"),rs.getString("ketobat"),rs.getString("lokasi"),rs.getString("adrenalin"),rs.getString("ketadrenalin"),rs.getString("populasi"),rs.getString("nip"),rs.getString("nama")
                     });
                 }
             } catch (Exception e) {
@@ -2596,6 +2979,7 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         Lainlain.setText("");
         Perencanaan.setText("");
         Asesmen.setSelectedIndex(0);
+        Tindakan.setSelectedIndex(0);
         InfusPerifier.setText("");
         CVC.setText("");
         PosisiInfus.setSelectedIndex(0);
@@ -2603,6 +2987,8 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         KeteranganPremedikasi.setText("");
         InfusInduksi.setSelectedIndex(0);
         KeteranganInfusInduksi.setText("");
+        InfusInduksi1.setSelectedIndex(0);
+        KeteranganInfusInduksi1.setText("");
         FaceMaskNo.setText("");
         NasopharingNo.setText("");
         ETTNo.setText("");
@@ -2629,10 +3015,52 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
         TeknikRegionalObatobatan.setText("");
         TeknikRegionalKomplikasi.setText("");
         TeknikRegionalHasil.setText("");
+        JalanNafas.setSelectedIndex(0);
+        KetJalanNafas.setText("");
+        KetObat.setText("");
+        Lokasi.setText("");
+        Adrenalin.setSelectedIndex(0);
+        KetAdrenalin.setText("");
         TglAsuhan.setDate(new Date());
         TabRawat.setSelectedIndex(0);
+
+        // === RESET FIELD DOKTER DAN PETUGAS ===
+        // Cek user login untuk menentukan field mana yang perlu direset
+        if (akses.getjml2() >= 1) {
+            String kodeLogin = akses.getkode();
+            String namaPetugasLogin = petugas.tampil3(kodeLogin);
+            String namaDokterLogin = dokter.tampil3(kodeLogin);
+
+            if (!namaPetugasLogin.equals("")) {
+                // User adalah PETUGAS → tetap isi field petugas, kosongkan dokter
+                KdPetugas.setText(kodeLogin);
+                NmPetugas.setText(namaPetugasLogin);
+                KdDokter.setText("");
+                NmDokter.setText("");
+            } else if (!namaDokterLogin.equals("")) {
+                // User adalah DOKTER → tetap isi field dokter, kosongkan petugas
+                KdDokter.setText(kodeLogin);
+                NmDokter.setText(namaDokterLogin);
+                KdPetugas.setText("");
+                NmPetugas.setText("");
+            } else {
+                // User bukan dokter dan bukan petugas → kosongkan semua
+                KdDokter.setText("");
+                NmDokter.setText("");
+                KdPetugas.setText("");
+                NmPetugas.setText("");
+            }
+        } else {
+            // Tidak ada akses → kosongkan semua
+            KdDokter.setText("");
+            NmDokter.setText("");
+            KdPetugas.setText("");
+            NmPetugas.setText("");
+        }
+
         TD.requestFocus();
-    } 
+    }
+
 
     private void getData() {
         if(tbObat.getSelectedRow()!= -1){
@@ -2641,6 +3069,50 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             TPasien.setText(tbObat.getValueAt(tbObat.getSelectedRow(),2).toString());
             TglLahir.setText(tbObat.getValueAt(tbObat.getSelectedRow(),3).toString());
             Jk.setText(tbObat.getValueAt(tbObat.getSelectedRow(),4).toString()); 
+
+            // ======================= ROLE LOGIN =========================
+            String kodeLogin = akses.getkode();
+            String namaPetugasLogin = petugas.tampil3(kodeLogin);  // jika login sebagai perawat/petugas → tidak kosong
+            String namaDokterLogin  = dokter.tampil3(kodeLogin);   // jika login sebagai dokter → tidak kosong
+
+            boolean loginSebagaiPetugas = (namaPetugasLogin != null && !namaPetugasLogin.equals(""));
+            boolean loginSebagaiDokter  = (namaDokterLogin != null && !namaDokterLogin.equals(""));
+
+            // ======================= DATA DARI DATABASE ======================
+            String kdDokterDB = tbObat.getValueAt(tbObat.getSelectedRow(),5).toString();
+            String nmDokterDB = tbObat.getValueAt(tbObat.getSelectedRow(),6).toString();
+            String nipDB      = tbObat.getValueAt(tbObat.getSelectedRow(),59).toString();
+            String namaPtgDB  = tbObat.getValueAt(tbObat.getSelectedRow(),60).toString();
+
+            // ======================= RULE PENENTUAN FIELD =====================
+            if(loginSebagaiPetugas && !loginSebagaiDokter){
+                // PERAWAT/PETUGAS LOGIN → 
+                // - NIP & NamaPetugas TETAP sesuai yang login (tidak berubah)
+                // - KdDokter & NmDokter diisi dari database
+                KdPetugas.setText(kodeLogin);
+                NmPetugas.setText(namaPetugasLogin);
+
+                KdDokter.setText(kdDokterDB);
+                NmDokter.setText(nmDokterDB);
+
+            } else if(loginSebagaiDokter && !loginSebagaiPetugas){
+                // DOKTER LOGIN → 
+                // - KdDokter & NmDokter TETAP sesuai yang login (tidak berubah)
+                // - NIP & NamaPetugas diisi dari database
+                KdDokter.setText(kodeLogin);
+                NmDokter.setText(namaDokterLogin);
+
+                KdPetugas.setText(nipDB);
+                NmPetugas.setText(namaPtgDB);
+
+            } else {
+                // ADMIN atau role tidak jelas → tampilkan semua dari database
+                KdDokter.setText(kdDokterDB);
+                NmDokter.setText(nmDokterDB);
+                KdPetugas.setText(nipDB);
+                NmPetugas.setText(namaPtgDB);
+            }
+
             TD.setText(tbObat.getValueAt(tbObat.getSelectedRow(),8).toString()); 
             Nadi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),9).toString()); 
             RR.setText(tbObat.getValueAt(tbObat.getSelectedRow(),10).toString()); 
@@ -2648,98 +3120,227 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
             EKG.setText(tbObat.getValueAt(tbObat.getSelectedRow(),12).toString()); 
             Lainlain.setText(tbObat.getValueAt(tbObat.getSelectedRow(),13).toString()); 
             Asesmen.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),14).toString());
-            Perencanaan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),15).toString()); 
-            InfusPerifier.setText(tbObat.getValueAt(tbObat.getSelectedRow(),16).toString()); 
-            CVC.setText(tbObat.getValueAt(tbObat.getSelectedRow(),17).toString()); 
-            PosisiInfus.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString());
-            Premedikasi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString());
-            KeteranganPremedikasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),20).toString()); 
-            InfusInduksi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),21).toString());
-            KeteranganInfusInduksi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),22).toString()); 
-            FaceMaskNo.setText(tbObat.getValueAt(tbObat.getSelectedRow(),23).toString()); 
-            NasopharingNo.setText(tbObat.getValueAt(tbObat.getSelectedRow(),24).toString()); 
-            ETTNo.setText(tbObat.getValueAt(tbObat.getSelectedRow(),25).toString()); 
-            ETTJenis.setText(tbObat.getValueAt(tbObat.getSelectedRow(),26).toString()); 
-            ETTFiksasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),27).toString()); 
-            LMANo.setText(tbObat.getValueAt(tbObat.getSelectedRow(),28).toString()); 
-            LMAJenis.setText(tbObat.getValueAt(tbObat.getSelectedRow(),29).toString()); 
-            Tracheostomi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),30).toString()); 
-            BronchoscopiFiberoptik.setText(tbObat.getValueAt(tbObat.getSelectedRow(),31).toString()); 
-            Glidescopi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),32).toString()); 
-            TatalaksanaLainlain.setText(tbObat.getValueAt(tbObat.getSelectedRow(),33).toString()); 
-            IntubasiSesudahTidur.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),34).toString());
-            IntubasiOral.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),35).toString());
-            IntubasiTracheostomi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),36).toString());
-            KeteranganIntubasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),37).toString()); 
-            IntubasiSulitVentilasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),38).toString()); 
-            IntubasiSulitIntubasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),39).toString()); 
-            Ventilasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),40).toString()); 
-            TeknikRegionalJenis.setText(tbObat.getValueAt(tbObat.getSelectedRow(),41).toString()); 
-            TeknikRegionalLokasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),42).toString()); 
-            TeknikRegionalJenisJarum.setText(tbObat.getValueAt(tbObat.getSelectedRow(),43).toString()); 
-            TeknikRegionalKateter.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),44).toString());
-            TeknikRegionalKateterFiksasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),45).toString()); 
-            TeknikRegionalObatobatan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),46).toString()); 
-            TeknikRegionalKomplikasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),47).toString()); 
-            TeknikRegionalHasil.setText(tbObat.getValueAt(tbObat.getSelectedRow(),48).toString()); 
+            Tindakan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),15).toString());
+            Perencanaan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),16).toString()); 
+            InfusPerifier.setText(tbObat.getValueAt(tbObat.getSelectedRow(),17).toString()); 
+            CVC.setText(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString()); 
+            PosisiInfus.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString());
+            Premedikasi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),20).toString());
+            KeteranganPremedikasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),21).toString()); 
+            InfusInduksi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),22).toString());
+            KeteranganInfusInduksi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),23).toString());
+            InfusInduksi1.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),24).toString());
+            KeteranganInfusInduksi1.setText(tbObat.getValueAt(tbObat.getSelectedRow(),25).toString());
+            FaceMaskNo.setText(tbObat.getValueAt(tbObat.getSelectedRow(),26).toString()); 
+            NasopharingNo.setText(tbObat.getValueAt(tbObat.getSelectedRow(),27).toString()); 
+            ETTNo.setText(tbObat.getValueAt(tbObat.getSelectedRow(),28).toString()); 
+            ETTJenis.setText(tbObat.getValueAt(tbObat.getSelectedRow(),29).toString()); 
+            ETTFiksasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),30).toString()); 
+            LMANo.setText(tbObat.getValueAt(tbObat.getSelectedRow(),31).toString()); 
+            LMAJenis.setText(tbObat.getValueAt(tbObat.getSelectedRow(),32).toString()); 
+            Tracheostomi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),33).toString()); 
+            BronchoscopiFiberoptik.setText(tbObat.getValueAt(tbObat.getSelectedRow(),34).toString()); 
+            Glidescopi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),35).toString()); 
+            TatalaksanaLainlain.setText(tbObat.getValueAt(tbObat.getSelectedRow(),36).toString()); 
+            IntubasiSesudahTidur.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),37).toString());
+            IntubasiOral.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),38).toString());
+            IntubasiTracheostomi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),39).toString());
+            KeteranganIntubasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),40).toString()); 
+            IntubasiSulitVentilasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),41).toString()); 
+            IntubasiSulitIntubasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),42).toString()); 
+            Ventilasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),43).toString()); 
+            TeknikRegionalJenis.setText(tbObat.getValueAt(tbObat.getSelectedRow(),44).toString()); 
+            TeknikRegionalLokasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),45).toString()); 
+            TeknikRegionalJenisJarum.setText(tbObat.getValueAt(tbObat.getSelectedRow(),46).toString()); 
+            TeknikRegionalKateter.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),47).toString());
+            TeknikRegionalKateterFiksasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),48).toString()); 
+            TeknikRegionalObatobatan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),49).toString()); 
+            TeknikRegionalKomplikasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),50).toString()); 
+            TeknikRegionalHasil.setText(tbObat.getValueAt(tbObat.getSelectedRow(),51).toString()); 
+            JalanNafas.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),52).toString());
+            KetJalanNafas.setText(tbObat.getValueAt(tbObat.getSelectedRow(),53).toString()); 
+            KetObat.setText(tbObat.getValueAt(tbObat.getSelectedRow(),54).toString()); 
+            Lokasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),55).toString()); 
+            Adrenalin.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),56).toString());
+            KetAdrenalin.setText(tbObat.getValueAt(tbObat.getSelectedRow(),57).toString());
+
             Valid.SetTgl2(TglAsuhan,tbObat.getValueAt(tbObat.getSelectedRow(),7).toString());
+
+            // --- Cek populasi - LOGIC DIPERBAIKI ---
+            Object populasiValue = tbObat.getValueAt(tbObat.getSelectedRow(), 58);
+            if (populasiValue != null && !populasiValue.toString().trim().equals("")) {
+                // Kalau ada data populasi di DB → gunakan
+                Populasi.setSelectedItem(populasiValue.toString());
+            } else {
+                // Kalau null/kosong → hitung otomatis dari umur berdasarkan TglAsuhan
+                try {
+                    String tglLahirStr = TglLahir.getText(); // format: yyyy-MM-dd (contoh: 1970-01-01)
+                    String tglAsuhanStr = TglAsuhan.getSelectedItem().toString(); // format: dd-MM-yyyy HH:mm:ss (contoh: 23-09-2025 14:08:27)
+
+                    if (tglLahirStr != null && !tglLahirStr.trim().equals("") &&
+                        tglAsuhanStr != null && !tglAsuhanStr.trim().equals("")) {
+
+                        // Parse tanggal lahir dengan format yyyy-MM-dd
+                        java.util.Date tglLahirDate = new java.text.SimpleDateFormat("yyyy-MM-dd").parse(tglLahirStr);
+
+                        // Parse tanggal asuhan dengan format dd-MM-yyyy HH:mm:ss
+                        java.util.Date tglAsuhanDate = new java.text.SimpleDateFormat("dd-MM-yyyy HH:mm:ss").parse(tglAsuhanStr);
+
+                        Calendar lahir = Calendar.getInstance();
+                        lahir.setTime(tglLahirDate);
+
+                        Calendar asuhan = Calendar.getInstance();
+                        asuhan.setTime(tglAsuhanDate);
+
+                        // Hitung umur dengan akurat
+                        int umur = asuhan.get(Calendar.YEAR) - lahir.get(Calendar.YEAR);
+
+                        // Cek apakah ulang tahun sudah lewat di tahun ini
+                        if (asuhan.get(Calendar.MONTH) < lahir.get(Calendar.MONTH) ||
+                           (asuhan.get(Calendar.MONTH) == lahir.get(Calendar.MONTH) &&
+                            asuhan.get(Calendar.DAY_OF_MONTH) < lahir.get(Calendar.DAY_OF_MONTH))) {
+                            umur--;
+                        }
+
+                        String hasilPopulasi = "";
+                        if (umur < 17) {
+                            Populasi.setSelectedIndex(0); // Anak
+                            hasilPopulasi = "Anak";
+                        } else if (umur >= 17 && umur < 60) {
+                            Populasi.setSelectedIndex(1); // Dewasa  
+                            hasilPopulasi = "Dewasa";
+                        } else if (umur >= 60) {
+                            Populasi.setSelectedIndex(2); // Lansia
+                            hasilPopulasi = "Geriatri";
+                        }
+
+                        // --- Update otomatis ke DB ---
+                        if (!hasilPopulasi.equals("")) {
+                            Sequel.mengedit("penilaian_pre_induksi",
+                                "no_rawat='" + TNoRw.getText() + "'",
+                                "populasi='" + hasilPopulasi + "'");
+
+                            System.out.println("DEBUG - Populasi berhasil diupdate ke DB: " + hasilPopulasi);
+                        }
+                    }
+                } catch (Exception e) {
+                    System.out.println("Error hitung populasi otomatis: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            }
         }
     }
 
     private void isRawat() {
+    try {
+        ps = koneksi.prepareStatement(
+            "select reg_periksa.no_rkm_medis, pasien.nm_pasien, " +
+            "if(pasien.jk='L','Laki-Laki','Perempuan') as jk, pasien.tgl_lahir, reg_periksa.tgl_registrasi " +
+            "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis " +
+            "where reg_periksa.no_rawat=?"
+        );
         try {
-            ps=koneksi.prepareStatement(
-                    "select reg_periksa.no_rkm_medis,pasien.nm_pasien, if(pasien.jk='L','Laki-Laki','Perempuan') as jk,pasien.tgl_lahir,reg_periksa.tgl_registrasi "+
-                    "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
-                    "where reg_periksa.no_rawat=?");
-            try {
-                ps.setString(1,TNoRw.getText());
-                rs=ps.executeQuery();
-                if(rs.next()){
-                    TNoRM.setText(rs.getString("no_rkm_medis"));
-                    DTPCari1.setDate(rs.getDate("tgl_registrasi"));
-                    TPasien.setText(rs.getString("nm_pasien"));
-                    Jk.setText(rs.getString("jk"));
-                    TglLahir.setText(rs.getString("tgl_lahir"));
-                }
-            } catch (Exception e) {
-                System.out.println("Notif : "+e);
-            } finally{
-                if(rs!=null){
-                    rs.close();
-                }
-                if(ps!=null){
-                    ps.close();
+            ps.setString(1, TNoRw.getText());
+            rs = ps.executeQuery();
+            if (rs.next()) {
+                TNoRM.setText(rs.getString("no_rkm_medis"));
+                Date tglReg = rs.getDate("tgl_registrasi");
+                Date tglLhr = rs.getDate("tgl_lahir");
+
+                DTPCari1.setDate(tglReg);
+                TPasien.setText(rs.getString("nm_pasien"));
+                Jk.setText(rs.getString("jk"));
+                TglLahir.setText(rs.getString("tgl_lahir"));
+
+                // Hitung umur pakai Calendar (kompatibel Java 7)
+                if (tglLhr != null && tglReg != null) {
+                    Calendar lahir = Calendar.getInstance();
+                    lahir.setTime(tglLhr);
+
+                    Calendar registrasi = Calendar.getInstance();
+                    registrasi.setTime(tglReg);
+
+                    int umur = registrasi.get(Calendar.YEAR) - lahir.get(Calendar.YEAR);
+
+                    // Koreksi kalau belum lewat ulang tahun
+                    if (registrasi.get(Calendar.MONTH) < lahir.get(Calendar.MONTH) ||
+                       (registrasi.get(Calendar.MONTH) == lahir.get(Calendar.MONTH) &&
+                        registrasi.get(Calendar.DAY_OF_MONTH) < lahir.get(Calendar.DAY_OF_MONTH))) {
+                        umur--;
+                    }
+
+                    // Set combobox populasi
+                    if (umur < 17) {
+                        Populasi.setSelectedIndex(0); // Anak
+                    } else if (umur >= 17 && umur < 60) {
+                        Populasi.setSelectedIndex(1); // Dewasa
+                    } else if (umur >= 60) {
+                        Populasi.setSelectedIndex(2); // Lansia
+                    }
                 }
             }
         } catch (Exception e) {
-            System.out.println("Notif : "+e);
+            System.out.println("Notif : " + e);
+        } finally {
+            if (rs != null) {
+                rs.close();
+            }
+            if (ps != null) {
+                ps.close();
+            }
         }
+    } catch (Exception e) {
+        System.out.println("Notif : " + e);
     }
+}
+
+
  
     public void setNoRm(String norwt,Date tgl2) {
         TNoRw.setText(norwt);
         TCari.setText(norwt);
         DTPCari2.setDate(tgl2);    
         isRawat(); 
+        runBackground(() ->tampil());
     }
     
     public void isCek(){
+        // Hak akses tombol berdasarkan izin modul (sesuaikan dengan modul Anda)
         BtnSimpan.setEnabled(akses.getpenilaian_pre_induksi());
         BtnHapus.setEnabled(akses.getpenilaian_pre_induksi());
         BtnEdit.setEnabled(akses.getpenilaian_pre_induksi());
-        BtnEdit.setEnabled(akses.getpenilaian_pre_induksi());
-        if(akses.getjml2()>=1){
-            KdDokter.setEditable(false);
-            BtnDokter.setEnabled(false);
-            KdDokter.setText(akses.getkode());
-            NmDokter.setText(dokter.tampil3(KdDokter.getText()));
-            if(NmDokter.getText().equals("")){
-                KdDokter.setText("");
-                JOptionPane.showMessageDialog(null,"User login bukan Dokter...!!");
+
+        if (akses.getjml2() >= 1) {
+            String kodeLogin = akses.getkode();
+
+            // Cek apakah user adalah PETUGAS
+            String namaPetugasLogin = petugas.tampil3(kodeLogin);
+
+            // Cek apakah user adalah DOKTER
+            String namaDokterLogin = dokter.tampil3(kodeLogin);
+
+            if (!namaPetugasLogin.equals("")) {
+                // === USER adalah PETUGAS ===
+                KdPetugas.setEditable(false);
+                btnPetugas.setEnabled(false);
+                KdPetugas.setText(kodeLogin);
+                NmPetugas.setText(namaPetugasLogin);
+
+            } else if (!namaDokterLogin.equals("")) {
+                // === USER adalah DOKTER ===
+                KdDokter.setEditable(false);
+                BtnDokter.setEnabled(false);
+                KdDokter.setText(kodeLogin);
+                NmDokter.setText(namaDokterLogin);
+
+            } else {
+                // === USER bukan dokter dan bukan petugas ===
+                JOptionPane.showMessageDialog(null, 
+                    "User login bukan Petugas atau Dokter...!!");
             }
-        }            
+        }
     }
+
     
     public void setTampil(){
        TabRawat.setSelectedIndex(1);
@@ -2758,21 +3359,22 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
     }
 
     private void ganti() {
-        if(Sequel.mengedittf("penilaian_pre_induksi","no_rawat=? and tanggal=?","no_rawat=?,tanggal=?,kd_dokter=?,tensi=?,nadi=?,rr=?,suhu=?,ekg=?,lain_lain=?,asesmen=?,perencanaan=?,"+
-                "infus_perifier=?,cvc=?,posisi=?,premedikasi=?,premedikasi_keterangan=?,induksi=?,induksi_keterangan=?,face_mask_no=?,nasopharing_no=?,ett_no=?,ett_jenis=?,ett_viksasi=?,"+
+        if(Sequel.mengedittf("penilaian_pre_induksi","no_rawat=? and tanggal=?","no_rawat=?,tanggal=?,kd_dokter=?,tensi=?,nadi=?,rr=?,suhu=?,ekg=?,lain_lain=?,asesmen=?,tindakan=?,perencanaan=?,"+
+                "infus_perifier=?,cvc=?,posisi=?,premedikasi=?,premedikasi_keterangan=?,induksi=?,induksi_keterangan=?,induksi2=?,induksi_keterangan2=?,face_mask_no=?,nasopharing_no=?,ett_no=?,ett_jenis=?,ett_viksasi=?,"+
                 "lma_no=?,lma_jenis=?,tracheostomi=?,bronchoscopi_fiberoptik=?,glidescopi=?,lain_lain_tatalaksana=?,intubasi_sesudah_tidur=?,intubasi_oral=?,intubasi_tracheostomi=?,intubasi_keterangan=?,"+
                 "sulit_ventilasi=?,sulit_intubasi=?,ventilasi=?,teknik_regional_jenis=?,teknik_regional_lokasi=?,teknik_regional_jenis_jarum=?,teknik_regional_kateter=?,teknik_regional_kateter_viksasi=?,"+
-                "teknik_regional_obat_obatan=?,teknik_regional_komplikasi=?,teknik_regional_hasil=?",46,new String[]{
+                "teknik_regional_obat_obatan=?,teknik_regional_komplikasi=?,teknik_regional_hasil=?,jalannafas=?,ketjalannafas=?,ketobat=?,lokasi=?,adrenalin=?,ketadrenalin=?,populasi=?,nip=?",57,new String[]{
                 TNoRw.getText(),Valid.SetTgl(TglAsuhan.getSelectedItem()+"")+" "+TglAsuhan.getSelectedItem().toString().substring(11,19),KdDokter.getText(),
-                TD.getText(),Nadi.getText(),RR.getText(),Suhu.getText(),EKG.getText(),Lainlain.getText(),Asesmen.getSelectedItem().toString(),Perencanaan.getText(),
+                TD.getText(),Nadi.getText(),RR.getText(),Suhu.getText(),EKG.getText(),Lainlain.getText(),Asesmen.getSelectedItem().toString(),Tindakan.getSelectedItem().toString(),Perencanaan.getText(),
                 InfusPerifier.getText(),CVC.getText(),PosisiInfus.getSelectedItem().toString(),Premedikasi.getSelectedItem().toString(),KeteranganPremedikasi.getText(),
-                InfusInduksi.getSelectedItem().toString(),KeteranganInfusInduksi.getText(),FaceMaskNo.getText(),NasopharingNo.getText(),ETTNo.getText(),ETTJenis.getText(),
+                InfusInduksi.getSelectedItem().toString(),KeteranganInfusInduksi.getText(),InfusInduksi1.getSelectedItem().toString(),KeteranganInfusInduksi1.getText(),FaceMaskNo.getText(),NasopharingNo.getText(),ETTNo.getText(),ETTJenis.getText(),
                 ETTFiksasi.getText(),LMANo.getText(),LMAJenis.getText(),Tracheostomi.getText(),BronchoscopiFiberoptik.getText(),Glidescopi.getText(),TatalaksanaLainlain.getText(),
                 IntubasiSesudahTidur.getSelectedItem().toString(),IntubasiOral.getSelectedItem().toString(),IntubasiTracheostomi.getSelectedItem().toString(),
                 KeteranganIntubasi.getText(),IntubasiSulitVentilasi.getText(),IntubasiSulitIntubasi.getText(),Ventilasi.getText(),TeknikRegionalJenis.getText(),
                 TeknikRegionalLokasi.getText(),TeknikRegionalJenisJarum.getText(),TeknikRegionalKateter.getSelectedItem().toString(),TeknikRegionalKateterFiksasi.getText(),
-                TeknikRegionalObatobatan.getText(),TeknikRegionalKomplikasi.getText(),TeknikRegionalHasil.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString(),
-                tbObat.getValueAt(tbObat.getSelectedRow(),7).toString()
+                TeknikRegionalObatobatan.getText(),TeknikRegionalKomplikasi.getText(),TeknikRegionalHasil.getText(),
+                JalanNafas.getSelectedItem().toString(),KetJalanNafas.getText(),KetObat.getText(),Lokasi.getText(),Adrenalin.getSelectedItem().toString(),KetAdrenalin.getText(),Populasi.getSelectedItem().toString(),KdPetugas.getText(),
+                tbObat.getValueAt(tbObat.getSelectedRow(),0).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),7).toString()
             })==true){
                 tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),0);
                 tbObat.setValueAt(TNoRM.getText(),tbObat.getSelectedRow(),1);
@@ -2789,42 +3391,86 @@ public final class RMPenilaianPreInduksi extends javax.swing.JDialog {
                 tbObat.setValueAt(EKG.getText(),tbObat.getSelectedRow(),12);
                 tbObat.setValueAt(Lainlain.getText(),tbObat.getSelectedRow(),13);
                 tbObat.setValueAt(Asesmen.getSelectedItem().toString(),tbObat.getSelectedRow(),14);
-                tbObat.setValueAt(Perencanaan.getText(),tbObat.getSelectedRow(),15);
-                tbObat.setValueAt(InfusPerifier.getText(),tbObat.getSelectedRow(),16);
-                tbObat.setValueAt(CVC.getText(),tbObat.getSelectedRow(),17);
-                tbObat.setValueAt(PosisiInfus.getSelectedItem().toString(),tbObat.getSelectedRow(),18);
-                tbObat.setValueAt(Premedikasi.getSelectedItem().toString(),tbObat.getSelectedRow(),19);
-                tbObat.setValueAt(KeteranganPremedikasi.getText(),tbObat.getSelectedRow(),20);
-                tbObat.setValueAt(InfusInduksi.getSelectedItem().toString(),tbObat.getSelectedRow(),21);
-                tbObat.setValueAt(KeteranganInfusInduksi.getText(),tbObat.getSelectedRow(),22);
-                tbObat.setValueAt(FaceMaskNo.getText(),tbObat.getSelectedRow(),23);
-                tbObat.setValueAt(NasopharingNo.getText(),tbObat.getSelectedRow(),24);
-                tbObat.setValueAt(ETTNo.getText(),tbObat.getSelectedRow(),25);
-                tbObat.setValueAt(ETTJenis.getText(),tbObat.getSelectedRow(),26);
-                tbObat.setValueAt(ETTFiksasi.getText(),tbObat.getSelectedRow(),27);
-                tbObat.setValueAt(LMANo.getText(),tbObat.getSelectedRow(),28);
-                tbObat.setValueAt(LMAJenis.getText(),tbObat.getSelectedRow(),29);
-                tbObat.setValueAt(Tracheostomi.getText(),tbObat.getSelectedRow(),30);
-                tbObat.setValueAt(BronchoscopiFiberoptik.getText(),tbObat.getSelectedRow(),31);
-                tbObat.setValueAt(Glidescopi.getText(),tbObat.getSelectedRow(),32);
-                tbObat.setValueAt(TatalaksanaLainlain.getText(),tbObat.getSelectedRow(),33);
-                tbObat.setValueAt(IntubasiSesudahTidur.getSelectedItem().toString(),tbObat.getSelectedRow(),34);
-                tbObat.setValueAt(IntubasiOral.getSelectedItem().toString(),tbObat.getSelectedRow(),35);
-                tbObat.setValueAt(IntubasiTracheostomi.getSelectedItem().toString(),tbObat.getSelectedRow(),36);
-                tbObat.setValueAt(KeteranganIntubasi.getText(),tbObat.getSelectedRow(),37);
-                tbObat.setValueAt(IntubasiSulitVentilasi.getText(),tbObat.getSelectedRow(),38);
-                tbObat.setValueAt(IntubasiSulitIntubasi.getText(),tbObat.getSelectedRow(),39);
-                tbObat.setValueAt(Ventilasi.getText(),tbObat.getSelectedRow(),40);
-                tbObat.setValueAt(TeknikRegionalJenis.getText(),tbObat.getSelectedRow(),41);
-                tbObat.setValueAt(TeknikRegionalLokasi.getText(),tbObat.getSelectedRow(),42);
-                tbObat.setValueAt(TeknikRegionalJenisJarum.getText(),tbObat.getSelectedRow(),43);
-                tbObat.setValueAt(TeknikRegionalKateter.getSelectedItem().toString(),tbObat.getSelectedRow(),44);
-                tbObat.setValueAt(TeknikRegionalKateterFiksasi.getText(),tbObat.getSelectedRow(),45);
-                tbObat.setValueAt(TeknikRegionalObatobatan.getText(),tbObat.getSelectedRow(),46);
-                tbObat.setValueAt(TeknikRegionalKomplikasi.getText(),tbObat.getSelectedRow(),47);
-                tbObat.setValueAt(TeknikRegionalHasil.getText(),tbObat.getSelectedRow(),48);
+                tbObat.setValueAt(Tindakan.getSelectedItem().toString(),tbObat.getSelectedRow(),15);
+                tbObat.setValueAt(Perencanaan.getText(),tbObat.getSelectedRow(),16);
+                tbObat.setValueAt(InfusPerifier.getText(),tbObat.getSelectedRow(),17);
+                tbObat.setValueAt(CVC.getText(),tbObat.getSelectedRow(),18);
+                tbObat.setValueAt(PosisiInfus.getSelectedItem().toString(),tbObat.getSelectedRow(),19);
+                tbObat.setValueAt(Premedikasi.getSelectedItem().toString(),tbObat.getSelectedRow(),20);
+                tbObat.setValueAt(KeteranganPremedikasi.getText(),tbObat.getSelectedRow(),21);
+                tbObat.setValueAt(InfusInduksi.getSelectedItem().toString(),tbObat.getSelectedRow(),22);
+                tbObat.setValueAt(KeteranganInfusInduksi.getText(),tbObat.getSelectedRow(),23);
+                tbObat.setValueAt(InfusInduksi1.getSelectedItem().toString(),tbObat.getSelectedRow(),24);
+                tbObat.setValueAt(KeteranganInfusInduksi1.getText(),tbObat.getSelectedRow(),25);
+                tbObat.setValueAt(FaceMaskNo.getText(),tbObat.getSelectedRow(),26);
+                tbObat.setValueAt(NasopharingNo.getText(),tbObat.getSelectedRow(),27);
+                tbObat.setValueAt(ETTNo.getText(),tbObat.getSelectedRow(),28);
+                tbObat.setValueAt(ETTJenis.getText(),tbObat.getSelectedRow(),29);
+                tbObat.setValueAt(ETTFiksasi.getText(),tbObat.getSelectedRow(),30);
+                tbObat.setValueAt(LMANo.getText(),tbObat.getSelectedRow(),31);
+                tbObat.setValueAt(LMAJenis.getText(),tbObat.getSelectedRow(),32);
+                tbObat.setValueAt(Tracheostomi.getText(),tbObat.getSelectedRow(),33);
+                tbObat.setValueAt(BronchoscopiFiberoptik.getText(),tbObat.getSelectedRow(),34);
+                tbObat.setValueAt(Glidescopi.getText(),tbObat.getSelectedRow(),35);
+                tbObat.setValueAt(TatalaksanaLainlain.getText(),tbObat.getSelectedRow(),36);
+                tbObat.setValueAt(IntubasiSesudahTidur.getSelectedItem().toString(),tbObat.getSelectedRow(),37);
+                tbObat.setValueAt(IntubasiOral.getSelectedItem().toString(),tbObat.getSelectedRow(),38);
+                tbObat.setValueAt(IntubasiTracheostomi.getSelectedItem().toString(),tbObat.getSelectedRow(),39);
+                tbObat.setValueAt(KeteranganIntubasi.getText(),tbObat.getSelectedRow(),40);
+                tbObat.setValueAt(IntubasiSulitVentilasi.getText(),tbObat.getSelectedRow(),41);
+                tbObat.setValueAt(IntubasiSulitIntubasi.getText(),tbObat.getSelectedRow(),42);
+                tbObat.setValueAt(Ventilasi.getText(),tbObat.getSelectedRow(),43);
+                tbObat.setValueAt(TeknikRegionalJenis.getText(),tbObat.getSelectedRow(),44);
+                tbObat.setValueAt(TeknikRegionalLokasi.getText(),tbObat.getSelectedRow(),45);
+                tbObat.setValueAt(TeknikRegionalJenisJarum.getText(),tbObat.getSelectedRow(),46);
+                tbObat.setValueAt(TeknikRegionalKateter.getSelectedItem().toString(),tbObat.getSelectedRow(),47);
+                tbObat.setValueAt(TeknikRegionalKateterFiksasi.getText(),tbObat.getSelectedRow(),48);
+                tbObat.setValueAt(TeknikRegionalObatobatan.getText(),tbObat.getSelectedRow(),49);
+                tbObat.setValueAt(TeknikRegionalKomplikasi.getText(),tbObat.getSelectedRow(),50);
+                tbObat.setValueAt(TeknikRegionalHasil.getText(),tbObat.getSelectedRow(),51);
+                tbObat.setValueAt(JalanNafas.getSelectedItem().toString(),tbObat.getSelectedRow(),52);
+                tbObat.setValueAt(KetJalanNafas.getText(),tbObat.getSelectedRow(),53);
+                tbObat.setValueAt(KetObat.getText(),tbObat.getSelectedRow(),54);
+                tbObat.setValueAt(Lokasi.getText(),tbObat.getSelectedRow(),55);
+                tbObat.setValueAt(Adrenalin.getSelectedItem().toString(),tbObat.getSelectedRow(),56);
+                tbObat.setValueAt(KetAdrenalin.getText(),tbObat.getSelectedRow(),57);
+                tbObat.setValueAt(Populasi.getSelectedItem().toString(),tbObat.getSelectedRow(),58);
+                tbObat.setValueAt(KdPetugas.getText(),tbObat.getSelectedRow(),59);
+                tbObat.setValueAt(NmPetugas.getText(),tbObat.getSelectedRow(),60);
                 emptTeks();
                 TabRawat.setSelectedIndex(1);
         }
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

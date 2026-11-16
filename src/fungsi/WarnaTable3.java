@@ -19,11 +19,14 @@ public class WarnaTable3 extends DefaultTableCellRenderer {
     @Override
     public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column){
         Component component = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-        if (row % 2 == 1){
-            component.setBackground(new Color(255,244,244));
+        // [juli] tema: baris terpilih disorot, belang ikut TemaKhanza
+        if (isSelected){
+            component.setBackground(table.getSelectionBackground());
+        }else if (row % 2 == 1){
+            component.setBackground(widget.TemaKhanza.ZEBRA);
         }else{
-            component.setBackground(new Color(255,255,255));
-        } 
+            component.setBackground(table.getBackground());
+        }
         if (column == kolom){
             component.setBackground(new Color(215,215,255));
             component.setForeground(new Color(255,255,255));

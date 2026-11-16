@@ -1,0 +1,112 @@
+@echo off
+rem Menjalankan SIMRS versi rilis terbaru.
+rem   rilis_20261116 : tahap 7 keamanan - iText 5 dibuang, PDFBox 2.0.37, commons-io 2.22 (16 Nov 2026), jre25
+rem   rilis_20261112 : Java 25 (folder jre25) + tab RME Satu Sehat tertanam (12 Nov 2026) - cadangan 1 (jre25)
+rem   rilis_20261110 : tahap 4 keamanan - Java 17 (folder jre17) + Spring 7 (10 Nov 2026) - cadangan 2 (jre17)
+rem Setting, report, dan berkas lain tetap dari folder ini.
+rem Folder rilis dianggap lengkap bila jumlah jar di lib\ dan ukuran khanza.jar sama dengan isi
+rem berkas ukuran_jar.txt di folder rilis itu (baris 1 = ukuran byte, baris 2 = jumlah jar).
+rem Folder jre25 dianggap lengkap bila jumlah berkas dan ukuran lib\modules sama dengan
+rem jre25\ukuran_jre.txt (baris 1 = jumlah berkas, baris 2 = ukuran lib\modules).
+rem SETELAH MENGGANTI khanza.jar / lib / jre25: jalankan tools\perbarui_ukuran_rilis.bat di PC pengembang.
+rem Selama sinkronisasi Nextcloud belum lengkap, rilis sebelumnya yang dijalankan (Java sistem);
+rem jika itu juga belum lengkap, versi lama (khanza.jar).
+rem
+rem Shortcut harus "Run: Normal". Bila "Minimized", jendela SIMRS ikut tersembunyi di taskbar;
+rem shortcut lama diperbaiki otomatis oleh :perbaiki_shortcut.
+cd /d "%~dp0"
+
+set RILIS=rilis_20261116
+set JRE=jre25
+set RILIS_LAMA=rilis_20261112
+set RILIS_JRE17=rilis_20261110
+
+rem Memori sama dengan Aplikasi.bat produksi (heap maks 3 GB).
+rem Untuk PC dengan RAM fisik 3-4 GB, ganti -Xmx3072m menjadi -Xmx768m.
+set JVM_DASAR=-Xss2m -Xms32m -Xmx3072m
+set JVM_OPSI=%JVM_DASAR% --enable-native-access=ALL-UNNAMED
+
+set LOGDIR=%LOCALAPPDATA%\SIMRSKhanza
+if "%LOCALAPPDATA%"=="" set LOGDIR=%TEMP%\SIMRSKhanza
+if not exist "%LOGDIR%" mkdir "%LOGDIR%" >nul 2>&1
+call :perbaiki_shortcut
+
+call :cek_jre
+call :cek "%RILIS%"
+if "%LENGKAP%"=="1" if "%JRE_OK%"=="1" (
+  call :jalan "%JRE%\bin\java.exe" "%RILIS%\khanza.jar"
+  goto :eof
+)
+if not "%LENGKAP%"=="1" echo Folder %RILIS% belum lengkap (jar %N% dari %HARUS_N%, ukuran %S% dari %HARUS_S%).
+if not "%JRE_OK%"=="1" echo Folder %JRE% belum lengkap (berkas %JN% dari %HARUS_JN%, modules %JM% dari %HARUS_JM%).
+
+rem rilis_20261112 butuh Java 25: hanya dipakai bila jre25 lengkap
+call :cek "%RILIS_LAMA%"
+if "%LENGKAP%"=="1" if "%JRE_OK%"=="1" (
+  echo Menjalankan rilis sebelumnya ^(%RILIS_LAMA%^)...
+  call :jalan "%JRE%\bin\java.exe" "%RILIS_LAMA%\khanza.jar"
+  goto :eof
+)
+call :cek "%RILIS_JRE17%"
+if "%LENGKAP%"=="1" (
+  echo Menjalankan rilis cadangan ^(%RILIS_JRE17%^)...
+  set JVM_OPSI=%JVM_DASAR%
+  set JAVA_LAMA=java
+  if exist "jre17\bin\java.exe" set JAVA_LAMA=jre17\bin\java.exe
+  call :jalan "%JAVA_LAMA%" "%RILIS_JRE17%\khanza.jar"
+  goto :eof
+)
+echo Folder %RILIS_JRE17% juga belum lengkap (jar %N% dari %HARUS_N%, ukuran %S% dari %HARUS_S%). Menjalankan versi lama...
+set JVM_OPSI=%JVM_DASAR%
+call :jalan "java" "khanza.jar"
+goto :eof
+
+:jalan
+rem %1 = program java, %2 = jar
+echo Memuat SIMRS Khanza, mohon tunggu...
+rem console tetap terbuka seperti Aplikasi.bat asli agar pesan error terlihat
+rem (menutup jendela console ini juga menutup aplikasi)
+"%~1" %JVM_OPSI% -jar "%~2"
+goto :eof
+
+:perbaiki_shortcut
+rem Shortcut lama dibuat "Run: Minimized" (WindowStyle 7): jendela SIMRS ikut tersembunyi.
+rem Ubah sekali per pengguna menjadi Normal (1); tanda selesai disimpan di %LOGDIR%.
+if exist "%LOGDIR%\shortcut_normal.ok" goto :eof
+rem .NET murni tanpa cmdlet, supaya tetap jalan walau modul PowerShell tidak termuat (PSModulePath rusak)
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$w=[Activator]::CreateInstance([Type]::GetTypeFromProgID('WScript.Shell')); foreach($d in @([Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('CommonDesktopDirectory'))){ try{ $f=[IO.Directory]::GetFiles($d,'*.lnk') }catch{ $f=@() }; foreach($l in $f){ try{ $s=$w.CreateShortcut($l); if($s.TargetPath -like '*Aplikasi_baru.bat' -and $s.WindowStyle -ne 1){ $s.WindowStyle=1; $s.Save() } }catch{} } }" >nul 2>&1
+echo ok> "%LOGDIR%\shortcut_normal.ok"
+goto :eof
+
+:cek_jre
+set JRE_OK=0
+set JN=0
+set JM=0
+set HARUS_JN=?
+set HARUS_JM=?
+if not exist "%JRE%\bin\java.exe" goto :eof
+if not exist "%JRE%\ukuran_jre.txt" goto :eof
+< "%JRE%\ukuran_jre.txt" (
+  set /p HARUS_JN=
+  set /p HARUS_JM=
+)
+for /f %%A in ('dir /s /b /a-d "%JRE%" 2^>nul ^| find /c /v ""') do set JN=%%A
+if exist "%JRE%\lib\modules" for %%F in ("%JRE%\lib\modules") do set JM=%%~zF
+if "%JN%"=="%HARUS_JN%" if "%JM%"=="%HARUS_JM%" set JRE_OK=1
+goto :eof
+
+:cek
+set LENGKAP=0
+set N=0
+set S=0
+set HARUS_S=?
+set HARUS_N=?
+if not exist "%~1\ukuran_jar.txt" goto :eof
+< "%~1\ukuran_jar.txt" (
+  set /p HARUS_S=
+  set /p HARUS_N=
+)
+if exist "%~1\lib" for /f %%A in ('dir /b /a-d "%~1\lib\*.jar" 2^>nul ^| find /c /v ""') do set N=%%A
+if exist "%~1\khanza.jar" for %%F in ("%~1\khanza.jar") do set S=%%~zF
+if "%N%"=="%HARUS_N%" if "%S%"=="%HARUS_S%" set LENGKAP=1
+goto :eof

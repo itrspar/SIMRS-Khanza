@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Created with Jaspersoft Studio version 6.17.0.final using JasperReports Library version 5.2.0  -->
-<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="null" language="groovy" pageWidth="612" pageHeight="1008" columnWidth="574" leftMargin="19" rightMargin="19" topMargin="19" bottomMargin="19" uuid="34c13d5a-cd6b-451e-8001-9fd298d2274a">
+<!-- Created with Jaspersoft Studio version 6.8.0.final using JasperReports Library version 6.8.0-2ed8dfabb690ff337a5797129f2cd92902b0c87b  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="null" language="groovy" pageWidth="612" pageHeight="935" columnWidth="574" leftMargin="19" rightMargin="19" topMargin="5" bottomMargin="5" uuid="34c13d5a-cd6b-451e-8001-9fd298d2274a">
 	<property name="ireport.zoom" value="2.0"/>
 	<property name="ireport.x" value="0"/>
 	<property name="ireport.y" value="0"/>
@@ -8,6 +8,15 @@
 	<property name="com.jaspersoft.studio.data.sql.SQLQueryDesigner.sash.w2" value="1000"/>
 	<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
 	<property name="com.jaspersoft.studio.data.defaultdataadapter" value="localhost"/>
+	<property name="com.jaspersoft.studio.unit." value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.pageHeight" value="cm"/>
+	<property name="com.jaspersoft.studio.unit.pageWidth" value="cm"/>
+	<property name="com.jaspersoft.studio.unit.topMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.bottomMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.leftMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.rightMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.columnWidth" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.columnSpacing" value="pixel"/>
 	<parameter name="namars" class="java.lang.String"/>
 	<parameter name="alamatrs" class="java.lang.String"/>
 	<parameter name="kotars" class="java.lang.String"/>
@@ -338,22 +347,15 @@
 		<property name="com.jaspersoft.studio.field.tree.path" value="dokter"/>
 		<fieldDescription><![CDATA[]]></fieldDescription>
 	</field>
+	<field name="no_ijn_praktek" class="java.lang.String"/>
 	<title>
-		<band height="970">
+		<band height="925">
 			<rectangle>
-				<reportElement x="0" y="60" width="557" height="910" uuid="7b9d2e83-d6d8-4fb2-99c3-b9134c7755e1"/>
+				<reportElement x="0" y="60" width="557" height="859" uuid="7b9d2e83-d6d8-4fb2-99c3-b9134c7755e1"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</rectangle>
-			<textField>
-				<reportElement x="0" y="44" width="555" height="14" uuid="2c2c779f-b976-4237-b015-6090c3225557"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Tahoma" size="8"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA["E-mail : "+$P{emailrs}]]></textFieldExpression>
-			</textField>
 			<textField>
 				<reportElement x="62" y="93" width="185" height="11" uuid="e639886f-7e8a-4542-8834-6e2b10aac592">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
@@ -481,47 +483,13 @@
 				</textElement>
 				<text><![CDATA[:]]></text>
 			</staticText>
-			<textField>
-				<reportElement x="0" y="34" width="555" height="14" uuid="096e469d-73a2-4167-94c4-8556ac919cd3"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Tahoma" size="8"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$P{kontakrs}]]></textFieldExpression>
-			</textField>
-			<textField>
-				<reportElement x="0" y="9" width="555" height="17" uuid="089bdb6c-b5b3-4316-a58f-578a0ed38d87"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Tahoma" size="12"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
-			</textField>
-			<textField>
-				<reportElement x="0" y="23" width="555" height="14" uuid="85a023cf-6a86-4f25-b02d-c0678e881437"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Tahoma" size="8"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$P{alamatrs}+", "+$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
-			</textField>
-			<image scaleImage="FillFrame" isUsingCache="true" onErrorType="Blank">
-				<reportElement x="1" y="10" width="45" height="45" uuid="7cbac9b1-a974-4d0d-8de0-94b99cdd60f2"/>
-				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
-			</image>
-			<line>
-				<reportElement x="0" y="56" width="557" height="1" uuid="46d14ded-763b-4c5a-add9-89cb79e36fd3"/>
-				<graphicElement>
-					<pen lineWidth="2.0" lineStyle="Double"/>
-				</graphicElement>
-			</line>
 			<staticText>
 				<reportElement mode="Opaque" x="1" y="61" width="556" height="17" backcolor="#F0F0DC" uuid="b27a30cd-1512-40c0-8223-fed1945951bf"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<text><![CDATA[PENILAIAN AWAL MEDIS RAWAT JALAN BEDAH MULUT]]></text>
+				<text><![CDATA[PENGKAJIAN AWAL MEDIS RAWAT JALAN BEDAH MULUT]]></text>
 			</staticText>
 			<line>
 				<reportElement x="0" y="78" width="557" height="1" uuid="ba9aa647-e524-46f8-adfb-6d4a9d562118">
@@ -924,11 +892,11 @@
 				</graphicElement>
 			</line>
 			<image scaleImage="FillFrame" isUsingCache="true" onErrorType="Blank">
-				<reportElement x="183" y="342" width="267" height="82" uuid="43a069aa-7ac9-4c29-8f0c-67744ee02a73"/>
+				<reportElement x="220" y="342" width="229" height="68" uuid="43a069aa-7ac9-4c29-8f0c-67744ee02a73"/>
 				<imageExpression><![CDATA[$P{wajah1}]]></imageExpression>
 			</image>
 			<line>
-				<reportElement x="255" y="915" width="1" height="55" uuid="ebca76b0-c3c8-41a4-99fb-4e01e36ffb4a">
+				<reportElement x="186" y="850" width="1" height="68" uuid="ebca76b0-c3c8-41a4-99fb-4e01e36ffb4a">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<graphicElement>
@@ -936,7 +904,7 @@
 				</graphicElement>
 			</line>
 			<staticText>
-				<reportElement x="3" y="916" width="250" height="11" uuid="0c78f62a-9d91-4381-9edc-eac750180c22">
+				<reportElement x="3" y="853" width="180" height="11" uuid="0c78f62a-9d91-4381-9edc-eac750180c22">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
@@ -947,7 +915,7 @@
 				<text><![CDATA[Tanggal dan Jam]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="259" y="916" width="295" height="11" uuid="2cb620d8-a8bc-4e2e-9532-a8470b7005f3">
+				<reportElement x="276" y="852" width="279" height="11" uuid="2cb620d8-a8bc-4e2e-9532-a8470b7005f3">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
@@ -958,7 +926,7 @@
 				<text><![CDATA[Nama Dokter dan Tanda Tangan]]></text>
 			</staticText>
 			<textField pattern="MMM, dd/MM/yyyy hh:mm:ss z">
-				<reportElement mode="Transparent" x="3" y="942" width="250" height="11" uuid="f2456642-100c-41a8-b7ed-73dc8e8b1e66">
+				<reportElement mode="Transparent" x="3" y="882" width="180" height="11" uuid="f2456642-100c-41a8-b7ed-73dc8e8b1e66">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Middle" markup="none">
@@ -968,7 +936,7 @@
 				<textFieldExpression><![CDATA[$F{tanggal}]]></textFieldExpression>
 			</textField>
 			<componentElement>
-				<reportElement x="259" y="916" width="86" height="52" isRemoveLineWhenBlank="true" uuid="ca573ded-493e-4285-9aa1-76f543dabb97">
+				<reportElement x="190" y="852" width="85" height="58" isRemoveLineWhenBlank="true" uuid="ca573ded-493e-4285-9aa1-76f543dabb97">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
 				<jr:QRCode xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" errorCorrectionLevel="H">
@@ -976,17 +944,17 @@
 				</jr:QRCode>
 			</componentElement>
 			<textField>
-				<reportElement mode="Transparent" x="259" y="957" width="295" height="11" uuid="15269d1e-5458-46d8-b993-8560eba888ef">
+				<reportElement mode="Transparent" x="313" y="866" width="240" height="23" uuid="15269d1e-5458-46d8-b993-8560eba888ef">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
+				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font fontName="Tahoma" size="8" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{nm_dokter}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="3" y="341" width="174" height="84" uuid="a2b98956-809b-49ca-9bdb-d9aea164e3ce">
+				<reportElement x="3" y="341" width="206" height="69" uuid="a2b98956-809b-49ca-9bdb-d9aea164e3ce">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Top">
@@ -996,13 +964,13 @@
 				<textFieldExpression><![CDATA["Wajah : "+$F{wajah}]]></textFieldExpression>
 			</textField>
 			<line>
-				<reportElement x="0" y="689" width="557" height="1" uuid="c8401f8a-22b3-48e3-8b99-a431c4a9aa63"/>
+				<reportElement x="0" y="618" width="557" height="1" uuid="c8401f8a-22b3-48e3-8b99-a431c4a9aa63"/>
 				<graphicElement>
 					<pen lineWidth="0.75" lineStyle="Solid"/>
 				</graphicElement>
 			</line>
 			<staticText>
-				<reportElement x="3" y="691" width="247" height="11" uuid="beae31ee-ba82-40b6-98ec-a945ab5448f2">
+				<reportElement x="3" y="620" width="247" height="11" uuid="beae31ee-ba82-40b6-98ec-a945ab5448f2">
 					<property name="com.jaspersoft.studio.unit.x" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
@@ -1013,7 +981,7 @@
 				<text><![CDATA[V. PEMERIKSAAN PENUNJANG]]></text>
 			</staticText>
 			<textField>
-				<reportElement x="3" y="707" width="180" height="44" uuid="a09efe30-4a58-4707-b351-c731fb088083">
+				<reportElement x="3" y="636" width="180" height="44" uuid="a09efe30-4a58-4707-b351-c731fb088083">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Top">
@@ -1023,13 +991,13 @@
 				<textFieldExpression><![CDATA["Laboratorium : "+$F{lab}]]></textFieldExpression>
 			</textField>
 			<line>
-				<reportElement x="0" y="754" width="557" height="1" uuid="c280c1a1-92b1-4ff2-81d6-469ae2dd853a"/>
+				<reportElement x="0" y="684" width="557" height="1" uuid="c280c1a1-92b1-4ff2-81d6-469ae2dd853a"/>
 				<graphicElement>
 					<pen lineWidth="0.75" lineStyle="Solid"/>
 				</graphicElement>
 			</line>
 			<staticText>
-				<reportElement x="3" y="756" width="247" height="11" uuid="d69b42e2-6af9-498f-9e14-256641386370">
+				<reportElement x="3" y="686" width="247" height="11" uuid="d69b42e2-6af9-498f-9e14-256641386370">
 					<property name="com.jaspersoft.studio.unit.x" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
@@ -1040,7 +1008,7 @@
 				<text><![CDATA[VI. DIAGNOSIS/ASESMEN]]></text>
 			</staticText>
 			<textField>
-				<reportElement x="3" y="770" width="270" height="22" uuid="b1175748-3901-4e3e-8c72-3eced02be74e">
+				<reportElement x="3" y="702" width="270" height="22" uuid="b1175748-3901-4e3e-8c72-3eced02be74e">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Top">
@@ -1050,13 +1018,13 @@
 				<textFieldExpression><![CDATA["Asesmen Kerja : "+$F{diagnosis}]]></textFieldExpression>
 			</textField>
 			<line>
-				<reportElement x="0" y="793" width="557" height="1" uuid="5787cec8-0b13-47a9-ae57-3e9f98b810c5"/>
+				<reportElement x="0" y="725" width="557" height="1" uuid="5787cec8-0b13-47a9-ae57-3e9f98b810c5"/>
 				<graphicElement>
 					<pen lineWidth="0.75" lineStyle="Solid"/>
 				</graphicElement>
 			</line>
 			<textField>
-				<reportElement x="3" y="811" width="180" height="64" uuid="baec15bb-a911-46e5-b23e-d36dec50bb0f">
+				<reportElement x="3" y="744" width="180" height="64" uuid="baec15bb-a911-46e5-b23e-d36dec50bb0f">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Top">
@@ -1066,7 +1034,7 @@
 				<textFieldExpression><![CDATA["Permasalahan : "+$F{permasalahan}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="3" y="795" width="247" height="11" uuid="040d6704-dca4-404e-9218-d8b8af6ac63d">
+				<reportElement x="3" y="727" width="247" height="11" uuid="040d6704-dca4-404e-9218-d8b8af6ac63d">
 					<property name="com.jaspersoft.studio.unit.x" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
@@ -1077,7 +1045,7 @@
 				<text><![CDATA[VII. PERMASALAHAN & TATALAKSANA]]></text>
 			</staticText>
 			<textField>
-				<reportElement x="3" y="890" width="550" height="22" uuid="7e93ceda-d4a5-4229-8831-7f8ee1c512a9">
+				<reportElement x="3" y="823" width="550" height="22" uuid="7e93ceda-d4a5-4229-8831-7f8ee1c512a9">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Top">
@@ -1087,7 +1055,7 @@
 				<textFieldExpression><![CDATA[$F{edukasi}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="3" y="878" width="247" height="11" uuid="fd689588-777b-4f34-b013-55cbb8bb762a">
+				<reportElement x="3" y="811" width="247" height="11" uuid="fd689588-777b-4f34-b013-55cbb8bb762a">
 					<property name="com.jaspersoft.studio.unit.x" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
@@ -1098,13 +1066,13 @@
 				<text><![CDATA[VIII. EDUKASI]]></text>
 			</staticText>
 			<line>
-				<reportElement x="0" y="876" width="557" height="1" uuid="0c19ef55-e436-43c2-9631-b3ec4a561d82"/>
+				<reportElement x="0" y="810" width="557" height="1" uuid="0c19ef55-e436-43c2-9631-b3ec4a561d82"/>
 				<graphicElement>
 					<pen lineWidth="0.75" lineStyle="Solid"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="0" y="914" width="557" height="1" uuid="6ed49587-a394-4190-8f04-21f8c76fa9db"/>
+				<reportElement x="0" y="849" width="557" height="1" uuid="6ed49587-a394-4190-8f04-21f8c76fa9db"/>
 				<graphicElement>
 					<pen lineWidth="0.75" lineStyle="Solid"/>
 				</graphicElement>
@@ -1261,17 +1229,17 @@
 				<text><![CDATA[:]]></text>
 			</staticText>
 			<image scaleImage="FillFrame" isUsingCache="true" onErrorType="Blank">
-				<reportElement x="460" y="342" width="92" height="82" uuid="25d53653-5acb-4f8f-a509-84b714d33c41"/>
+				<reportElement x="480" y="342" width="72" height="68" uuid="25d53653-5acb-4f8f-a509-84b714d33c41"/>
 				<imageExpression><![CDATA[$P{wajah2}]]></imageExpression>
 			</image>
 			<line>
-				<reportElement x="0" y="426" width="557" height="1" uuid="6faa2745-2ce6-4ec9-8037-c39aaf024cba"/>
+				<reportElement x="0" y="415" width="557" height="1" uuid="6faa2745-2ce6-4ec9-8037-c39aaf024cba"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
 			<textField>
-				<reportElement x="4" y="430" width="174" height="110" uuid="a570bf30-38c1-4e88-8bd9-643eb7272f17">
+				<reportElement x="4" y="419" width="206" height="80" uuid="a570bf30-38c1-4e88-8bd9-643eb7272f17">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Top">
@@ -1281,17 +1249,17 @@
 				<textFieldExpression><![CDATA["Intra Oral : "+$F{intra}]]></textFieldExpression>
 			</textField>
 			<image scaleImage="FillFrame" isUsingCache="true" onErrorType="Blank">
-				<reportElement x="183" y="430" width="369" height="110" uuid="4eb7d2e0-3b10-4fd4-be35-b6f37bfea77f"/>
+				<reportElement x="220" y="419" width="331" height="81" uuid="4eb7d2e0-3b10-4fd4-be35-b6f37bfea77f"/>
 				<imageExpression><![CDATA[$P{intraoral}]]></imageExpression>
 			</image>
 			<line>
-				<reportElement x="0" y="544" width="557" height="1" uuid="2c8f3fee-0f93-494f-a910-c01e18aa9050"/>
+				<reportElement x="0" y="504" width="557" height="1" uuid="2c8f3fee-0f93-494f-a910-c01e18aa9050"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
 			<textField>
-				<reportElement x="4" y="549" width="174" height="136" uuid="4fbd8cc6-53b7-434c-96e5-44662ee2c7ca">
+				<reportElement x="4" y="509" width="206" height="105" uuid="4fbd8cc6-53b7-434c-96e5-44662ee2c7ca">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Top">
@@ -1301,11 +1269,11 @@
 				<textFieldExpression><![CDATA["Gigi Geligi : "+$F{gigigeligi}]]></textFieldExpression>
 			</textField>
 			<image scaleImage="FillFrame" isUsingCache="true" onErrorType="Blank">
-				<reportElement x="183" y="549" width="369" height="136" uuid="d6d09d33-6195-46f4-a41c-0a797e743ccd"/>
+				<reportElement x="220" y="509" width="331" height="107" uuid="d6d09d33-6195-46f4-a41c-0a797e743ccd"/>
 				<imageExpression><![CDATA[$P{gigigeligi}]]></imageExpression>
 			</image>
 			<textField>
-				<reportElement x="188" y="707" width="180" height="44" uuid="8287e54e-acbe-44d7-bd62-b967addcf7fb">
+				<reportElement x="188" y="636" width="180" height="44" uuid="8287e54e-acbe-44d7-bd62-b967addcf7fb">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Top">
@@ -1315,7 +1283,7 @@
 				<textFieldExpression><![CDATA["Radiologi : "+$F{rad}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="373" y="707" width="180" height="44" uuid="d1a38354-197b-4bc4-ac55-bc0983e0f431">
+				<reportElement x="373" y="636" width="180" height="44" uuid="d1a38354-197b-4bc4-ac55-bc0983e0f431">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Top">
@@ -1325,7 +1293,7 @@
 				<textFieldExpression><![CDATA["Penunjang Lainnya : "+$F{penunjang}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="283" y="770" width="270" height="22" uuid="f3125cd0-8c63-48ac-b33c-bf53a020daf5">
+				<reportElement x="283" y="702" width="270" height="22" uuid="f3125cd0-8c63-48ac-b33c-bf53a020daf5">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Top">
@@ -1335,7 +1303,7 @@
 				<textFieldExpression><![CDATA["Asesmen Banding : "+$F{diagnosis2}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="188" y="811" width="180" height="64" uuid="502a1fe9-ea32-4c34-b396-740f75834f51">
+				<reportElement x="188" y="744" width="180" height="64" uuid="502a1fe9-ea32-4c34-b396-740f75834f51">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Top">
@@ -1345,7 +1313,7 @@
 				<textFieldExpression><![CDATA["Terapi/Pengobatan : "+$F{terapi}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="373" y="811" width="180" height="64" uuid="73fbc30d-1fdb-4055-9d92-f73b5a137410">
+				<reportElement x="373" y="744" width="180" height="64" uuid="73fbc30d-1fdb-4055-9d92-f73b5a137410">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Top">
@@ -1361,59 +1329,134 @@
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="0" y="704" width="557" height="1" uuid="6a8a3749-7d01-44b0-9c94-e7b296a791b4"/>
+				<reportElement x="0" y="633" width="557" height="1" uuid="6a8a3749-7d01-44b0-9c94-e7b296a791b4"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="185" y="705" width="1" height="49" uuid="de281928-959b-4d67-9319-2d49a17821e3"/>
+				<reportElement x="185" y="635" width="1" height="49" uuid="de281928-959b-4d67-9319-2d49a17821e3"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="370" y="705" width="1" height="49" uuid="e2a3903d-8790-4e19-ad25-93065b7ad18a"/>
+				<reportElement x="370" y="635" width="1" height="49" uuid="e2a3903d-8790-4e19-ad25-93065b7ad18a"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="0" y="768" width="557" height="1" uuid="8a21f7f1-7467-4ad9-86c6-2c118c1d0d7f"/>
+				<reportElement x="0" y="698" width="557" height="1" uuid="8a21f7f1-7467-4ad9-86c6-2c118c1d0d7f"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="277" y="769" width="1" height="24" uuid="71bdc622-c367-42ee-84d6-76f1466d15d2"/>
+				<reportElement x="277" y="700" width="1" height="24" uuid="71bdc622-c367-42ee-84d6-76f1466d15d2"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="185" y="809" width="1" height="68" uuid="f3e06d3a-ff32-49bf-9a7c-b10179433a63"/>
+				<reportElement x="185" y="742" width="1" height="68" uuid="f3e06d3a-ff32-49bf-9a7c-b10179433a63"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="0" y="808" width="557" height="1" uuid="5d21f0fd-9443-4017-a95d-79f50059512e"/>
+				<reportElement x="0" y="741" width="557" height="1" uuid="5d21f0fd-9443-4017-a95d-79f50059512e"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="370" y="809" width="1" height="68" uuid="f9a14e35-0052-4759-81d2-dda6271444e8"/>
+				<reportElement x="370" y="742" width="1" height="68" uuid="f9a14e35-0052-4759-81d2-dda6271444e8"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="179" y="340" width="1" height="348" uuid="1128ca23-1e57-484d-a766-b730c1e6b074"/>
+				<reportElement x="214" y="341" width="1" height="276" uuid="1128ca23-1e57-484d-a766-b730c1e6b074"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
+			<textField>
+				<reportElement x="409" y="10" width="137" height="15" uuid="b85542cf-2ff3-4a74-bc4c-7dd04cf99913"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{alamatrs}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="409" y="44" width="137" height="18" uuid="29c23d28-0973-4898-8f09-ed65a8db04d8"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{kontakrs}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="409" y="32" width="137" height="18" uuid="773ee81f-b98a-4e82-88a7-550c63f1205c"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA["E-mail : "+$P{emailrs}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="409" y="-4" width="137" height="15" forecolor="#000000" backcolor="#00FF00" uuid="8864230d-d994-4084-bb2d-c6c421e7c06e"/>
+				<textElement textAlignment="Left" verticalAlignment="Bottom">
+					<font fontName="Tahoma" size="9" isBold="true" isItalic="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="73" y="13" width="274" height="26" uuid="40065a56-7952-4fe2-aefc-c0f4eb6df640"/>
+				<textElement>
+					<font fontName="Tahoma" size="14" isBold="true"/>
+				</textElement>
+				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="409" y="21" width="137" height="19" uuid="9ce89c6a-e1b4-49dc-93f8-be3fb1a5d4c7"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
+			</textField>
+			<image scaleImage="FillFrame" onErrorType="Blank">
+				<reportElement x="8" y="-3" width="60" height="60" uuid="a08d8cf1-eee9-4c63-9c37-08a362b8bbdd">
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
+			</image>
+			<textField>
+				<reportElement mode="Transparent" x="314" y="892" width="240" height="16" uuid="a703c3ef-84a6-4143-99aa-3bf153c465ff">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{no_ijn_praktek}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="277" y="895" width="36" height="11" uuid="dc410b25-4fc6-42ee-a42b-8b6bd81f0628">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[SIP :]]></text>
+			</staticText>
 		</band>
 	</title>
 </jasperReport>

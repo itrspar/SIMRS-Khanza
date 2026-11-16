@@ -278,7 +278,7 @@
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                   <Color blue="32" green="32" red="32" type="rgb"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="Update 2024-08-06"/>
+                <Property name="text" type="java.lang.String" value="Update 2026-08-01"/>
                 <Property name="name" type="java.lang.String" value="jLabel17" noResource="true"/>
               </Properties>
               <Constraints>
@@ -295,7 +295,7 @@
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                   <Color blue="32" green="32" red="32" type="rgb"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="MySQL Server"/>
+                <Property name="text" type="java.lang.String" value="-"/>
                 <Property name="name" type="java.lang.String" value="jLabel5" noResource="true"/>
               </Properties>
               <Constraints>
@@ -312,7 +312,7 @@
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                   <Color blue="32" green="32" red="32" type="rgb"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="sik"/>
+                <Property name="text" type="java.lang.String" value="-"/>
                 <Property name="name" type="java.lang.String" value="jLabel18" noResource="true"/>
               </Properties>
               <Constraints>
@@ -329,7 +329,7 @@
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                   <Color blue="32" green="32" red="32" type="rgb"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="database.xml"/>
+                <Property name="text" type="java.lang.String" value="-"/>
                 <Property name="name" type="java.lang.String" value="jLabel29" noResource="true"/>
               </Properties>
               <Constraints>
@@ -346,7 +346,7 @@
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                   <Color blue="32" green="32" red="32" type="rgb"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="3306"/>
+                <Property name="text" type="java.lang.String" value="-"/>
                 <Property name="name" type="java.lang.String" value="jLabel30" noResource="true"/>
               </Properties>
               <Constraints>
@@ -513,7 +513,7 @@
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                   <Color blue="32" green="32" red="32" type="rgb"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="RS Puri Husada Sleman Yogyakarta, RS Pelita Insani Martapura,"/>
+                <Property name="text" type="java.lang.String" value="RS Permata Hati Bungo, RS Pelita Insani Martapura,"/>
                 <Property name="name" type="java.lang.String" value="jLabel25" noResource="true"/>
               </Properties>
               <Constraints>

@@ -16,6 +16,7 @@ import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.sql.Connection;
@@ -25,13 +26,19 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 import kepegawaian.DlgCariPetugas;
+import kepegawaian.DlgCariDokter;
 
 
 /**
@@ -46,7 +53,11 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
     private PreparedStatement ps;
     private ResultSet rs;
     private int i=0;    
-    private DlgCariPetugas petugas=new DlgCariPetugas(null,false);
+    private DlgCariPetugas petugas;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
+    private DlgCariDokter dokter;
+    private String dpjp="";
     private String TANGGALMUNDUR="yes";
     /** Creates new form DlgRujuk
      * @param parent
@@ -59,7 +70,7 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
 
         tabMode=new DefaultTableModel(null,new Object[]{
             "No.Rawat","No.R.M.","Nama Pasien","Umur","JK","Tgl.Lahir","Tgl.Obser","Jam Obser","Mode",
-            "VT","Pakar","RR","REF/PS","EE","NIP","Nama Petugas"
+            "VT","Pakar","RR","REF/PS","EE","PEEP","FiO₂","PIP","Tinsp","Slope","Trigger","SpO₂","EtCO₂","MV","VTE","Catatan","NIP","Nama Petugas","Kode Dokter","Nama Dokter"
         }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -69,7 +80,7 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 16; i++) {
+        for (i = 0; i < 29; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(105);
@@ -102,65 +113,50 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
             }else if(i==14){
                 column.setPreferredWidth(90);
             }else if(i==15){
-                column.setPreferredWidth(160);
+                column.setPreferredWidth(90);
+            }else if(i==16){
+                column.setPreferredWidth(90);
+            }else if(i==17){
+                column.setPreferredWidth(90);
+            }else if(i==18){
+                column.setPreferredWidth(90);
+            }else if(i==19){
+                column.setPreferredWidth(90);
+            }else if(i==20){
+                column.setPreferredWidth(90);
+            }else if(i==21){
+                column.setPreferredWidth(90);
+            }else if(i==22){
+                column.setPreferredWidth(90);
+            }else if(i==23){
+                column.setPreferredWidth(90);
+            }else if(i==24){
+                column.setPreferredWidth(90);
+            }else if(i==25){
+                column.setPreferredWidth(90);
+            }else if(i==26){
+                column.setPreferredWidth(120);    
+            }else if(i==25){
+                column.setPreferredWidth(90);
+            }else if(i==26){
+                column.setPreferredWidth(120);    
+            }else if(i==27){
+                column.setPreferredWidth(90);
+            }else if(i==28){
+                column.setPreferredWidth(120);    
             }
         }
         tbObat.setDefaultRenderer(Object.class, new WarnaTable());
 
         TNoRw.setDocument(new batasInput((byte)17).getKata(TNoRw));
-        NIP.setDocument(new batasInput((byte)20).getKata(NIP));
+        KdPetugas.setDocument(new batasInput((byte)20).getKata(KdPetugas));
         VT.setDocument(new batasInput((byte)5).getKata(VT));
         Pakar.setDocument(new batasInput((byte)30).getKata(Pakar));
         RR.setDocument(new batasInput((byte)5).getKata(RR));
         REEFPS.setDocument(new batasInput((byte)5).getKata(REEFPS));
         EE.setDocument(new batasInput((byte)5).getKata(EE));
         TCari.setDocument(new batasInput((int)100).getKata(TCari));
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        petugas.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(petugas.getTable().getSelectedRow()!= -1){                   
-                    NIP.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
-                    NamaPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
-                }  
-                NIP.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
+        CATATAN.setDocument(new batasInput((int)100).getKata(TCari));               
         
         ChkInput.setSelected(false);
         isForm();
@@ -223,8 +219,8 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         Detik = new widget.ComboBox();
         ChkKejadian = new widget.CekBox();
         jLabel18 = new widget.Label();
-        NIP = new widget.TextBox();
-        NamaPetugas = new widget.TextBox();
+        KdPetugas = new widget.TextBox();
+        NmPetugas = new widget.TextBox();
         btnPetugas = new widget.Button();
         jLabel8 = new widget.Label();
         TglLahir = new widget.TextBox();
@@ -240,6 +236,32 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         jLabel29 = new widget.Label();
         EE = new widget.TextBox();
         Mode = new widget.ComboBox();
+        SLOPE = new widget.TextBox();
+        jLabel24 = new widget.Label();
+        PEEP = new widget.TextBox();
+        jLabel25 = new widget.Label();
+        VE = new widget.TextBox();
+        jLabel26 = new widget.Label();
+        FIO = new widget.TextBox();
+        jLabel27 = new widget.Label();
+        PIP = new widget.TextBox();
+        jLabel30 = new widget.Label();
+        jLabel31 = new widget.Label();
+        SPO = new widget.TextBox();
+        jLabel32 = new widget.Label();
+        ETCO = new widget.TextBox();
+        jLabel33 = new widget.Label();
+        CATATAN = new widget.TextBox();
+        jLabel34 = new widget.Label();
+        TINSP = new widget.TextBox();
+        jLabel36 = new widget.Label();
+        TRIGGER = new widget.ComboBox();
+        jLabel35 = new widget.Label();
+        VTE = new widget.TextBox();
+        label14 = new widget.Label();
+        KdDokter = new widget.TextBox();
+        NmDokter = new widget.TextBox();
+        BtnDokter = new widget.Button();
         ChkInput = new widget.CekBox();
 
         jPopupMenu1.setName("jPopupMenu1"); // NOI18N
@@ -270,6 +292,11 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Catatan Observasi & Pemasangan Ventilator Instalasi Intensif Terpadu ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
@@ -437,7 +464,7 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "10-10-2024" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "20-11-2024" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -451,7 +478,7 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "10-10-2024" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "20-11-2024" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -510,9 +537,10 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
 
         internalFrame1.add(jPanel3, java.awt.BorderLayout.PAGE_END);
 
+        PanelInput.setFocusable(false);
         PanelInput.setName("PanelInput"); // NOI18N
         PanelInput.setOpaque(false);
-        PanelInput.setPreferredSize(new java.awt.Dimension(192, 124));
+        PanelInput.setPreferredSize(new java.awt.Dimension(192, 215));
         PanelInput.setLayout(new java.awt.BorderLayout(1, 1));
 
         FormInput.setBackground(new java.awt.Color(250, 255, 245));
@@ -547,7 +575,7 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         TPasien.setBounds(326, 10, 295, 23);
 
         Tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "10-10-2024" }));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "20-11-2024" }));
         Tanggal.setDisplayFormat("dd-MM-yyyy");
         Tanggal.setName("Tanggal"); // NOI18N
         Tanggal.setOpaque(false);
@@ -620,21 +648,21 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         FormInput.add(jLabel18);
         jLabel18.setBounds(400, 40, 70, 23);
 
-        NIP.setEditable(false);
-        NIP.setHighlighter(null);
-        NIP.setName("NIP"); // NOI18N
-        NIP.addKeyListener(new java.awt.event.KeyAdapter() {
+        KdPetugas.setEditable(false);
+        KdPetugas.setHighlighter(null);
+        KdPetugas.setName("KdPetugas"); // NOI18N
+        KdPetugas.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
-                NIPKeyPressed(evt);
+                KdPetugasKeyPressed(evt);
             }
         });
-        FormInput.add(NIP);
-        NIP.setBounds(474, 40, 94, 23);
+        FormInput.add(KdPetugas);
+        KdPetugas.setBounds(474, 40, 94, 23);
 
-        NamaPetugas.setEditable(false);
-        NamaPetugas.setName("NamaPetugas"); // NOI18N
-        FormInput.add(NamaPetugas);
-        NamaPetugas.setBounds(570, 40, 187, 23);
+        NmPetugas.setEditable(false);
+        NmPetugas.setName("NmPetugas"); // NOI18N
+        FormInput.add(NmPetugas);
+        NmPetugas.setBounds(570, 40, 187, 23);
 
         btnPetugas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         btnPetugas.setMnemonic('2');
@@ -676,17 +704,17 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
             }
         });
         FormInput.add(Pakar);
-        Pakar.setBounds(370, 70, 131, 23);
+        Pakar.setBounds(410, 70, 131, 23);
 
         jLabel20.setText("Pakar :");
         jLabel20.setName("jLabel20"); // NOI18N
         FormInput.add(jLabel20);
-        jLabel20.setBounds(326, 70, 40, 23);
+        jLabel20.setBounds(360, 70, 40, 23);
 
         jLabel22.setText("REEF/PS :");
         jLabel22.setName("jLabel22"); // NOI18N
         FormInput.add(jLabel22);
-        jLabel22.setBounds(591, 70, 70, 23);
+        jLabel22.setBounds(670, 70, 70, 23);
 
         REEFPS.setFocusTraversalPolicyProvider(true);
         REEFPS.setName("REEFPS"); // NOI18N
@@ -696,12 +724,12 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
             }
         });
         FormInput.add(REEFPS);
-        REEFPS.setBounds(665, 70, 40, 23);
+        REEFPS.setBounds(750, 70, 40, 23);
 
-        jLabel23.setText("VT :");
+        jLabel23.setText("VT (ml) :");
         jLabel23.setName("jLabel23"); // NOI18N
         FormInput.add(jLabel23);
-        jLabel23.setBounds(224, 70, 40, 23);
+        jLabel23.setBounds(250, 70, 40, 23);
 
         VT.setFocusTraversalPolicyProvider(true);
         VT.setName("VT"); // NOI18N
@@ -711,7 +739,7 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
             }
         });
         FormInput.add(VT);
-        VT.setBounds(268, 70, 40, 23);
+        VT.setBounds(300, 70, 40, 23);
 
         RR.setFocusTraversalPolicyProvider(true);
         RR.setName("RR"); // NOI18N
@@ -721,17 +749,17 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
             }
         });
         FormInput.add(RR);
-        RR.setBounds(550, 70, 40, 23);
+        RR.setBounds(620, 70, 40, 23);
 
-        jLabel28.setText("RR :");
+        jLabel28.setText("RR (bpm) :");
         jLabel28.setName("jLabel28"); // NOI18N
         FormInput.add(jLabel28);
-        jLabel28.setBounds(506, 70, 40, 23);
+        jLabel28.setBounds(540, 70, 70, 23);
 
         jLabel29.setText("EE :");
         jLabel29.setName("jLabel29"); // NOI18N
         FormInput.add(jLabel29);
-        jLabel29.setBounds(705, 70, 40, 23);
+        jLabel29.setBounds(810, 70, 40, 23);
 
         EE.setFocusTraversalPolicyProvider(true);
         EE.setName("EE"); // NOI18N
@@ -741,9 +769,9 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
             }
         });
         FormInput.add(EE);
-        EE.setBounds(749, 70, 40, 23);
+        EE.setBounds(860, 70, 40, 23);
 
-        Mode.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "CPAP", "Nasal IMV", "IMV", "SIMV", "A/C Atau SIPPV", "PSV", "Volume Guarantee", "HFO", "HFO + IMV" }));
+        Mode.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "CPAP", "Nasal IMV", "IMV", "SIMV", "A/C Atau SIPPV", "PSV", "Volume Guarantee", "VCV", "PCV", "PRVC", "BIVENT", "HFO", "HFO + IMV" }));
         Mode.setName("Mode"); // NOI18N
         Mode.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -751,7 +779,213 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
             }
         });
         FormInput.add(Mode);
-        Mode.setBounds(74, 70, 148, 23);
+        Mode.setBounds(80, 70, 148, 23);
+
+        SLOPE.setFocusTraversalPolicyProvider(true);
+        SLOPE.setName("SLOPE"); // NOI18N
+        SLOPE.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                SLOPEKeyPressed(evt);
+            }
+        });
+        FormInput.add(SLOPE);
+        SLOPE.setBounds(760, 100, 40, 23);
+
+        jLabel24.setText("Slope :");
+        jLabel24.setName("jLabel24"); // NOI18N
+        FormInput.add(jLabel24);
+        jLabel24.setBounds(710, 100, 40, 23);
+
+        PEEP.setFocusTraversalPolicyProvider(true);
+        PEEP.setName("PEEP"); // NOI18N
+        PEEP.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PEEPKeyPressed(evt);
+            }
+        });
+        FormInput.add(PEEP);
+        PEEP.setBounds(300, 100, 40, 23);
+
+        jLabel25.setText("PEEP :");
+        jLabel25.setName("jLabel25"); // NOI18N
+        FormInput.add(jLabel25);
+        jLabel25.setBounds(250, 100, 40, 23);
+
+        VE.setFocusTraversalPolicyProvider(true);
+        VE.setName("VE"); // NOI18N
+        VE.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                VEKeyPressed(evt);
+            }
+        });
+        FormInput.add(VE);
+        VE.setBounds(600, 130, 40, 23);
+
+        jLabel26.setText("MV (L/min) :");
+        jLabel26.setName("jLabel26"); // NOI18N
+        FormInput.add(jLabel26);
+        jLabel26.setBounds(510, 130, 80, 23);
+
+        FIO.setFocusTraversalPolicyProvider(true);
+        FIO.setName("FIO"); // NOI18N
+        FIO.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                FIOKeyPressed(evt);
+            }
+        });
+        FormInput.add(FIO);
+        FIO.setBounds(430, 100, 40, 23);
+
+        jLabel27.setText("FiO₂ (%) :");
+        jLabel27.setName("jLabel27"); // NOI18N
+        FormInput.add(jLabel27);
+        jLabel27.setBounds(360, 100, 60, 23);
+
+        PIP.setFocusTraversalPolicyProvider(true);
+        PIP.setName("PIP"); // NOI18N
+        PIP.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PIPKeyPressed(evt);
+            }
+        });
+        FormInput.add(PIP);
+        PIP.setBounds(530, 100, 40, 23);
+
+        jLabel30.setText("PIP :");
+        jLabel30.setName("jLabel30"); // NOI18N
+        FormInput.add(jLabel30);
+        jLabel30.setBounds(480, 100, 40, 23);
+
+        jLabel31.setText("Trigger :");
+        jLabel31.setName("jLabel31"); // NOI18N
+        FormInput.add(jLabel31);
+        jLabel31.setBounds(820, 100, 50, 23);
+
+        SPO.setFocusTraversalPolicyProvider(true);
+        SPO.setName("SPO"); // NOI18N
+        SPO.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                SPOKeyPressed(evt);
+            }
+        });
+        FormInput.add(SPO);
+        SPO.setBounds(300, 130, 40, 23);
+
+        jLabel32.setText("SpO₂ (%) :");
+        jLabel32.setName("jLabel32"); // NOI18N
+        FormInput.add(jLabel32);
+        jLabel32.setBounds(230, 130, 60, 23);
+
+        ETCO.setFocusTraversalPolicyProvider(true);
+        ETCO.setName("ETCO"); // NOI18N
+        ETCO.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ETCOKeyPressed(evt);
+            }
+        });
+        FormInput.add(ETCO);
+        ETCO.setBounds(450, 130, 40, 23);
+
+        jLabel33.setText("EtCO₂ (mmHg) :");
+        jLabel33.setName("jLabel33"); // NOI18N
+        FormInput.add(jLabel33);
+        jLabel33.setBounds(330, 130, 110, 23);
+
+        CATATAN.setFocusTraversalPolicyProvider(true);
+        CATATAN.setName("CATATAN"); // NOI18N
+        CATATAN.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                CATATANKeyPressed(evt);
+            }
+        });
+        FormInput.add(CATATAN);
+        CATATAN.setBounds(300, 160, 620, 23);
+
+        jLabel34.setText("Catatan :");
+        jLabel34.setName("jLabel34"); // NOI18N
+        FormInput.add(jLabel34);
+        jLabel34.setBounds(230, 160, 60, 23);
+
+        TINSP.setFocusTraversalPolicyProvider(true);
+        TINSP.setName("TINSP"); // NOI18N
+        TINSP.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TINSPKeyPressed(evt);
+            }
+        });
+        FormInput.add(TINSP);
+        TINSP.setBounds(650, 100, 40, 23);
+
+        jLabel36.setText("Tinsp (s) :");
+        jLabel36.setName("jLabel36"); // NOI18N
+        FormInput.add(jLabel36);
+        jLabel36.setBounds(580, 100, 60, 23);
+
+        TRIGGER.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Flow", "Pressure" }));
+        TRIGGER.setName("TRIGGER"); // NOI18N
+        TRIGGER.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TRIGGERKeyPressed(evt);
+            }
+        });
+        FormInput.add(TRIGGER);
+        TRIGGER.setBounds(880, 100, 130, 23);
+
+        jLabel35.setText("VTE (mL) :");
+        jLabel35.setName("jLabel35"); // NOI18N
+        FormInput.add(jLabel35);
+        jLabel35.setBounds(660, 130, 80, 23);
+
+        VTE.setFocusTraversalPolicyProvider(true);
+        VTE.setName("VTE"); // NOI18N
+        VTE.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                VTEKeyPressed(evt);
+            }
+        });
+        FormInput.add(VTE);
+        VTE.setBounds(750, 130, 40, 23);
+
+        label14.setText("Dokter :");
+        label14.setName("label14"); // NOI18N
+        label14.setPreferredSize(new java.awt.Dimension(70, 23));
+        FormInput.add(label14);
+        label14.setBounds(780, 40, 70, 23);
+
+        KdDokter.setEditable(false);
+        KdDokter.setName("KdDokter"); // NOI18N
+        KdDokter.setPreferredSize(new java.awt.Dimension(80, 23));
+        KdDokter.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KdDokterKeyPressed(evt);
+            }
+        });
+        FormInput.add(KdDokter);
+        KdDokter.setBounds(850, 40, 90, 23);
+
+        NmDokter.setEditable(false);
+        NmDokter.setName("NmDokter"); // NOI18N
+        NmDokter.setPreferredSize(new java.awt.Dimension(207, 23));
+        FormInput.add(NmDokter);
+        NmDokter.setBounds(940, 40, 180, 23);
+
+        BtnDokter.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
+        BtnDokter.setMnemonic('2');
+        BtnDokter.setToolTipText("Alt+2");
+        BtnDokter.setName("BtnDokter"); // NOI18N
+        BtnDokter.setPreferredSize(new java.awt.Dimension(28, 23));
+        BtnDokter.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnDokterActionPerformed(evt);
+            }
+        });
+        BtnDokter.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnDokterKeyPressed(evt);
+            }
+        });
+        FormInput.add(BtnDokter);
+        BtnDokter.setBounds(1120, 40, 28, 23);
 
         PanelInput.add(FormInput, java.awt.BorderLayout.CENTER);
 
@@ -798,8 +1032,10 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
         if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"pasien");
-        }else if(NIP.getText().trim().equals("")||NamaPetugas.getText().trim().equals("")){
-            Valid.textKosong(NIP,"Petugas");
+        }else if(KdPetugas.getText().trim().equals("")||NmPetugas.getText().trim().equals("")){
+            Valid.textKosong(KdPetugas,"Petugas");
+        }else if(KdDokter.getText().trim().equals("")||NmDokter.getText().trim().equals("")){
+            Valid.textKosong(KdDokter,"Dokter");
         }else{
             if(akses.getkode().equals("Admin Utama")){
                 simpan();
@@ -839,7 +1075,7 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
             if(akses.getkode().equals("Admin Utama")){
                 hapus();
             }else{
-                if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),14).toString())){
+                if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),25).toString())){
                     if(Sequel.cekTanggal48jam(tbObat.getValueAt(tbObat.getSelectedRow(),6).toString()+" "+tbObat.getValueAt(tbObat.getSelectedRow(),7).toString(),Sequel.ambiltanggalsekarang())==true){
                         hapus();
                     }
@@ -863,14 +1099,16 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
     private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnEditActionPerformed
         if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"pasien");
-        }else if(NIP.getText().trim().equals("")||NamaPetugas.getText().trim().equals("")){
-            Valid.textKosong(NIP,"Petugas");
+        }else if(KdPetugas.getText().trim().equals("")||NmPetugas.getText().trim().equals("")){
+            Valid.textKosong(KdPetugas,"Petugas");
+        }else if(KdDokter.getText().trim().equals("")||NmDokter.getText().trim().equals("")){
+            Valid.textKosong(KdDokter,"Dokter");
         }else{ 
             if(tbObat.getSelectedRow()>-1){
                 if(akses.getkode().equals("Admin Utama")){
                     ganti();
                 }else{
-                    if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),14).toString())){
+                    if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),25).toString())){
                         if(Sequel.cekTanggal48jam(tbObat.getValueAt(tbObat.getSelectedRow(),6).toString()+" "+tbObat.getValueAt(tbObat.getSelectedRow(),7).toString(),Sequel.ambiltanggalsekarang())==true){
                             if(TanggalRegistrasi.getText().equals("")){
                                 TanggalRegistrasi.setText(Sequel.cariIsi("select concat(reg_periksa.tgl_registrasi,' ',reg_periksa.jam_reg) from reg_periksa where reg_periksa.no_rawat=?",TNoRw.getText()));
@@ -898,7 +1136,6 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
 }//GEN-LAST:event_BtnEditKeyPressed
 
     private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
-        petugas.dispose();
         dispose();
 }//GEN-LAST:event_BtnKeluarActionPerformed
 
@@ -926,23 +1163,29 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
             if(TCari.getText().trim().equals("")){
                 Valid.MyReportqry("rptDataCatatanObservasiVentilator.jasper","report","::[ Data Catatan Observasi Ventilator ]::",
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,reg_periksa.umurdaftar,reg_periksa.sttsumur,"+
-                    "pasien.jk,pasien.tgl_lahir,catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat,catatan_observasi_ventilator.mode,"+
+                    "pasien.jk,pasien.tgl_lahir,pasien.tmp_lahir,catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat,catatan_observasi_ventilator.mode,"+
                     "catatan_observasi_ventilator.vt,catatan_observasi_ventilator.pakar,catatan_observasi_ventilator.rr,catatan_observasi_ventilator.reefps,catatan_observasi_ventilator.ee,"+
-                    "catatan_observasi_ventilator.nip,petugas.nama from catatan_observasi_ventilator inner join reg_periksa on catatan_observasi_ventilator.no_rawat=reg_periksa.no_rawat "+
+                    "catatan_observasi_ventilator.peep,catatan_observasi_ventilator.fio,catatan_observasi_ventilator.pip,catatan_observasi_ventilator.tinsp,catatan_observasi_ventilator.slope,"+
+                    "catatan_observasi_ventilator.trigger,catatan_observasi_ventilator.spo,catatan_observasi_ventilator.etco,catatan_observasi_ventilator.ve,catatan_observasi_ventilator.vte,catatan_observasi_ventilator.catatan,"+                          
+                    "catatan_observasi_ventilator.nip,petugas.nama,catatan_observasi_ventilator.kd_dokter,dokter.nm_dokter,dokter.no_ijn_praktek from catatan_observasi_ventilator inner join reg_periksa on catatan_observasi_ventilator.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
-                    "inner join petugas on catatan_observasi_ventilator.nip=petugas.nip where "+
+                    "inner join petugas on catatan_observasi_ventilator.nip=petugas.nip "+
+                    "inner join dokter on catatan_observasi_ventilator.kd_dokter = dokter.kd_dokter where "+
                     "catatan_observasi_ventilator.tgl_perawatan between '"+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+"' and '"+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+"' order by catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat",param);
             }else{
                 Valid.MyReportqry("rptDataCatatanObservasiVentilator.jasper","report","::[ Data Catatan Observasi Ventilator ]::",
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,reg_periksa.umurdaftar,reg_periksa.sttsumur,"+
-                    "pasien.jk,pasien.tgl_lahir,catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat,catatan_observasi_ventilator.mode,"+
+                    "pasien.jk,pasien.tgl_lahir,pasien.tmp_lahir,catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat,catatan_observasi_ventilator.mode,"+
                     "catatan_observasi_ventilator.vt,catatan_observasi_ventilator.pakar,catatan_observasi_ventilator.rr,catatan_observasi_ventilator.reefps,catatan_observasi_ventilator.ee,"+
-                    "catatan_observasi_ventilator.nip,petugas.nama from catatan_observasi_ventilator inner join reg_periksa on catatan_observasi_ventilator.no_rawat=reg_periksa.no_rawat "+
+                    "catatan_observasi_ventilator.peep,catatan_observasi_ventilator.fio,catatan_observasi_ventilator.pip,catatan_observasi_ventilator.tinsp,catatan_observasi_ventilator.slope,"+
+                    "catatan_observasi_ventilator.trigger,catatan_observasi_ventilator.spo,catatan_observasi_ventilator.etco,catatan_observasi_ventilator.ve,catatan_observasi_ventilator.vte,catatan_observasi_ventilator.catatan,"+                         
+                    "catatan_observasi_ventilator.nip,petugas.nama,catatan_observasi_ventilator.kd_dokter,dokter.nm_dokter,dokter.no_ijn_praktek from catatan_observasi_ventilator inner join reg_periksa on catatan_observasi_ventilator.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
-                    "inner join petugas on catatan_observasi_ventilator.nip=petugas.nip where "+
+                    "inner join petugas on catatan_observasi_ventilator.nip=petugas.nip "+
+                    "inner join dokter on catatan_observasi_ventilator.kd_dokter = dokter.kd_dokter where "+
                     "catatan_observasi_ventilator.tgl_perawatan between '"+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+"' and '"+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+"' and "+
                     "(reg_periksa.no_rawat like '%"+TCari.getText().trim()+"%' or pasien.no_rkm_medis like '%"+TCari.getText().trim()+"%' or "+
-                    "pasien.nm_pasien like '%"+TCari.getText().trim()+"%' or catatan_observasi_ventilator.nip like '%"+TCari.getText().trim()+"%' or petugas.nama like '%"+TCari.getText().trim()+"%') "+
+                    "pasien.nm_pasien like '%"+TCari.getText().trim()+"%' or catatan_observasi_ventilator.nip like '%"+TCari.getText().trim()+"%' or petugas.nama like '%"+TCari.getText().trim()+"%'or catatan_observasi_ventilator.kd_dokter like '%"+TCari.getText().trim()+"%' or dokter.nm_dokter like '%"+TCari.getText().trim()+"%') "+
                     "order by catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat ",param);
             }  
         }
@@ -968,7 +1211,7 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -981,13 +1224,13 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            tampil();
             TCari.setText("");
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -1037,9 +1280,9 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         Valid.pindah(evt,Menit,btnPetugas);
     }//GEN-LAST:event_DetikKeyPressed
 
-    private void NIPKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NIPKeyPressed
+    private void KdPetugasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KdPetugasKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_PAGE_DOWN){
-            NamaPetugas.setText(petugas.tampil3(NIP.getText()));
+            NmPetugas.setText(Sequel.CariPetugas(KdPetugas.getText()));
         }else if(evt.getKeyCode()==KeyEvent.VK_PAGE_UP){
             Detik.requestFocus();
         }else if(evt.getKeyCode()==KeyEvent.VK_ENTER){
@@ -1047,13 +1290,37 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         }else if(evt.getKeyCode()==KeyEvent.VK_UP){
             btnPetugasActionPerformed(null);
         }
-    }//GEN-LAST:event_NIPKeyPressed
+    }//GEN-LAST:event_KdPetugasKeyPressed
 
     private void btnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPetugasActionPerformed
-        petugas.emptTeks();
-        petugas.isCek();
-        petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        petugas.setLocationRelativeTo(internalFrame1);
+        if (petugas == null || !petugas.isDisplayable()) {
+            petugas=new DlgCariPetugas(null,false);
+            petugas.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            petugas.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(petugas.getTable().getSelectedRow()!= -1){
+                        KdPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
+                        NmPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
+                    }   
+                    KdPetugas.requestFocus(); 
+                    petugas=null;
+                }
+            });
+
+            petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            petugas.setLocationRelativeTo(internalFrame1);
+        }
+            
+        if (petugas == null) return;
+        if (!petugas.isVisible()) {
+            petugas.isCek();    
+            petugas.emptTeks();
+        }  
+        if (petugas.isVisible()) {
+            petugas.toFront();
+            return;
+        }    
         petugas.setVisible(true);
     }//GEN-LAST:event_btnPetugasActionPerformed
 
@@ -1073,11 +1340,14 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
             param.put("logo",Sequel.cariGambar("select setting.logo from setting")); 
             Valid.MyReportqry("rptFormulirCatatanObservasiVentilator.jasper","report","::[ Formulir Catatan Observasi Ventilator ]::",
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,reg_periksa.umurdaftar,reg_periksa.sttsumur,reg_periksa.tgl_registrasi,reg_periksa.jam_reg,"+
-                    "pasien.jk,pasien.tgl_lahir,catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat,catatan_observasi_ventilator.mode,dokter.nm_dokter,"+
+                    "pasien.jk,pasien.tgl_lahir,pasien.tmp_lahir,catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat,catatan_observasi_ventilator.mode,"+
                     "catatan_observasi_ventilator.vt,catatan_observasi_ventilator.pakar,catatan_observasi_ventilator.rr,catatan_observasi_ventilator.reefps,catatan_observasi_ventilator.ee,"+
-                    "petugas.nama from catatan_observasi_ventilator inner join reg_periksa on catatan_observasi_ventilator.no_rawat=reg_periksa.no_rawat "+
-                    "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join dokter on dokter.kd_dokter=reg_periksa.kd_dokter "+
-                    "inner join petugas on catatan_observasi_ventilator.nip=petugas.nip where reg_periksa.no_rawat='"+tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()+"' "+
+                    "catatan_observasi_ventilator.peep,catatan_observasi_ventilator.fio,catatan_observasi_ventilator.pip,catatan_observasi_ventilator.tinsp,catatan_observasi_ventilator.slope,"+
+                    "catatan_observasi_ventilator.trigger,catatan_observasi_ventilator.spo,catatan_observasi_ventilator.etco,catatan_observasi_ventilator.ve,catatan_observasi_ventilator.vte,catatan_observasi_ventilator.catatan,catatan_observasi_ventilator.nip,"+        
+                    "petugas.nama,catatan_observasi_ventilator.kd_dokter,dokter.nm_dokter,dokter.no_ijn_praktek from catatan_observasi_ventilator inner join reg_periksa on catatan_observasi_ventilator.no_rawat=reg_periksa.no_rawat "+
+                    "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
+                    "inner join petugas on catatan_observasi_ventilator.nip=petugas.nip "
+                    + "inner join dokter on catatan_observasi_ventilator.kd_dokter = dokter.kd_dokter where reg_periksa.no_rawat='"+tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()+"' "+
                     "order by catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat",param);
         }
     }//GEN-LAST:event_MnCatatanObservasiVentilatorActionPerformed
@@ -1106,6 +1376,110 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         // TODO add your handling code here:
     }//GEN-LAST:event_ModeKeyPressed
 
+    private void SLOPEKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_SLOPEKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_SLOPEKeyPressed
+
+    private void PEEPKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PEEPKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_PEEPKeyPressed
+
+    private void VEKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_VEKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_VEKeyPressed
+
+    private void FIOKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_FIOKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_FIOKeyPressed
+
+    private void PIPKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PIPKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_PIPKeyPressed
+
+    private void SPOKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_SPOKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_SPOKeyPressed
+
+    private void ETCOKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ETCOKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ETCOKeyPressed
+
+    private void CATATANKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CATATANKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_CATATANKeyPressed
+
+    private void TINSPKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TINSPKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_TINSPKeyPressed
+
+    private void TRIGGERKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TRIGGERKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_TRIGGERKeyPressed
+
+    private void VTEKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_VTEKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_VTEKeyPressed
+
+    private void KdDokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KdDokterKeyPressed
+
+    }//GEN-LAST:event_KdDokterKeyPressed
+
+    private void BtnDokterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnDokterActionPerformed
+        if (dokter == null || !dokter.isDisplayable()) {
+            dokter=new DlgCariDokter(null,false);
+            dokter.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            dokter.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(dokter.getTable().getSelectedRow()!= -1){        
+                         KdDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
+                         NmDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                    }  
+                    BtnDokter.requestFocus();
+                    dokter=null;
+                }
+            });
+            dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            dokter.setLocationRelativeTo(internalFrame1);
+        }   
+        if (dokter == null) return;
+        dokter.isCek();
+        if (dokter.isVisible()) {
+            dokter.toFront();
+            return;
+        }
+        dokter.setVisible(true);
+    }//GEN-LAST:event_BtnDokterActionPerformed
+
+    private void BtnDokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnDokterKeyPressed
+        //Valid.pindah(evt,Monitoring,BtnSimpan);
+    }//GEN-LAST:event_BtnDokterKeyPressed
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
+
     /**
     * @param args the command line arguments
     */
@@ -1126,40 +1500,54 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
     private widget.Button BtnAll;
     private widget.Button BtnBatal;
     private widget.Button BtnCari;
+    private widget.Button BtnDokter;
     private widget.Button BtnEdit;
     private widget.Button BtnHapus;
     private widget.Button BtnKeluar;
     private widget.Button BtnPrint;
     private widget.Button BtnSimpan;
+    private widget.TextBox CATATAN;
     private widget.CekBox ChkInput;
     private widget.CekBox ChkKejadian;
     private widget.Tanggal DTPCari1;
     private widget.Tanggal DTPCari2;
     private widget.ComboBox Detik;
     private widget.TextBox EE;
+    private widget.TextBox ETCO;
+    private widget.TextBox FIO;
     private widget.PanelBiasa FormInput;
     private widget.TextBox JK;
     private widget.ComboBox Jam;
+    private widget.TextBox KdDokter;
     private widget.Label LCount;
     private widget.ComboBox Menit;
     private javax.swing.JMenuItem MnCatatanObservasiVentilator;
     private widget.ComboBox Mode;
-    private widget.TextBox NIP;
-    private widget.TextBox NamaPetugas;
+    private widget.TextBox KdPetugas;
+    private widget.TextBox NmPetugas;
+    private widget.TextBox NmDokter;
+    private widget.TextBox PEEP;
+    private widget.TextBox PIP;
     private widget.TextBox Pakar;
     private javax.swing.JPanel PanelInput;
     private widget.TextBox REEFPS;
     private widget.TextBox RR;
+    private widget.TextBox SLOPE;
+    private widget.TextBox SPO;
     private widget.ScrollPane Scroll;
     private widget.TextBox TCari;
+    private widget.TextBox TINSP;
     private widget.TextBox TNoRM;
     private widget.TextBox TNoRw;
     private widget.TextBox TPasien;
+    private widget.ComboBox TRIGGER;
     private widget.Tanggal Tanggal;
     private widget.TextBox TanggalRegistrasi;
     private widget.TextBox TglLahir;
     private widget.TextBox Umur;
+    private widget.TextBox VE;
     private widget.TextBox VT;
+    private widget.TextBox VTE;
     private widget.Button btnPetugas;
     private widget.InternalFrame internalFrame1;
     private widget.Label jLabel12;
@@ -1170,20 +1558,32 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
     private widget.Label jLabel21;
     private widget.Label jLabel22;
     private widget.Label jLabel23;
+    private widget.Label jLabel24;
+    private widget.Label jLabel25;
+    private widget.Label jLabel26;
+    private widget.Label jLabel27;
     private widget.Label jLabel28;
     private widget.Label jLabel29;
+    private widget.Label jLabel30;
+    private widget.Label jLabel31;
+    private widget.Label jLabel32;
+    private widget.Label jLabel33;
+    private widget.Label jLabel34;
+    private widget.Label jLabel35;
+    private widget.Label jLabel36;
     private widget.Label jLabel4;
     private widget.Label jLabel6;
     private widget.Label jLabel7;
     private widget.Label jLabel8;
     private javax.swing.JPanel jPanel3;
     private javax.swing.JPopupMenu jPopupMenu1;
+    private widget.Label label14;
     private widget.panelisi panelGlass8;
     private widget.panelisi panelGlass9;
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
     
-    public void tampil() {
+    private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
             if(TCari.getText().trim().equals("")){
@@ -1191,19 +1591,25 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,reg_periksa.umurdaftar,reg_periksa.sttsumur,"+
                     "pasien.jk,pasien.tgl_lahir,catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat,catatan_observasi_ventilator.mode,"+
                     "catatan_observasi_ventilator.vt,catatan_observasi_ventilator.pakar,catatan_observasi_ventilator.rr,catatan_observasi_ventilator.reefps,catatan_observasi_ventilator.ee,"+
-                    "catatan_observasi_ventilator.nip,petugas.nama from catatan_observasi_ventilator inner join reg_periksa on catatan_observasi_ventilator.no_rawat=reg_periksa.no_rawat "+
+                    "catatan_observasi_ventilator.peep,catatan_observasi_ventilator.fio,catatan_observasi_ventilator.pip,catatan_observasi_ventilator.tinsp,catatan_observasi_ventilator.slope,"+
+                    "catatan_observasi_ventilator.trigger,catatan_observasi_ventilator.spo,catatan_observasi_ventilator.etco,catatan_observasi_ventilator.ve,catatan_observasi_ventilator.vte,catatan_observasi_ventilator.catatan,"+        
+                    "catatan_observasi_ventilator.nip,petugas.nama,catatan_observasi_ventilator.kd_dokter,dokter.nm_dokter,dokter.no_ijn_praktek from catatan_observasi_ventilator inner join reg_periksa on catatan_observasi_ventilator.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
-                    "inner join petugas on catatan_observasi_ventilator.nip=petugas.nip where "+
+                    "inner join petugas on catatan_observasi_ventilator.nip=petugas.nip "+
+                    "inner join dokter on catatan_observasi_ventilator.kd_dokter = dokter.kd_dokter where "+        
                     "catatan_observasi_ventilator.tgl_perawatan between ? and ? order by catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat");
             }else{
                 ps=koneksi.prepareStatement(
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,reg_periksa.umurdaftar,reg_periksa.sttsumur,"+
                     "pasien.jk,pasien.tgl_lahir,catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat,catatan_observasi_ventilator.mode,"+
                     "catatan_observasi_ventilator.vt,catatan_observasi_ventilator.pakar,catatan_observasi_ventilator.rr,catatan_observasi_ventilator.reefps,catatan_observasi_ventilator.ee,"+
-                    "catatan_observasi_ventilator.nip,petugas.nama from catatan_observasi_ventilator inner join reg_periksa on catatan_observasi_ventilator.no_rawat=reg_periksa.no_rawat "+
+                    "catatan_observasi_ventilator.peep,catatan_observasi_ventilator.fio,catatan_observasi_ventilator.pip,catatan_observasi_ventilator.tinsp,catatan_observasi_ventilator.slope,"+
+                    "catatan_observasi_ventilator.trigger,catatan_observasi_ventilator.spo,catatan_observasi_ventilator.etco,catatan_observasi_ventilator.ve,catatan_observasi_ventilator.vte,catatan_observasi_ventilator.catatan,"+        
+                    "catatan_observasi_ventilator.nip,petugas.nama,catatan_observasi_ventilator.kd_dokter,dokter.nm_dokter,dokter.no_ijn_praktek from catatan_observasi_ventilator inner join reg_periksa on catatan_observasi_ventilator.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
-                    "inner join petugas on catatan_observasi_ventilator.nip=petugas.nip where "+
-                    "catatan_observasi_ventilator.tgl_perawatan between ? and ? and (reg_periksa.no_rawat like ? or pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or catatan_observasi_ventilator.nip like ? or petugas.nama like ?) "+
+                    "inner join petugas on catatan_observasi_ventilator.nip=petugas.nip "+
+                    "inner join dokter on catatan_observasi_ventilator.kd_dokter = dokter.kd_dokter where "+
+                    "catatan_observasi_ventilator.tgl_perawatan between ? and ? and (reg_periksa.no_rawat like ? or pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or catatan_observasi_ventilator.nip like ? or petugas.nama like ? or catatan_observasi_ventilator.kd_dokter like ? or dokter.nm_dokter like ?) "+
                     "order by catatan_observasi_ventilator.tgl_perawatan,catatan_observasi_ventilator.jam_rawat ");
             }
                 
@@ -1219,16 +1625,20 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
                     ps.setString(5,"%"+TCari.getText()+"%");
                     ps.setString(6,"%"+TCari.getText()+"%");
                     ps.setString(7,"%"+TCari.getText()+"%");
+                    ps.setString(8,"%"+TCari.getText()+"%");
+                    ps.setString(9,"%"+TCari.getText()+"%");
                 }
                     
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode.addRow(new String[]{
+                    tabMode.addRow(new Object[]{
                         rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),
-                        rs.getString("umurdaftar")+" "+rs.getString("sttsumur"),rs.getString("jk"),rs.getString("tgl_lahir"),
+                        rs.getString("umurdaftar")+" "+rs.getString("sttsumur"),rs.getString("jk"),rs.getDate("tgl_lahir"),
                         rs.getString("tgl_perawatan"),rs.getString("jam_rawat"),rs.getString("mode"),rs.getString("vt"),
-                        rs.getString("pakar"),rs.getString("rr"),rs.getString("reefps"),rs.getString("ee"),rs.getString("nip"),
-                        rs.getString("nama")
+                        rs.getString("pakar"),rs.getString("rr"),rs.getString("reefps"),rs.getString("ee"),
+                        rs.getString("peep"),rs.getString("fio"),rs.getString("pip"),rs.getString("tinsp"),rs.getString("slope"),
+                        rs.getString("trigger"),rs.getString("spo"),rs.getString("etco"),rs.getString("ve"),rs.getString("vte"),rs.getString("catatan"),                        
+                        rs.getString("nip"),rs.getString("nama"),rs.getString("kd_dokter"),rs.getString("nm_dokter")
                     });
                 }
             } catch (Exception e) {
@@ -1254,6 +1664,19 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         RR.setText("");
         REEFPS.setText("");
         EE.setText("");
+        PEEP.setText("");
+        FIO.setText("");
+        PIP.setText("");
+        TINSP.setText("");
+        SLOPE.setText("");
+        TRIGGER.setSelectedIndex(0);
+        SPO.setText("");
+        ETCO.setText("");
+        VE.setText("");
+        VTE.setText("");
+        CATATAN.setText("");
+        KdDokter.setText("");
+        NmDokter.setText("");
         Tanggal.setDate(new Date());
         Mode.requestFocus();
     } 
@@ -1275,6 +1698,19 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
             RR.setText(tbObat.getValueAt(tbObat.getSelectedRow(),11).toString());
             REEFPS.setText(tbObat.getValueAt(tbObat.getSelectedRow(),12).toString());
             EE.setText(tbObat.getValueAt(tbObat.getSelectedRow(),13).toString());
+            PEEP.setText(tbObat.getValueAt(tbObat.getSelectedRow(),14).toString());
+            FIO.setText(tbObat.getValueAt(tbObat.getSelectedRow(),15).toString());
+            PIP.setText(tbObat.getValueAt(tbObat.getSelectedRow(),16).toString());
+            TINSP.setText(tbObat.getValueAt(tbObat.getSelectedRow(),17).toString());
+            SLOPE.setText(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString());
+            TRIGGER.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString());
+            SPO.setText(tbObat.getValueAt(tbObat.getSelectedRow(),20).toString());            
+            ETCO.setText(tbObat.getValueAt(tbObat.getSelectedRow(),21).toString());
+            VE.setText(tbObat.getValueAt(tbObat.getSelectedRow(),22).toString());
+            VTE.setText(tbObat.getValueAt(tbObat.getSelectedRow(),23).toString());
+            CATATAN.setText(tbObat.getValueAt(tbObat.getSelectedRow(),24).toString());
+            KdDokter.setText(tbObat.getValueAt(tbObat.getSelectedRow(),27).toString());
+            NmDokter.setText(tbObat.getValueAt(tbObat.getSelectedRow(),28).toString());
             Valid.SetTgl(Tanggal,tbObat.getValueAt(tbObat.getSelectedRow(),6).toString());  
         }
     }
@@ -1318,12 +1754,13 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         isRawat();
         ChkInput.setSelected(true);
         isForm();
+        runBackground(() ->tampil());
     }
     
     private void isForm(){
         if(ChkInput.isSelected()==true){
             ChkInput.setVisible(false);
-            PanelInput.setPreferredSize(new Dimension(WIDTH,124));
+            PanelInput.setPreferredSize(new Dimension(WIDTH,215));
             FormInput.setVisible(true);      
             ChkInput.setVisible(true);
         }else if(ChkInput.isSelected()==false){           
@@ -1340,12 +1777,12 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
         BtnEdit.setEnabled(akses.getcatatan_observasi_ventilator());
         BtnPrint.setEnabled(akses.getcatatan_observasi_ventilator()); 
         if(akses.getjml2()>=1){
-            NIP.setEditable(false);
+            KdPetugas.setEditable(false);
             btnPetugas.setEnabled(false);
-            NIP.setText(akses.getkode());
-            NamaPetugas.setText(petugas.tampil3(NIP.getText()));
-            if(NamaPetugas.getText().equals("")){
-                NIP.setText("");
+            KdPetugas.setText(akses.getkode());
+            NmPetugas.setText(Sequel.CariPetugas(KdPetugas.getText()));
+            if(NmPetugas.getText().equals("")){
+                KdPetugas.setText("");
                 JOptionPane.showMessageDialog(null,"User login bukan petugas...!!");
             }
         }   
@@ -1416,9 +1853,13 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
     }
 
     private void ganti() {
-        if(Sequel.mengedittf("catatan_observasi_ventilator","tgl_perawatan=? and jam_rawat=? and no_rawat=?","no_rawat=?,tgl_perawatan=?,jam_rawat=?,mode=?,vt=?,pakar=?,rr=?,reefps=?,ee=?,nip=?",13,new String[]{
+        if(Sequel.mengedittf("catatan_observasi_ventilator","tgl_perawatan=? and jam_rawat=? and no_rawat=?","no_rawat=?,tgl_perawatan=?,jam_rawat=?,mode=?,vt=?,pakar=?,rr=?,reefps=?,ee=?,"
+            + "peep=?,fio=?,pip=?,tinsp=?,slope=?,`trigger`=?,spo=?,etco=?,ve=?,vte=?,catatan=?,nip=?,kd_dokter=?",25,new String[]{
             TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+""),Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
-            Mode.getSelectedItem().toString(),VT.getText(),Pakar.getText(),RR.getText(),REEFPS.getText(),EE.getText(),NIP.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),6).toString(),
+            Mode.getSelectedItem().toString(),VT.getText(),Pakar.getText(),RR.getText(),REEFPS.getText(),EE.getText(),
+            PEEP.getText(),FIO.getText(),PIP.getText(),TINSP.getText(),SLOPE.getText(),TRIGGER.getSelectedItem().toString(),
+            SPO.getText(),ETCO.getText(),VE.getText(),VTE.getText(),CATATAN.getText(),
+            KdPetugas.getText(),KdDokter.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),6).toString(),
             tbObat.getValueAt(tbObat.getSelectedRow(),7).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
         })==true){
             tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),0);
@@ -1435,8 +1876,21 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
             tbObat.setValueAt(RR.getText(),tbObat.getSelectedRow(),11);
             tbObat.setValueAt(REEFPS.getText(),tbObat.getSelectedRow(),12);
             tbObat.setValueAt(EE.getText(),tbObat.getSelectedRow(),13);
-            tbObat.setValueAt(NIP.getText(),tbObat.getSelectedRow(),14);
-            tbObat.setValueAt(NamaPetugas.getText(),tbObat.getSelectedRow(),15);
+            tbObat.setValueAt(PEEP.getText(),tbObat.getSelectedRow(),14);
+            tbObat.setValueAt(FIO.getText(),tbObat.getSelectedRow(),15);
+            tbObat.setValueAt(PIP.getText(),tbObat.getSelectedRow(),16);
+            tbObat.setValueAt(TINSP.getText(),tbObat.getSelectedRow(),17);
+            tbObat.setValueAt(SLOPE.getText(),tbObat.getSelectedRow(),18);
+            tbObat.setValueAt(TRIGGER.getSelectedItem().toString(),tbObat.getSelectedRow(),19);
+            tbObat.setValueAt(SPO.getText(),tbObat.getSelectedRow(),20);
+            tbObat.setValueAt(ETCO.getText(),tbObat.getSelectedRow(),21);
+            tbObat.setValueAt(VE.getText(),tbObat.getSelectedRow(),22);
+            tbObat.setValueAt(VTE.getText(),tbObat.getSelectedRow(),23);
+            tbObat.setValueAt(CATATAN.getText(),tbObat.getSelectedRow(),24);
+            tbObat.setValueAt(KdPetugas.getText(),tbObat.getSelectedRow(),25);
+            tbObat.setValueAt(NmPetugas.getText(),tbObat.getSelectedRow(),26);
+            tbObat.setValueAt(KdDokter.getText(),tbObat.getSelectedRow(),27);            
+            tbObat.setValueAt(NmDokter.getText(),tbObat.getSelectedRow(),28);
             emptTeks();
         }
     }
@@ -1454,19 +1908,55 @@ public final class RMDataCatatanObservasiVentilator extends javax.swing.JDialog 
     }
 
     private void simpan() {
-        if(Sequel.menyimpantf("catatan_observasi_ventilator","?,?,?,?,?,?,?,?,?,?","Data",10,new String[]{
+        if(Sequel.menyimpantf("catatan_observasi_ventilator","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data",22,new String[]{
             TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+""),Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
-            Mode.getSelectedItem().toString(),VT.getText(),Pakar.getText(),RR.getText(),REEFPS.getText(),EE.getText(),NIP.getText()
+            Mode.getSelectedItem().toString(),VT.getText(),Pakar.getText(),RR.getText(),REEFPS.getText(),EE.getText(),
+            PEEP.getText(),FIO.getText(),PIP.getText(),TINSP.getText(),SLOPE.getText(),TRIGGER.getSelectedItem().toString(),
+            SPO.getText(),ETCO.getText(),VE.getText(),VTE.getText(),CATATAN.getText(),
+            KdPetugas.getText(),KdDokter.getText()
         })==true){
-            tabMode.addRow(new String[]{
+            tabMode.addRow(new Object[]{
                 TNoRw.getText(),TNoRM.getText(),TPasien.getText(),Umur.getText(),JK.getText(),TglLahir.getText(),
                 Valid.SetTgl(Tanggal.getSelectedItem()+""),Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
-                Mode.getSelectedItem().toString(),VT.getText(),Pakar.getText(),RR.getText(),REEFPS.getText(),EE.getText(),NIP.getText(),NamaPetugas.getText()
+                Mode.getSelectedItem().toString(),VT.getText(),Pakar.getText(),RR.getText(),REEFPS.getText(),EE.getText(),
+                PEEP.getText(),FIO.getText(),PIP.getText(),TINSP.getText(),SLOPE.getText(),TRIGGER.getSelectedItem().toString(),
+                SPO.getText(),ETCO.getText(),VE.getText(),VTE.getText(),CATATAN.getText(),
+                KdPetugas.getText(),NmPetugas.getText(),KdDokter.getText(),NmDokter.getText()
             });
             LCount.setText(""+tabMode.getRowCount());
             emptTeks();
         } 
     }
     
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
     
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
+    }
 }

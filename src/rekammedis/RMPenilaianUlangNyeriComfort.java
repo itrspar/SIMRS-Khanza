@@ -1,0 +1,2163 @@
+/*
+ * To change this template, choose Tools | Templates
+ * and open the template in the editor.
+ */
+
+
+package rekammedis;
+
+import fungsi.WarnaTable;
+import fungsi.batasInput;
+import fungsi.koneksiDB;
+import fungsi.sekuel;
+import fungsi.validasi;
+import fungsi.akses;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.awt.event.WindowListener;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import javax.swing.JOptionPane;
+import javax.swing.JTable;
+import javax.swing.Timer;
+import javax.swing.WindowConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
+import kepegawaian.DlgCariPetugas;
+
+
+/**
+ *
+ * @author perpustakaan
+ */
+public final class RMPenilaianUlangNyeriComfort extends javax.swing.JDialog {
+    private final DefaultTableModel tabMode;
+    private Connection koneksi=koneksiDB.condb();
+    private sekuel Sequel=new sekuel();
+    private validasi Valid=new validasi();
+    private PreparedStatement ps;
+    private ResultSet rs;
+    private int i=0;    
+    private DlgCariPetugas petugas;
+    private String finger="";
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
+    
+    /** Creates new form DlgRujuk
+     * @param parent
+     * @param modal */
+    public RMPenilaianUlangNyeriComfort(java.awt.Frame parent, boolean modal) {
+        super(parent, modal);
+        initComponents();
+        this.setLocation(8,1);
+        setSize(628,674);
+
+        tabMode=new DefaultTableModel(null,new Object[]{
+            "No.Rawat","No.R.M.","Nama Pasien","Tgl.Lahir","JK","Tanggal",
+            "Kewaspadaan","Nilai Kewaspadaan","Ketenangan","Nilai Ketenangan","Pernapasan","Nilai Pernapasan","Menangis","Nilai Menangis",
+            "Pergerakan","Nilai Pergerakan","Tonus otot","Nilai Tonus Otot","Tegangan wajah","Nilai Tegangan Wajah",
+            "Tekanan Darah Basal","Nilai Tekanan Darah Basal","Denyut Jantung Basal","Nilai Denyut Jantung Basal","Total Nilai","Keterangan Penilaian",            
+            "Nyeri","Lokasi Nyeri","Waktu / Durasi","Frekuensi","Nyeri Hilang Bila","Ket. Hilang Nyeri","NIP","Petugas"  
+        }){
+              @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
+        };
+        tbObat.setModel(tabMode);
+
+        //tbObat.setDefaultRenderer(Object.class, new WarnaTable(panelJudul.getBackground(),tbObat.getBackground()));
+        tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
+        tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+
+        for (i = 0; i < 34; i++) {
+            TableColumn column = tbObat.getColumnModel().getColumn(i);
+            if(i==0){
+                column.setPreferredWidth(105);
+            }else if(i==1){
+                column.setPreferredWidth(65);
+            }else if(i==2){
+                column.setPreferredWidth(160);
+            }else if(i==3){
+                column.setPreferredWidth(65);
+            }else if(i==4){
+                column.setPreferredWidth(25);
+            }else if(i==5){
+                column.setPreferredWidth(115);
+            }else if(i==6){
+                column.setPreferredWidth(100);
+            }else if(i==7){
+                column.setPreferredWidth(87);
+            }else if(i==8){
+                column.setPreferredWidth(100);
+            }else if(i==9){
+                column.setPreferredWidth(87);
+            }else if(i==10){
+                column.setPreferredWidth(100);
+            }else if(i==11){
+                column.setPreferredWidth(87);
+            }else if(i==12){
+                column.setPreferredWidth(100);
+            }else if(i==13){
+                column.setPreferredWidth(87);
+            }else if(i==14){
+                column.setPreferredWidth(100);
+            }else if(i==15){
+                column.setPreferredWidth(87);
+            }else if(i==16){
+                column.setPreferredWidth(100);
+            }else if(i==17){
+                column.setPreferredWidth(87);
+            }else if(i==18){
+                column.setPreferredWidth(100);
+            }else if(i==19){
+                column.setPreferredWidth(87);
+            }else if(i==20){
+                column.setPreferredWidth(100);
+            }else if(i==21){
+                column.setPreferredWidth(87);
+            }else if(i==22){
+                column.setPreferredWidth(100);
+            }else if(i==23){
+                column.setPreferredWidth(87);
+            }else if(i==24){
+                column.setPreferredWidth(100);    
+            }else if(i==25){
+                column.setPreferredWidth(87);
+            }else if(i==26){
+                column.setPreferredWidth(100);
+            }else if(i==27){
+                column.setPreferredWidth(87);
+            }else if(i==28){
+                column.setPreferredWidth(100);
+            }else if(i==29){
+                column.setPreferredWidth(90);
+            }else if(i==30){
+                column.setPreferredWidth(90);
+            }else if(i==31){
+                column.setPreferredWidth(100);
+            }else if(i==32){
+                column.setPreferredWidth(150);
+            }else if(i==33){
+                column.setPreferredWidth(150);           
+            }
+        }
+        tbObat.setDefaultRenderer(Object.class, new WarnaTable());
+
+        TNoRw.setDocument(new batasInput((byte)17).getKata(TNoRw));
+        NIP.setDocument(new batasInput((byte)20).getKata(NIP));
+        TCari.setDocument(new batasInput((int)100).getKata(TCari));        
+        Lokasi.setDocument(new batasInput((int)50).getKata(Lokasi));
+        Durasi.setDocument(new batasInput((int)25).getKata(Durasi));
+        KetNyeri.setDocument(new batasInput((int)40).getKata(KetNyeri));
+        
+        ChkInput.setSelected(false);
+        isForm();
+        jam();
+    }
+
+
+    /** This method is called from within the constructor to
+     * initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is
+     * always regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        jPopupMenu1 = new javax.swing.JPopupMenu();
+        MnPenilaianUlangNyeriComfort = new javax.swing.JMenuItem();
+        JK = new widget.TextBox();
+        internalFrame1 = new widget.InternalFrame();
+        Scroll = new widget.ScrollPane();
+        tbObat = new widget.Table();
+        jPanel3 = new javax.swing.JPanel();
+        panelGlass8 = new widget.panelisi();
+        BtnSimpan = new widget.Button();
+        BtnBatal = new widget.Button();
+        BtnHapus = new widget.Button();
+        BtnEdit = new widget.Button();
+        BtnPrint = new widget.Button();
+        jLabel7 = new widget.Label();
+        LCount = new widget.Label();
+        BtnKeluar = new widget.Button();
+        panelGlass9 = new widget.panelisi();
+        jLabel19 = new widget.Label();
+        DTPCari1 = new widget.Tanggal();
+        jLabel21 = new widget.Label();
+        DTPCari2 = new widget.Tanggal();
+        jLabel6 = new widget.Label();
+        TCari = new widget.TextBox();
+        BtnCari = new widget.Button();
+        BtnAll = new widget.Button();
+        PanelInput = new javax.swing.JPanel();
+        ChkInput = new widget.CekBox();
+        scrollInput = new widget.ScrollPane();
+        FormInput = new widget.PanelBiasa();
+        jLabel4 = new widget.Label();
+        TNoRw = new widget.TextBox();
+        TPasien = new widget.TextBox();
+        Tanggal = new widget.Tanggal();
+        TNoRM = new widget.TextBox();
+        jLabel16 = new widget.Label();
+        Jam = new widget.ComboBox();
+        Menit = new widget.ComboBox();
+        Detik = new widget.ComboBox();
+        ChkKejadian = new widget.CekBox();
+        jLabel18 = new widget.Label();
+        NIP = new widget.TextBox();
+        NamaPetugas = new widget.TextBox();
+        btnPetugas = new widget.Button();
+        jLabel8 = new widget.Label();
+        TglLahir = new widget.TextBox();
+        jSeparator2 = new javax.swing.JSeparator();
+        jLabel182 = new widget.Label();
+        jLabel183 = new widget.Label();
+        Waspada = new widget.ComboBox();
+        NilaiWaspada = new widget.TextBox();
+        jLabel184 = new widget.Label();
+        Menangis = new widget.ComboBox();
+        NilaiMenangis = new widget.TextBox();
+        jLabel185 = new widget.Label();
+        Ketenangan = new widget.ComboBox();
+        NilaiKetenangan = new widget.TextBox();
+        jLabel186 = new widget.Label();
+        Pergerakan = new widget.ComboBox();
+        NilaiPergerakan = new widget.TextBox();
+        jLabel187 = new widget.Label();
+        Pernapasan = new widget.ComboBox();
+        NilaiPernapasan = new widget.TextBox();
+        jLabel188 = new widget.Label();
+        SkalaNyeri1 = new widget.TextBox();
+        Nyeri = new widget.ComboBox();
+        jLabel83 = new widget.Label();
+        Lokasi = new widget.TextBox();
+        jLabel88 = new widget.Label();
+        Frekuensi = new widget.TextBox();
+        Durasi = new widget.TextBox();
+        jLabel89 = new widget.Label();
+        NyeriHilang = new widget.ComboBox();
+        KetNyeri = new widget.TextBox();
+        jLabel87 = new widget.Label();
+        jLabel90 = new widget.Label();
+        jLabel91 = new widget.Label();
+        TingkatResiko2 = new widget.Label();
+        KeteranganPenilaianNyeri = new widget.TextBox();
+        jLabel92 = new widget.Label();
+        jLabel189 = new widget.Label();
+        jLabel190 = new widget.Label();
+        jLabel191 = new widget.Label();
+        jLabel192 = new widget.Label();
+        Tonus = new widget.ComboBox();
+        NilaiTonus = new widget.TextBox();
+        Tegangan = new widget.ComboBox();
+        NilaiTegangan = new widget.TextBox();
+        Tekanan = new widget.ComboBox();
+        NilaiTekanan = new widget.TextBox();
+        Denyut = new widget.ComboBox();
+        NilaiDenyut = new widget.TextBox();
+
+        jPopupMenu1.setName("jPopupMenu1"); // NOI18N
+
+        MnPenilaianUlangNyeriComfort.setBackground(new java.awt.Color(255, 255, 254));
+        MnPenilaianUlangNyeriComfort.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        MnPenilaianUlangNyeriComfort.setForeground(new java.awt.Color(50, 50, 50));
+        MnPenilaianUlangNyeriComfort.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
+        MnPenilaianUlangNyeriComfort.setText("Formulir Penilaian Ulang Nyeri Comfort");
+        MnPenilaianUlangNyeriComfort.setName("MnPenilaianUlangNyeriComfort"); // NOI18N
+        MnPenilaianUlangNyeriComfort.setPreferredSize(new java.awt.Dimension(230, 26));
+        MnPenilaianUlangNyeriComfort.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                MnPenilaianUlangNyeriComfortActionPerformed(evt);
+            }
+        });
+        jPopupMenu1.add(MnPenilaianUlangNyeriComfort);
+
+        JK.setHighlighter(null);
+        JK.setName("JK"); // NOI18N
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        setUndecorated(true);
+        setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
+
+        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Penilaian Ulang Nyeri Comfort Scale ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
+        internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
+        internalFrame1.setName("internalFrame1"); // NOI18N
+        internalFrame1.setLayout(new java.awt.BorderLayout(1, 1));
+
+        Scroll.setName("Scroll"); // NOI18N
+        Scroll.setOpaque(true);
+        Scroll.setPreferredSize(new java.awt.Dimension(452, 200));
+
+        tbObat.setToolTipText("Silahkan klik untuk memilih data yang mau diedit ataupun dihapus");
+        tbObat.setComponentPopupMenu(jPopupMenu1);
+        tbObat.setName("tbObat"); // NOI18N
+        tbObat.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tbObatMouseClicked(evt);
+            }
+        });
+        tbObat.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                tbObatKeyPressed(evt);
+            }
+        });
+        Scroll.setViewportView(tbObat);
+
+        internalFrame1.add(Scroll, java.awt.BorderLayout.CENTER);
+
+        jPanel3.setName("jPanel3"); // NOI18N
+        jPanel3.setOpaque(false);
+        jPanel3.setPreferredSize(new java.awt.Dimension(44, 100));
+        jPanel3.setLayout(new java.awt.BorderLayout(1, 1));
+
+        panelGlass8.setName("panelGlass8"); // NOI18N
+        panelGlass8.setPreferredSize(new java.awt.Dimension(44, 44));
+        panelGlass8.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 9));
+
+        BtnSimpan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/save-16x16.png"))); // NOI18N
+        BtnSimpan.setMnemonic('S');
+        BtnSimpan.setText("Simpan");
+        BtnSimpan.setToolTipText("Alt+S");
+        BtnSimpan.setName("BtnSimpan"); // NOI18N
+        BtnSimpan.setPreferredSize(new java.awt.Dimension(100, 30));
+        BtnSimpan.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnSimpanActionPerformed(evt);
+            }
+        });
+        BtnSimpan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnSimpanKeyPressed(evt);
+            }
+        });
+        panelGlass8.add(BtnSimpan);
+
+        BtnBatal.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Cancel-2-16x16.png"))); // NOI18N
+        BtnBatal.setMnemonic('B');
+        BtnBatal.setText("Baru");
+        BtnBatal.setToolTipText("Alt+B");
+        BtnBatal.setName("BtnBatal"); // NOI18N
+        BtnBatal.setPreferredSize(new java.awt.Dimension(100, 30));
+        BtnBatal.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnBatalActionPerformed(evt);
+            }
+        });
+        BtnBatal.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnBatalKeyPressed(evt);
+            }
+        });
+        panelGlass8.add(BtnBatal);
+
+        BtnHapus.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/stop_f2.png"))); // NOI18N
+        BtnHapus.setMnemonic('H');
+        BtnHapus.setText("Hapus");
+        BtnHapus.setToolTipText("Alt+H");
+        BtnHapus.setName("BtnHapus"); // NOI18N
+        BtnHapus.setPreferredSize(new java.awt.Dimension(100, 30));
+        BtnHapus.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnHapusActionPerformed(evt);
+            }
+        });
+        BtnHapus.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnHapusKeyPressed(evt);
+            }
+        });
+        panelGlass8.add(BtnHapus);
+
+        BtnEdit.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/inventaris.png"))); // NOI18N
+        BtnEdit.setMnemonic('G');
+        BtnEdit.setText("Ganti");
+        BtnEdit.setToolTipText("Alt+G");
+        BtnEdit.setName("BtnEdit"); // NOI18N
+        BtnEdit.setPreferredSize(new java.awt.Dimension(100, 30));
+        BtnEdit.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnEditActionPerformed(evt);
+            }
+        });
+        BtnEdit.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnEditKeyPressed(evt);
+            }
+        });
+        panelGlass8.add(BtnEdit);
+
+        BtnPrint.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/b_print.png"))); // NOI18N
+        BtnPrint.setMnemonic('T');
+        BtnPrint.setText("Cetak");
+        BtnPrint.setToolTipText("Alt+T");
+        BtnPrint.setName("BtnPrint"); // NOI18N
+        BtnPrint.setPreferredSize(new java.awt.Dimension(100, 30));
+        BtnPrint.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnPrintActionPerformed(evt);
+            }
+        });
+        BtnPrint.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnPrintKeyPressed(evt);
+            }
+        });
+        panelGlass8.add(BtnPrint);
+
+        jLabel7.setText("Record :");
+        jLabel7.setName("jLabel7"); // NOI18N
+        jLabel7.setPreferredSize(new java.awt.Dimension(100, 23));
+        panelGlass8.add(jLabel7);
+
+        LCount.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        LCount.setText("0");
+        LCount.setName("LCount"); // NOI18N
+        LCount.setPreferredSize(new java.awt.Dimension(85, 23));
+        panelGlass8.add(LCount);
+
+        BtnKeluar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/exit.png"))); // NOI18N
+        BtnKeluar.setMnemonic('K');
+        BtnKeluar.setText("Keluar");
+        BtnKeluar.setToolTipText("Alt+K");
+        BtnKeluar.setName("BtnKeluar"); // NOI18N
+        BtnKeluar.setPreferredSize(new java.awt.Dimension(100, 30));
+        BtnKeluar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnKeluarActionPerformed(evt);
+            }
+        });
+        BtnKeluar.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnKeluarKeyPressed(evt);
+            }
+        });
+        panelGlass8.add(BtnKeluar);
+
+        jPanel3.add(panelGlass8, java.awt.BorderLayout.CENTER);
+
+        panelGlass9.setName("panelGlass9"); // NOI18N
+        panelGlass9.setPreferredSize(new java.awt.Dimension(44, 44));
+        panelGlass9.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 9));
+
+        jLabel19.setText("Tanggal :");
+        jLabel19.setName("jLabel19"); // NOI18N
+        jLabel19.setPreferredSize(new java.awt.Dimension(60, 23));
+        panelGlass9.add(jLabel19);
+
+        DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "28-11-2024" }));
+        DTPCari1.setDisplayFormat("dd-MM-yyyy");
+        DTPCari1.setName("DTPCari1"); // NOI18N
+        DTPCari1.setOpaque(false);
+        DTPCari1.setPreferredSize(new java.awt.Dimension(95, 23));
+        panelGlass9.add(DTPCari1);
+
+        jLabel21.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel21.setText("s.d.");
+        jLabel21.setName("jLabel21"); // NOI18N
+        jLabel21.setPreferredSize(new java.awt.Dimension(23, 23));
+        panelGlass9.add(jLabel21);
+
+        DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "28-11-2024" }));
+        DTPCari2.setDisplayFormat("dd-MM-yyyy");
+        DTPCari2.setName("DTPCari2"); // NOI18N
+        DTPCari2.setOpaque(false);
+        DTPCari2.setPreferredSize(new java.awt.Dimension(95, 23));
+        panelGlass9.add(DTPCari2);
+
+        jLabel6.setText("Key Word :");
+        jLabel6.setName("jLabel6"); // NOI18N
+        jLabel6.setPreferredSize(new java.awt.Dimension(95, 23));
+        panelGlass9.add(jLabel6);
+
+        TCari.setName("TCari"); // NOI18N
+        TCari.setPreferredSize(new java.awt.Dimension(350, 23));
+        TCari.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TCariKeyPressed(evt);
+            }
+        });
+        panelGlass9.add(TCari);
+
+        BtnCari.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/accept.png"))); // NOI18N
+        BtnCari.setMnemonic('3');
+        BtnCari.setToolTipText("Alt+3");
+        BtnCari.setName("BtnCari"); // NOI18N
+        BtnCari.setPreferredSize(new java.awt.Dimension(28, 23));
+        BtnCari.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnCariActionPerformed(evt);
+            }
+        });
+        BtnCari.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnCariKeyPressed(evt);
+            }
+        });
+        panelGlass9.add(BtnCari);
+
+        BtnAll.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Search-16x16.png"))); // NOI18N
+        BtnAll.setMnemonic('M');
+        BtnAll.setToolTipText("Alt+M");
+        BtnAll.setName("BtnAll"); // NOI18N
+        BtnAll.setPreferredSize(new java.awt.Dimension(28, 23));
+        BtnAll.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnAllActionPerformed(evt);
+            }
+        });
+        BtnAll.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnAllKeyPressed(evt);
+            }
+        });
+        panelGlass9.add(BtnAll);
+
+        jPanel3.add(panelGlass9, java.awt.BorderLayout.PAGE_START);
+
+        internalFrame1.add(jPanel3, java.awt.BorderLayout.PAGE_END);
+
+        PanelInput.setName("PanelInput"); // NOI18N
+        PanelInput.setOpaque(false);
+        PanelInput.setPreferredSize(new java.awt.Dimension(192, 370));
+        PanelInput.setLayout(new java.awt.BorderLayout(1, 1));
+
+        ChkInput.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/143.png"))); // NOI18N
+        ChkInput.setMnemonic('I');
+        ChkInput.setText(".: Input Data");
+        ChkInput.setToolTipText("Alt+I");
+        ChkInput.setBorderPainted(true);
+        ChkInput.setBorderPaintedFlat(true);
+        ChkInput.setFocusable(false);
+        ChkInput.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        ChkInput.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        ChkInput.setName("ChkInput"); // NOI18N
+        ChkInput.setPreferredSize(new java.awt.Dimension(192, 20));
+        ChkInput.setRolloverIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/143.png"))); // NOI18N
+        ChkInput.setRolloverSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/145.png"))); // NOI18N
+        ChkInput.setSelectedIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/145.png"))); // NOI18N
+        ChkInput.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                ChkInputActionPerformed(evt);
+            }
+        });
+        PanelInput.add(ChkInput, java.awt.BorderLayout.PAGE_END);
+
+        scrollInput.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollInput.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS);
+        scrollInput.setName("scrollInput"); // NOI18N
+        scrollInput.setPreferredSize(new java.awt.Dimension(130, 150));
+
+        FormInput.setBackground(new java.awt.Color(250, 255, 245));
+        FormInput.setBorder(null);
+        FormInput.setName("FormInput"); // NOI18N
+        FormInput.setPreferredSize(new java.awt.Dimension(130, 420));
+        FormInput.setLayout(null);
+
+        jLabel4.setText("No.Rawat :");
+        jLabel4.setName("jLabel4"); // NOI18N
+        FormInput.add(jLabel4);
+        jLabel4.setBounds(0, 10, 80, 23);
+
+        TNoRw.setHighlighter(null);
+        TNoRw.setName("TNoRw"); // NOI18N
+        TNoRw.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TNoRwKeyPressed(evt);
+            }
+        });
+        FormInput.add(TNoRw);
+        TNoRw.setBounds(84, 10, 136, 23);
+
+        TPasien.setEditable(false);
+        TPasien.setHighlighter(null);
+        TPasien.setName("TPasien"); // NOI18N
+        TPasien.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TPasienKeyPressed(evt);
+            }
+        });
+        FormInput.add(TPasien);
+        TPasien.setBounds(336, 10, 310, 23);
+
+        Tanggal.setForeground(new java.awt.Color(50, 70, 50));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "28-11-2024" }));
+        Tanggal.setDisplayFormat("dd-MM-yyyy");
+        Tanggal.setName("Tanggal"); // NOI18N
+        Tanggal.setOpaque(false);
+        Tanggal.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TanggalKeyPressed(evt);
+            }
+        });
+        FormInput.add(Tanggal);
+        Tanggal.setBounds(84, 40, 90, 23);
+
+        TNoRM.setEditable(false);
+        TNoRM.setHighlighter(null);
+        TNoRM.setName("TNoRM"); // NOI18N
+        TNoRM.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TNoRMKeyPressed(evt);
+            }
+        });
+        FormInput.add(TNoRM);
+        TNoRM.setBounds(222, 10, 112, 23);
+
+        jLabel16.setText("Tanggal :");
+        jLabel16.setName("jLabel16"); // NOI18N
+        jLabel16.setVerifyInputWhenFocusTarget(false);
+        FormInput.add(jLabel16);
+        jLabel16.setBounds(0, 40, 80, 23);
+
+        Jam.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23" }));
+        Jam.setName("Jam"); // NOI18N
+        Jam.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                JamKeyPressed(evt);
+            }
+        });
+        FormInput.add(Jam);
+        Jam.setBounds(178, 40, 62, 23);
+
+        Menit.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59" }));
+        Menit.setName("Menit"); // NOI18N
+        Menit.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                MenitKeyPressed(evt);
+            }
+        });
+        FormInput.add(Menit);
+        Menit.setBounds(243, 40, 62, 23);
+
+        Detik.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59" }));
+        Detik.setName("Detik"); // NOI18N
+        Detik.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                DetikKeyPressed(evt);
+            }
+        });
+        FormInput.add(Detik);
+        Detik.setBounds(308, 40, 62, 23);
+
+        ChkKejadian.setBorder(null);
+        ChkKejadian.setSelected(true);
+        ChkKejadian.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        ChkKejadian.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        ChkKejadian.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
+        ChkKejadian.setName("ChkKejadian"); // NOI18N
+        FormInput.add(ChkKejadian);
+        ChkKejadian.setBounds(373, 40, 23, 23);
+
+        jLabel18.setText("Petugas :");
+        jLabel18.setName("jLabel18"); // NOI18N
+        FormInput.add(jLabel18);
+        jLabel18.setBounds(400, 40, 70, 23);
+
+        NIP.setEditable(false);
+        NIP.setHighlighter(null);
+        NIP.setName("NIP"); // NOI18N
+        FormInput.add(NIP);
+        NIP.setBounds(474, 40, 104, 23);
+
+        NamaPetugas.setEditable(false);
+        NamaPetugas.setName("NamaPetugas"); // NOI18N
+        FormInput.add(NamaPetugas);
+        NamaPetugas.setBounds(580, 40, 214, 23);
+
+        btnPetugas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
+        btnPetugas.setMnemonic('2');
+        btnPetugas.setToolTipText("ALt+2");
+        btnPetugas.setName("btnPetugas"); // NOI18N
+        btnPetugas.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnPetugasActionPerformed(evt);
+            }
+        });
+        btnPetugas.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                btnPetugasKeyPressed(evt);
+            }
+        });
+        FormInput.add(btnPetugas);
+        btnPetugas.setBounds(796, 40, 28, 23);
+
+        jLabel8.setText("Tgl.Lahir :");
+        jLabel8.setName("jLabel8"); // NOI18N
+        FormInput.add(jLabel8);
+        jLabel8.setBounds(660, 10, 60, 23);
+
+        TglLahir.setHighlighter(null);
+        TglLahir.setName("TglLahir"); // NOI18N
+        FormInput.add(TglLahir);
+        TglLahir.setBounds(724, 10, 100, 23);
+
+        jSeparator2.setBackground(new java.awt.Color(239, 244, 234));
+        jSeparator2.setForeground(new java.awt.Color(239, 244, 234));
+        jSeparator2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(239, 244, 234)));
+        jSeparator2.setName("jSeparator2"); // NOI18N
+        FormInput.add(jSeparator2);
+        jSeparator2.setBounds(0, 70, 830, 1);
+
+        jLabel182.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel182.setText("Skala Comfort Scale :");
+        jLabel182.setName("jLabel182"); // NOI18N
+        FormInput.add(jLabel182);
+        jLabel182.setBounds(20, 80, 210, 23);
+
+        jLabel183.setText("Kewaspadaan :");
+        jLabel183.setName("jLabel183"); // NOI18N
+        FormInput.add(jLabel183);
+        jLabel183.setBounds(60, 100, 90, 23);
+
+        Waspada.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tidur Pulas / Nyenyak", "Tidur Kurang Nyenyak", "Gelisah", "Sadar Sepenuhnya dan Waspada", "Hiper Alert" }));
+        Waspada.setName("Waspada"); // NOI18N
+        Waspada.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                WaspadaItemStateChanged(evt);
+            }
+        });
+        Waspada.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                WaspadaKeyPressed(evt);
+            }
+        });
+        FormInput.add(Waspada);
+        Waspada.setBounds(160, 100, 390, 23);
+
+        NilaiWaspada.setEditable(false);
+        NilaiWaspada.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        NilaiWaspada.setText("0");
+        NilaiWaspada.setFocusTraversalPolicyProvider(true);
+        NilaiWaspada.setName("NilaiWaspada"); // NOI18N
+        NilaiWaspada.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NilaiWaspadaKeyPressed(evt);
+            }
+        });
+        FormInput.add(NilaiWaspada);
+        NilaiWaspada.setBounds(570, 100, 40, 23);
+
+        jLabel184.setText("Menangis :");
+        jLabel184.setName("jLabel184"); // NOI18N
+        FormInput.add(jLabel184);
+        jLabel184.setBounds(90, 190, 60, 23);
+
+        Menangis.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Bernapas dengan tenang, tidak menangis", "Terisak-isak", "Meraung", "Menangis", "Berteriak" }));
+        Menangis.setName("Menangis"); // NOI18N
+        Menangis.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                MenangisItemStateChanged(evt);
+            }
+        });
+        Menangis.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                MenangisKeyPressed(evt);
+            }
+        });
+        FormInput.add(Menangis);
+        Menangis.setBounds(160, 190, 390, 23);
+
+        NilaiMenangis.setEditable(false);
+        NilaiMenangis.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        NilaiMenangis.setText("0");
+        NilaiMenangis.setFocusTraversalPolicyProvider(true);
+        NilaiMenangis.setName("NilaiMenangis"); // NOI18N
+        NilaiMenangis.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NilaiMenangisKeyPressed(evt);
+            }
+        });
+        FormInput.add(NilaiMenangis);
+        NilaiMenangis.setBounds(570, 190, 40, 23);
+
+        jLabel185.setText("Ketenangan :");
+        jLabel185.setName("jLabel185"); // NOI18N
+        FormInput.add(jLabel185);
+        jLabel185.setBounds(70, 130, 80, 23);
+
+        Ketenangan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tenang", "Agak Cemas", "Cemas", "Sangat Cemas", "Panik" }));
+        Ketenangan.setName("Ketenangan"); // NOI18N
+        Ketenangan.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                KetenanganItemStateChanged(evt);
+            }
+        });
+        Ketenangan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KetenanganKeyPressed(evt);
+            }
+        });
+        FormInput.add(Ketenangan);
+        Ketenangan.setBounds(160, 133, 390, 20);
+
+        NilaiKetenangan.setEditable(false);
+        NilaiKetenangan.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        NilaiKetenangan.setText("0");
+        NilaiKetenangan.setFocusTraversalPolicyProvider(true);
+        NilaiKetenangan.setName("NilaiKetenangan"); // NOI18N
+        NilaiKetenangan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NilaiKetenanganKeyPressed(evt);
+            }
+        });
+        FormInput.add(NilaiKetenangan);
+        NilaiKetenangan.setBounds(570, 130, 40, 23);
+
+        jLabel186.setText("Denyut Jantung Basal :");
+        jLabel186.setName("jLabel186"); // NOI18N
+        FormInput.add(jLabel186);
+        jLabel186.setBounds(20, 340, 130, 23);
+
+        Pergerakan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tidak ada pergerakan", "Kadang-kadang bergerak perlahan", "Sering bergerak perlahan", "Pergerakan aktif / gelisah", "Pergerakan aktif termasuk badan dan kepala" }));
+        Pergerakan.setName("Pergerakan"); // NOI18N
+        Pergerakan.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                PergerakanItemStateChanged(evt);
+            }
+        });
+        Pergerakan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PergerakanKeyPressed(evt);
+            }
+        });
+        FormInput.add(Pergerakan);
+        Pergerakan.setBounds(160, 220, 390, 23);
+
+        NilaiPergerakan.setEditable(false);
+        NilaiPergerakan.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        NilaiPergerakan.setText("0");
+        NilaiPergerakan.setFocusTraversalPolicyProvider(true);
+        NilaiPergerakan.setName("NilaiPergerakan"); // NOI18N
+        NilaiPergerakan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NilaiPergerakanKeyPressed(evt);
+            }
+        });
+        FormInput.add(NilaiPergerakan);
+        NilaiPergerakan.setBounds(570, 220, 40, 23);
+
+        jLabel187.setText("Distress / Pernapasan :");
+        jLabel187.setName("jLabel187"); // NOI18N
+        FormInput.add(jLabel187);
+        jLabel187.setBounds(30, 160, 120, 23);
+
+        Pernapasan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tidak ada respirasi spontan dan tidak ada batuk", "Respirasi spontan dengan sedikit / tidak ada respons terhadap ventilasi", "Kadang-kadang batuk atau terdapat tahanan terhadap ventilasi", "Sering batuk, terhadap tahanan / perlawanan terhadap ventilator", "Melawan secara aktif terhadap ventilator, batuk terus-menerus / tersedak" }));
+        Pernapasan.setName("Pernapasan"); // NOI18N
+        Pernapasan.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                PernapasanItemStateChanged(evt);
+            }
+        });
+        Pernapasan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PernapasanKeyPressed(evt);
+            }
+        });
+        FormInput.add(Pernapasan);
+        Pernapasan.setBounds(160, 160, 390, 23);
+
+        NilaiPernapasan.setEditable(false);
+        NilaiPernapasan.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        NilaiPernapasan.setText("0");
+        NilaiPernapasan.setFocusTraversalPolicyProvider(true);
+        NilaiPernapasan.setName("NilaiPernapasan"); // NOI18N
+        NilaiPernapasan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NilaiPernapasanKeyPressed(evt);
+            }
+        });
+        FormInput.add(NilaiPernapasan);
+        NilaiPernapasan.setBounds(570, 160, 40, 23);
+
+        jLabel188.setText("Skala nyeri :");
+        jLabel188.setName("jLabel188"); // NOI18N
+        FormInput.add(jLabel188);
+        jLabel188.setBounds(440, 380, 90, 23);
+
+        SkalaNyeri1.setEditable(false);
+        SkalaNyeri1.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        SkalaNyeri1.setText("0");
+        SkalaNyeri1.setFocusTraversalPolicyProvider(true);
+        SkalaNyeri1.setName("SkalaNyeri1"); // NOI18N
+        SkalaNyeri1.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                SkalaNyeri1KeyPressed(evt);
+            }
+        });
+        FormInput.add(SkalaNyeri1);
+        SkalaNyeri1.setBounds(530, 380, 80, 23);
+
+        Nyeri.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tidak Ada Nyeri", "Nyeri Akut", "Nyeri Kronis" }));
+        Nyeri.setName("Nyeri"); // NOI18N
+        Nyeri.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NyeriKeyPressed(evt);
+            }
+        });
+        FormInput.add(Nyeri);
+        Nyeri.setBounds(640, 100, 140, 23);
+
+        jLabel83.setText("Lokasi :");
+        jLabel83.setName("jLabel83"); // NOI18N
+        FormInput.add(jLabel83);
+        jLabel83.setBounds(790, 100, 46, 23);
+
+        Lokasi.setFocusTraversalPolicyProvider(true);
+        Lokasi.setName("Lokasi"); // NOI18N
+        Lokasi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                LokasiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Lokasi);
+        Lokasi.setBounds(840, 100, 200, 23);
+
+        jLabel88.setText("Menit");
+        jLabel88.setName("jLabel88"); // NOI18N
+        FormInput.add(jLabel88);
+        jLabel88.setBounds(780, 130, 30, 23);
+
+        Frekuensi.setFocusTraversalPolicyProvider(true);
+        Frekuensi.setName("Frekuensi"); // NOI18N
+        Frekuensi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                FrekuensiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Frekuensi);
+        Frekuensi.setBounds(920, 130, 150, 23);
+
+        Durasi.setFocusTraversalPolicyProvider(true);
+        Durasi.setName("Durasi"); // NOI18N
+        Durasi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                DurasiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Durasi);
+        Durasi.setBounds(680, 130, 100, 23);
+
+        jLabel89.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel89.setText("Nyeri hilang bila");
+        jLabel89.setName("jLabel89"); // NOI18N
+        FormInput.add(jLabel89);
+        jLabel89.setBounds(640, 160, 93, 23);
+
+        NyeriHilang.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Minum Obat", "Istirahat", "Mendengar Music", "Berubah Posisi/Tidur", "Lain-lain", "-" }));
+        NyeriHilang.setName("NyeriHilang"); // NOI18N
+        NyeriHilang.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NyeriHilangKeyPressed(evt);
+            }
+        });
+        FormInput.add(NyeriHilang);
+        NyeriHilang.setBounds(730, 160, 165, 23);
+
+        KetNyeri.setFocusTraversalPolicyProvider(true);
+        KetNyeri.setName("KetNyeri"); // NOI18N
+        KetNyeri.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KetNyeriKeyPressed(evt);
+            }
+        });
+        FormInput.add(KetNyeri);
+        KetNyeri.setBounds(900, 160, 218, 23);
+
+        jLabel87.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel87.setText("Durasi");
+        jLabel87.setName("jLabel87"); // NOI18N
+        FormInput.add(jLabel87);
+        jLabel87.setBounds(640, 130, 45, 23);
+
+        jLabel90.setText(":");
+        jLabel90.setName("jLabel90"); // NOI18N
+        FormInput.add(jLabel90);
+        jLabel90.setBounds(640, 130, 38, 23);
+
+        jLabel91.setText(":");
+        jLabel91.setName("jLabel91"); // NOI18N
+        FormInput.add(jLabel91);
+        jLabel91.setBounds(640, 160, 86, 23);
+
+        TingkatResiko2.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        TingkatResiko2.setText("Keterangan :");
+        TingkatResiko2.setToolTipText("");
+        TingkatResiko2.setName("TingkatResiko2"); // NOI18N
+        FormInput.add(TingkatResiko2);
+        TingkatResiko2.setBounds(40, 380, 90, 20);
+
+        KeteranganPenilaianNyeri.setEditable(false);
+        KeteranganPenilaianNyeri.setFocusTraversalPolicyProvider(true);
+        KeteranganPenilaianNyeri.setName("KeteranganPenilaianNyeri"); // NOI18N
+        FormInput.add(KeteranganPenilaianNyeri);
+        KeteranganPenilaianNyeri.setBounds(110, 380, 350, 20);
+
+        jLabel92.setText("Frekuensi :");
+        jLabel92.setName("jLabel92"); // NOI18N
+        FormInput.add(jLabel92);
+        jLabel92.setBounds(810, 130, 100, 23);
+
+        jLabel189.setText("Pergerakan :");
+        jLabel189.setName("jLabel189"); // NOI18N
+        FormInput.add(jLabel189);
+        jLabel189.setBounds(70, 220, 80, 23);
+
+        jLabel190.setText("Tonus Otot :");
+        jLabel190.setName("jLabel190"); // NOI18N
+        FormInput.add(jLabel190);
+        jLabel190.setBounds(70, 250, 80, 23);
+
+        jLabel191.setText("Tegangan Wajah :");
+        jLabel191.setName("jLabel191"); // NOI18N
+        FormInput.add(jLabel191);
+        jLabel191.setBounds(20, 280, 130, 23);
+
+        jLabel192.setText("Tekanan Darah Basal :");
+        jLabel192.setName("jLabel192"); // NOI18N
+        FormInput.add(jLabel192);
+        jLabel192.setBounds(20, 310, 130, 23);
+
+        Tonus.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Otot relaks sepenuhnya, tidak ada tonus otot", "Penurunan tonus otot", "Tonus otot normal", "Peningkatan tonus otot dan fleksi jari tangan dan kaki", "Kekakuan otot ekstrim dan fleksi jari tangan dan kaki" }));
+        Tonus.setName("Tonus"); // NOI18N
+        Tonus.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                TonusItemStateChanged(evt);
+            }
+        });
+        Tonus.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TonusKeyPressed(evt);
+            }
+        });
+        FormInput.add(Tonus);
+        Tonus.setBounds(160, 250, 390, 23);
+
+        NilaiTonus.setEditable(false);
+        NilaiTonus.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        NilaiTonus.setText("0");
+        NilaiTonus.setFocusTraversalPolicyProvider(true);
+        NilaiTonus.setName("NilaiTonus"); // NOI18N
+        NilaiTonus.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NilaiTonusKeyPressed(evt);
+            }
+        });
+        FormInput.add(NilaiTonus);
+        NilaiTonus.setBounds(570, 250, 40, 23);
+
+        Tegangan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Otot wajah relaks sepenuhnya", "Tonus otot wajah normal, tidak terlihat tegangan otot wajah yang nyata", "Tegangan beberapa otot wajah terlihat nyata", "Tegangan hampir diseluruh otot wajah", "Seluruh otot wajah tegang , meringis" }));
+        Tegangan.setName("Tegangan"); // NOI18N
+        Tegangan.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                TeganganItemStateChanged(evt);
+            }
+        });
+        Tegangan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TeganganKeyPressed(evt);
+            }
+        });
+        FormInput.add(Tegangan);
+        Tegangan.setBounds(160, 280, 390, 23);
+
+        NilaiTegangan.setEditable(false);
+        NilaiTegangan.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        NilaiTegangan.setText("0");
+        NilaiTegangan.setFocusTraversalPolicyProvider(true);
+        NilaiTegangan.setName("NilaiTegangan"); // NOI18N
+        NilaiTegangan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NilaiTeganganKeyPressed(evt);
+            }
+        });
+        FormInput.add(NilaiTegangan);
+        NilaiTegangan.setBounds(570, 280, 40, 23);
+
+        Tekanan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tekanan darah di bawah batas normal", "Tekanan darah berada di batas normal secara konsisten", "Peningkatan tekanan darah sesekali ≥ 15% di atas batas normal ( 1-3 kali dalam observasi selama 2 menit )", "Seringnya peningkatan tekanan darah ≥ 15% di atas batas normal ( >3 kali dalam observasi selama 2 menit )", "Peningkatan tekanan darah terus-menerus ≥ 15%" }));
+        Tekanan.setName("Tekanan"); // NOI18N
+        Tekanan.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                TekananItemStateChanged(evt);
+            }
+        });
+        Tekanan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TekananKeyPressed(evt);
+            }
+        });
+        FormInput.add(Tekanan);
+        Tekanan.setBounds(160, 310, 390, 23);
+
+        NilaiTekanan.setEditable(false);
+        NilaiTekanan.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        NilaiTekanan.setText("0");
+        NilaiTekanan.setFocusTraversalPolicyProvider(true);
+        NilaiTekanan.setName("NilaiTekanan"); // NOI18N
+        NilaiTekanan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NilaiTekananKeyPressed(evt);
+            }
+        });
+        FormInput.add(NilaiTekanan);
+        NilaiTekanan.setBounds(570, 310, 40, 23);
+
+        Denyut.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Denyut jantung di bawah batas normal", "Denyut jantung berada di batas normal secara konsisten", "Peningkatan denyut jantung sesekali ≥ 15% diatas batas normal (1-3 kali dalam observasi selama 2 menit)", "Seringnya peningkatan denyut jantung ≥ 15% diatas batas normal (>3 kali dalam observasi selama 2 menit)", "Peningkatan denyut jantung terus-menerus ≥ 15%" }));
+        Denyut.setName("Denyut"); // NOI18N
+        Denyut.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                DenyutItemStateChanged(evt);
+            }
+        });
+        Denyut.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                DenyutKeyPressed(evt);
+            }
+        });
+        FormInput.add(Denyut);
+        Denyut.setBounds(160, 340, 390, 23);
+
+        NilaiDenyut.setEditable(false);
+        NilaiDenyut.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        NilaiDenyut.setText("0");
+        NilaiDenyut.setFocusTraversalPolicyProvider(true);
+        NilaiDenyut.setName("NilaiDenyut"); // NOI18N
+        NilaiDenyut.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NilaiDenyutKeyPressed(evt);
+            }
+        });
+        FormInput.add(NilaiDenyut);
+        NilaiDenyut.setBounds(570, 340, 40, 23);
+
+        scrollInput.setViewportView(FormInput);
+
+        PanelInput.add(scrollInput, java.awt.BorderLayout.CENTER);
+
+        internalFrame1.add(PanelInput, java.awt.BorderLayout.PAGE_START);
+
+        getContentPane().add(internalFrame1, java.awt.BorderLayout.CENTER);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void TNoRwKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TNoRwKeyPressed
+        if(evt.getKeyCode()==KeyEvent.VK_PAGE_DOWN){
+            isRawat();
+            isPsien();
+        }else{            
+            Valid.pindah(evt,TCari,Tanggal);
+        }
+}//GEN-LAST:event_TNoRwKeyPressed
+
+    private void TPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TPasienKeyPressed
+        Valid.pindah(evt,TCari,BtnSimpan);
+}//GEN-LAST:event_TPasienKeyPressed
+
+    private void isNyeri(){
+        try {
+           if(Integer.parseInt(SkalaNyeri1.getText())==0){
+                KeteranganPenilaianNyeri.setText("0 : Tidak Nyeri");
+            }else if((Integer.parseInt(SkalaNyeri1.getText())<19)){
+                KeteranganPenilaianNyeri.setText("9-18 : Sedasi dalam");
+            }else if((Integer.parseInt(SkalaNyeri1.getText())<29)){
+                KeteranganPenilaianNyeri.setText("19-28 : Sedasi dan analgesia adekuat");
+            }else if((Integer.parseInt(SkalaNyeri1.getText())<46)){
+                KeteranganPenilaianNyeri.setText("28-45 : Sedasi inadekuat");
+            }
+        } catch (Exception e) {
+            SkalaNyeri1.setText("9");
+            KeteranganPenilaianNyeri.setText("9-18 : Sedasi dalam");
+        }
+    }    
+    
+    private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
+        if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
+            Valid.textKosong(TNoRw,"pasien");
+        }else if(NIP.getText().trim().equals("")||NamaPetugas.getText().trim().equals("")){
+            Valid.textKosong(NIP,"Petugas");
+        }else{
+            if(Sequel.menyimpantf("penilaian_ulang_nyeri_comfort","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data",29,new String[]{
+                TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),                
+                Waspada.getSelectedItem().toString(),NilaiWaspada.getText(),Ketenangan.getSelectedItem().toString(),NilaiKetenangan.getText(),Pernapasan.getSelectedItem().toString(),NilaiPernapasan.getText(),Menangis.getSelectedItem().toString(),
+                NilaiMenangis.getText(),Pergerakan.getSelectedItem().toString(),NilaiPergerakan.getText(),Tonus.getSelectedItem().toString(),NilaiTonus.getText(),Tegangan.getSelectedItem().toString(),NilaiTegangan.getText(),
+                Tekanan.getSelectedItem().toString(),NilaiTekanan.getText(),Denyut.getSelectedItem().toString(),NilaiDenyut.getText(),
+                SkalaNyeri1.getText(),KeteranganPenilaianNyeri.getText(),Nyeri.getSelectedItem().toString(),Lokasi.getText(),Durasi.getText(),Frekuensi.getText(),
+                NyeriHilang.getSelectedItem().toString(),KetNyeri.getText(),NIP.getText()                
+            })==true){
+                tabMode.addRow(new String[]{
+                TNoRw.getText(),TNoRM.getText(),TPasien.getText(),TglLahir.getText(),JK.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),                
+                Waspada.getSelectedItem().toString(),NilaiWaspada.getText(),Ketenangan.getSelectedItem().toString(),NilaiKetenangan.getText(),Pernapasan.getSelectedItem().toString(),NilaiPernapasan.getText(),Menangis.getSelectedItem().toString(),
+                NilaiMenangis.getText(),Pergerakan.getSelectedItem().toString(),NilaiPergerakan.getText(),Tonus.getSelectedItem().toString(),NilaiTonus.getText(),Tegangan.getSelectedItem().toString(),NilaiTegangan.getText(),
+                Tekanan.getSelectedItem().toString(),NilaiTekanan.getText(),Denyut.getSelectedItem().toString(),NilaiDenyut.getText(),
+                SkalaNyeri1.getText(),KeteranganPenilaianNyeri.getText(),Nyeri.getSelectedItem().toString(),Lokasi.getText(),Durasi.getText(),Frekuensi.getText(),
+                NyeriHilang.getSelectedItem().toString(),KetNyeri.getText(),NIP.getText(),NamaPetugas.getText()
+                });
+                emptTeks();
+                LCount.setText(""+tabMode.getRowCount());
+            }  
+        }
+}//GEN-LAST:event_BtnSimpanActionPerformed
+
+    private void BtnSimpanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnSimpanKeyPressed
+        if(evt.getKeyCode()==KeyEvent.VK_SPACE){
+            BtnSimpanActionPerformed(null);
+        }else{
+            Valid.pindah(evt,KetNyeri,BtnBatal);
+        }
+}//GEN-LAST:event_BtnSimpanKeyPressed
+
+    private void BtnBatalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnBatalActionPerformed
+        emptTeks();
+        ChkInput.setSelected(true);
+        isForm(); 
+}//GEN-LAST:event_BtnBatalActionPerformed
+
+    private void BtnBatalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnBatalKeyPressed
+        if(evt.getKeyCode()==KeyEvent.VK_SPACE){
+            emptTeks();
+        }else{Valid.pindah(evt, BtnSimpan, BtnHapus);}
+}//GEN-LAST:event_BtnBatalKeyPressed
+
+    private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnHapusActionPerformed
+        if(tbObat.getSelectedRow()>-1){
+            if(akses.getkode().equals("Admin Utama")){
+                hapus();
+            }else{
+                if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),32).toString())){
+                    hapus();
+                }else{
+                    JOptionPane.showMessageDialog(null,"Hanya bisa dihapus oleh petugas yang bersangkutan..!!");
+                }
+            }
+        }else{
+            JOptionPane.showMessageDialog(rootPane,"Silahkan anda pilih data terlebih dahulu..!!");
+        }   
+}//GEN-LAST:event_BtnHapusActionPerformed
+
+    private void BtnHapusKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnHapusKeyPressed
+        if(evt.getKeyCode()==KeyEvent.VK_SPACE){
+            BtnHapusActionPerformed(null);
+        }else{
+            Valid.pindah(evt, BtnBatal, BtnEdit);
+        }
+}//GEN-LAST:event_BtnHapusKeyPressed
+
+    private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnEditActionPerformed
+        if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
+            Valid.textKosong(TNoRw,"pasien");
+        }else if(NIP.getText().trim().equals("")||NamaPetugas.getText().trim().equals("")){
+            Valid.textKosong(NIP,"Petugas");
+        }else{
+            if(tbObat.getSelectedRow()>-1){
+                if(akses.getkode().equals("Admin Utama")){
+                    ganti();
+                }else{
+                    if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),32).toString())){
+                        ganti();
+                    }else{
+                        JOptionPane.showMessageDialog(null,"Hanya bisa diganti oleh petugas yang bersangkutan..!!");
+                    }
+                }
+            }else{
+                JOptionPane.showMessageDialog(rootPane,"Silahkan anda pilih data terlebih dahulu..!!");
+            }
+        }
+}//GEN-LAST:event_BtnEditActionPerformed
+
+    private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnEditKeyPressed
+        if(evt.getKeyCode()==KeyEvent.VK_SPACE){
+            BtnEditActionPerformed(null);
+        }else{
+            Valid.pindah(evt, BtnHapus, BtnPrint);
+        }
+}//GEN-LAST:event_BtnEditKeyPressed
+
+    private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
+        dispose();
+}//GEN-LAST:event_BtnKeluarActionPerformed
+
+    private void BtnKeluarKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnKeluarKeyPressed
+        if(evt.getKeyCode()==KeyEvent.VK_SPACE){
+            BtnKeluarActionPerformed(null);
+        }else{Valid.pindah(evt,BtnEdit,TCari);}
+}//GEN-LAST:event_BtnKeluarKeyPressed
+
+    private void BtnPrintActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPrintActionPerformed
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        if(tabMode.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, data sudah habis. Tidak ada data yang bisa anda print...!!!!");
+            BtnBatal.requestFocus();
+        }else if(tabMode.getRowCount()!=0){
+            Map<String, Object> param = new HashMap<>(); 
+            param.put("namars",akses.getnamars());
+            param.put("alamatrs",akses.getalamatrs());
+            param.put("kotars",akses.getkabupatenrs());
+            param.put("propinsirs",akses.getpropinsirs());
+            param.put("kontakrs",akses.getkontakrs());
+            param.put("emailrs",akses.getemailrs());   
+            param.put("logo",Sequel.cariGambar("select setting.logo from setting")); 
+            if(TCari.getText().trim().equals("")){
+                Valid.MyReportqry("rptPenilaianUlangNyeriComfort.jasper","report","::[ Data Penilaian Ulang Nyeri Comfort ]::",
+                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,penilaian_ulang_nyeri_comfort.tanggal,"+
+                    "penilaian_ulang_nyeri_comfort.kewaspadaan,penilaian_ulang_nyeri_comfort.nilaikewaspadaan,penilaian_ulang_nyeri_comfort.ketenangan,penilaian_ulang_nyeri_comfort.nilaiketenangan,"+
+                    "penilaian_ulang_nyeri_comfort.pernapasan,penilaian_ulang_nyeri_comfort.nilaipernapasan,penilaian_ulang_nyeri_comfort.menangis,penilaian_ulang_nyeri_comfort.nilaimenangis,"+
+                    "penilaian_ulang_nyeri_comfort.pergerakan,penilaian_ulang_nyeri_comfort.nilaipergerakan,penilaian_ulang_nyeri_comfort.tonus,penilaian_ulang_nyeri_comfort.nilaitonus,"+
+                    "penilaian_ulang_nyeri_comfort.wajah,penilaian_ulang_nyeri_comfort.nilaiwajah,penilaian_ulang_nyeri_comfort.darah,penilaian_ulang_nyeri_comfort.nilaidarah,"+
+                    "penilaian_ulang_nyeri_comfort.jantung,penilaian_ulang_nyeri_comfort.nilaijantung,"+
+                    "penilaian_ulang_nyeri_comfort.hasilnyeri,penilaian_ulang_nyeri_comfort.ket_nyeri,penilaian_ulang_nyeri_comfort.nyeri,penilaian_ulang_nyeri_comfort.lokasi,penilaian_ulang_nyeri_comfort.durasi,penilaian_ulang_nyeri_comfort.frekuensi,penilaian_ulang_nyeri_comfort.nyeri_hilang,"+
+                    "penilaian_ulang_nyeri_comfort.nyeri_hilang,penilaian_ulang_nyeri_comfort.ket_nyeri_hilang,penilaian_ulang_nyeri_comfort.nip,petugas.nama "+ 
+                    "from penilaian_ulang_nyeri_comfort inner join reg_periksa on penilaian_ulang_nyeri_comfort.no_rawat=reg_periksa.no_rawat "+
+                    "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
+                    "inner join petugas on penilaian_ulang_nyeri_comfort.nip=petugas.nip where "+
+                    "penilaian_ulang_nyeri_comfort.tanggal between '"+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:00' and '"+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59' "+
+                    "order by penilaian_ulang_nyeri_comfort.tanggal",param);
+            }else{
+                Valid.MyReportqry("rptPenilaianUlangNyeriComfort.jasper","report","::[ Data Penilaian Ulang Nyeri Comfort ]::",
+                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,penilaian_ulang_nyeri_comfort.tanggal,"+
+                    "penilaian_ulang_nyeri_comfort.kewaspadaan,penilaian_ulang_nyeri_comfort.nilaikewaspadaan,penilaian_ulang_nyeri_comfort.ketenangan,penilaian_ulang_nyeri_comfort.nilaiketenangan,"+
+                    "penilaian_ulang_nyeri_comfort.pernapasan,penilaian_ulang_nyeri_comfort.nilaipernapasan,penilaian_ulang_nyeri_comfort.menangis,penilaian_ulang_nyeri_comfort.nilaimenangis,"+
+                    "penilaian_ulang_nyeri_comfort.pergerakan,penilaian_ulang_nyeri_comfort.nilaipergerakan,penilaian_ulang_nyeri_comfort.tonus,penilaian_ulang_nyeri_comfort.nilaitonus,"+
+                    "penilaian_ulang_nyeri_comfort.wajah,penilaian_ulang_nyeri_comfort.nilaiwajah,penilaian_ulang_nyeri_comfort.darah,penilaian_ulang_nyeri_comfort.nilaidarah,"+
+                    "penilaian_ulang_nyeri_comfort.jantung,penilaian_ulang_nyeri_comfort.nilaijantung,"+
+                    "penilaian_ulang_nyeri_comfort.hasilnyeri,penilaian_ulang_nyeri_comfort.ket_nyeri,penilaian_ulang_nyeri_comfort.nyeri,penilaian_ulang_nyeri_comfort.lokasi,penilaian_ulang_nyeri_comfort.durasi,penilaian_ulang_nyeri_comfort.frekuensi,penilaian_ulang_nyeri_comfort.nyeri_hilang,"+
+                    "penilaian_ulang_nyeri_comfort.nyeri_hilang,penilaian_ulang_nyeri_comfort.ket_nyeri_hilang,penilaian_ulang_nyeri_comfort.nip,petugas.nama "+ 
+                    "from penilaian_ulang_nyeri_comfort inner join reg_periksa on penilaian_ulang_nyeri_comfort.no_rawat=reg_periksa.no_rawat "+
+                    "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
+                    "inner join petugas on penilaian_ulang_nyeri_comfort.nip=petugas.nip where "+
+                    "penilaian_ulang_nyeri_comfort.tanggal between '"+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:00' and '"+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59' and "+
+                    "(reg_periksa.no_rawat like '%"+TCari.getText().trim()+"%' or pasien.no_rkm_medis like '%"+TCari.getText().trim()+"%' or pasien.nm_pasien like '%"+TCari.getText().trim()+"%' "+
+                    "or penilaian_ulang_nyeri_comfort.nip like '%"+TCari.getText().trim()+"%' or petugas.nama like '%"+TCari.getText().trim()+"%') "+
+                    "order by penilaian_ulang_nyeri_comfort.tanggal ",param);
+            }  
+        }
+        this.setCursor(Cursor.getDefaultCursor());
+}//GEN-LAST:event_BtnPrintActionPerformed
+
+    private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnPrintKeyPressed
+        if(evt.getKeyCode()==KeyEvent.VK_SPACE){
+            BtnPrintActionPerformed(null);
+        }else{
+            Valid.pindah(evt, BtnEdit, BtnKeluar);
+        }
+}//GEN-LAST:event_BtnPrintKeyPressed
+
+    private void TCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TCariKeyPressed
+        if(evt.getKeyCode()==KeyEvent.VK_ENTER){
+            BtnCariActionPerformed(null);
+        }else if(evt.getKeyCode()==KeyEvent.VK_PAGE_DOWN){
+            BtnCari.requestFocus();
+        }else if(evt.getKeyCode()==KeyEvent.VK_PAGE_UP){
+            BtnKeluar.requestFocus();
+        }
+}//GEN-LAST:event_TCariKeyPressed
+
+    private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
+        runBackground(() ->tampil());
+}//GEN-LAST:event_BtnCariActionPerformed
+
+    private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
+        if(evt.getKeyCode()==KeyEvent.VK_SPACE){
+            BtnCariActionPerformed(null);
+        }else{
+            Valid.pindah(evt, TCari, BtnAll);
+        }
+}//GEN-LAST:event_BtnCariKeyPressed
+
+    private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
+        TCari.setText("");
+        runBackground(() ->tampil());
+}//GEN-LAST:event_BtnAllActionPerformed
+
+    private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
+        if(evt.getKeyCode()==KeyEvent.VK_SPACE){
+            TCari.setText("");
+            runBackground(() ->tampil());
+        }else{
+            Valid.pindah(evt, BtnCari, TPasien);
+        }
+}//GEN-LAST:event_BtnAllKeyPressed
+
+    private void TanggalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TanggalKeyPressed
+        Valid.pindah(evt,TCari,Jam);
+}//GEN-LAST:event_TanggalKeyPressed
+
+    private void TNoRMKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TNoRMKeyPressed
+        // Valid.pindah(evt, TNm, BtnSimpan);
+}//GEN-LAST:event_TNoRMKeyPressed
+
+    private void tbObatMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tbObatMouseClicked
+        if(tabMode.getRowCount()!=0){
+            try {
+                getData();
+            } catch (java.lang.NullPointerException e) {
+            }
+        }
+}//GEN-LAST:event_tbObatMouseClicked
+
+    private void tbObatKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_tbObatKeyPressed
+        if(tabMode.getRowCount()!=0){
+            if((evt.getKeyCode()==KeyEvent.VK_ENTER)||(evt.getKeyCode()==KeyEvent.VK_UP)||(evt.getKeyCode()==KeyEvent.VK_DOWN)){
+                try {
+                    getData();
+                } catch (java.lang.NullPointerException e) {
+                }
+            }
+        }
+}//GEN-LAST:event_tbObatKeyPressed
+
+    private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ChkInputActionPerformed
+        isForm();
+    }//GEN-LAST:event_ChkInputActionPerformed
+
+    private void JamKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_JamKeyPressed
+        Valid.pindah(evt,Tanggal,Menit);
+    }//GEN-LAST:event_JamKeyPressed
+
+    private void MenitKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_MenitKeyPressed
+        Valid.pindah(evt,Jam,Detik);
+    }//GEN-LAST:event_MenitKeyPressed
+
+    private void DetikKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DetikKeyPressed
+        Valid.pindah(evt,Menit,btnPetugas);
+    }//GEN-LAST:event_DetikKeyPressed
+
+    private void btnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPetugasActionPerformed
+        if (petugas == null || !petugas.isDisplayable()) {
+            petugas=new DlgCariPetugas(null,false);
+            petugas.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            petugas.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(petugas.getTable().getSelectedRow()!= -1){
+                        NIP.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
+                        NamaPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
+                    }   
+                    NIP.requestFocus(); 
+                    petugas=null;
+                }
+            });
+
+            petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            petugas.setLocationRelativeTo(internalFrame1);
+        }
+            
+        if (petugas == null) return;
+        if (!petugas.isVisible()) {
+            petugas.isCek();    
+            petugas.emptTeks();
+        }  
+        if (petugas.isVisible()) {
+            petugas.toFront();
+            return;
+        }    
+        petugas.setVisible(true);
+    }//GEN-LAST:event_btnPetugasActionPerformed
+
+    private void btnPetugasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnPetugasKeyPressed
+        Valid.pindah(evt,Detik,Nyeri);
+    }//GEN-LAST:event_btnPetugasKeyPressed
+
+    private void MnPenilaianUlangNyeriComfortActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnPenilaianUlangNyeriComfortActionPerformed
+        if(tbObat.getSelectedRow()>-1){
+            Map<String, Object> param = new HashMap<>();
+            param.put("namars",akses.getnamars());
+            param.put("alamatrs",akses.getalamatrs());
+            param.put("kotars",akses.getkabupatenrs());
+            param.put("propinsirs",akses.getpropinsirs());
+            param.put("kontakrs",akses.getkontakrs());
+            param.put("emailrs",akses.getemailrs());   
+            param.put("logo",Sequel.cariGambar("select setting.logo from setting")); 
+            param.put("nyeri",Sequel.cariGambar("select gambar.nyeri from gambar")); 
+            Valid.MyReportqry("rptFormulirPenilaianUlangNyeriComfort.jasper","report","::[ Formulir Penilaian Ulang Nyeri Comfort ]::",
+                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,pasien.tmp_lahir,penilaian_ulang_nyeri_comfort.tanggal,"+
+                    "penilaian_ulang_nyeri_comfort.kewaspadaan,penilaian_ulang_nyeri_comfort.nilaikewaspadaan,penilaian_ulang_nyeri_comfort.ketenangan,penilaian_ulang_nyeri_comfort.nilaiketenangan,"+
+                    "penilaian_ulang_nyeri_comfort.pernapasan,penilaian_ulang_nyeri_comfort.nilaipernapasan,penilaian_ulang_nyeri_comfort.menangis,penilaian_ulang_nyeri_comfort.nilaimenangis,"+
+                    "penilaian_ulang_nyeri_comfort.pergerakan,penilaian_ulang_nyeri_comfort.nilaipergerakan,penilaian_ulang_nyeri_comfort.tonus,penilaian_ulang_nyeri_comfort.nilaitonus,"+
+                    "penilaian_ulang_nyeri_comfort.wajah,penilaian_ulang_nyeri_comfort.nilaiwajah,penilaian_ulang_nyeri_comfort.darah,penilaian_ulang_nyeri_comfort.nilaidarah,"+
+                    "penilaian_ulang_nyeri_comfort.jantung,penilaian_ulang_nyeri_comfort.nilaijantung,"+
+                    "penilaian_ulang_nyeri_comfort.hasilnyeri,penilaian_ulang_nyeri_comfort.ket_nyeri,penilaian_ulang_nyeri_comfort.nyeri,penilaian_ulang_nyeri_comfort.lokasi,penilaian_ulang_nyeri_comfort.durasi,penilaian_ulang_nyeri_comfort.frekuensi,penilaian_ulang_nyeri_comfort.nyeri_hilang,"+
+                    "penilaian_ulang_nyeri_comfort.nyeri_hilang,penilaian_ulang_nyeri_comfort.ket_nyeri_hilang,penilaian_ulang_nyeri_comfort.nip,petugas.nama "+ 
+                    "from penilaian_ulang_nyeri_comfort inner join reg_periksa on penilaian_ulang_nyeri_comfort.no_rawat=reg_periksa.no_rawat "+
+                    "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
+                    "inner join petugas on penilaian_ulang_nyeri_comfort.nip=petugas.nip where reg_periksa.no_rawat='"+tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()+"'",param);
+        }
+    }//GEN-LAST:event_MnPenilaianUlangNyeriComfortActionPerformed
+
+    private void WaspadaItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_WaspadaItemStateChanged
+        NilaiWaspada.setText((Waspada.getSelectedIndex() + 1) + "");
+        SkalaNyeri1.setText(""+(Integer.parseInt(NilaiWaspada.getText())+Integer.parseInt(NilaiKetenangan.getText())+Integer.parseInt(NilaiPernapasan.getText())+Integer.parseInt(NilaiMenangis.getText())+Integer.parseInt(NilaiPergerakan.getText())+Integer.parseInt(NilaiTonus.getText())+Integer.parseInt(NilaiTegangan.getText())+Integer.parseInt(NilaiTekanan.getText())+Integer.parseInt(NilaiDenyut.getText())));
+        isNyeri();
+    }//GEN-LAST:event_WaspadaItemStateChanged
+
+    private void WaspadaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_WaspadaKeyPressed
+        Valid.pindah(evt,btnPetugas,Ketenangan);
+    }//GEN-LAST:event_WaspadaKeyPressed
+
+    private void NilaiWaspadaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NilaiWaspadaKeyPressed
+        Valid.pindah(evt,Waspada,Ketenangan);// TODO add your handling code here:
+    }//GEN-LAST:event_NilaiWaspadaKeyPressed
+
+    private void MenangisItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_MenangisItemStateChanged
+        NilaiMenangis.setText((Menangis.getSelectedIndex() + 1) + ""); 
+        SkalaNyeri1.setText(""+(Integer.parseInt(NilaiWaspada.getText())+Integer.parseInt(NilaiKetenangan.getText())+Integer.parseInt(NilaiPernapasan.getText())+Integer.parseInt(NilaiMenangis.getText())+Integer.parseInt(NilaiPergerakan.getText())+Integer.parseInt(NilaiTonus.getText())+Integer.parseInt(NilaiTegangan.getText())+Integer.parseInt(NilaiTekanan.getText())+Integer.parseInt(NilaiDenyut.getText())));
+        isNyeri();
+    }//GEN-LAST:event_MenangisItemStateChanged
+
+    private void MenangisKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_MenangisKeyPressed
+        Valid.pindah(evt,NilaiPernapasan,NilaiPergerakan);
+    }//GEN-LAST:event_MenangisKeyPressed
+
+    private void NilaiMenangisKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NilaiMenangisKeyPressed
+        Valid.pindah(evt,Menangis,Pergerakan);// TODO add your handling code here:
+    }//GEN-LAST:event_NilaiMenangisKeyPressed
+
+    private void KetenanganItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_KetenanganItemStateChanged
+        NilaiKetenangan.setText((Ketenangan.getSelectedIndex() + 1) + "");        
+        SkalaNyeri1.setText(""+(Integer.parseInt(NilaiWaspada.getText())+Integer.parseInt(NilaiKetenangan.getText())+Integer.parseInt(NilaiPernapasan.getText())+Integer.parseInt(NilaiMenangis.getText())+Integer.parseInt(NilaiPergerakan.getText())+Integer.parseInt(NilaiTonus.getText())+Integer.parseInt(NilaiTegangan.getText())+Integer.parseInt(NilaiTekanan.getText())+Integer.parseInt(NilaiDenyut.getText())));
+        isNyeri();
+    }//GEN-LAST:event_KetenanganItemStateChanged
+
+    private void KetenanganKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KetenanganKeyPressed
+        Valid.pindah(evt,NilaiWaspada,NilaiKetenangan);
+    }//GEN-LAST:event_KetenanganKeyPressed
+
+    private void NilaiKetenanganKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NilaiKetenanganKeyPressed
+        Valid.pindah(evt,Ketenangan,Pernapasan);// TODO add your handling code here:
+    }//GEN-LAST:event_NilaiKetenanganKeyPressed
+
+    private void PergerakanItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_PergerakanItemStateChanged
+        NilaiPergerakan.setText((Pergerakan.getSelectedIndex() + 1) + "");  
+        SkalaNyeri1.setText(""+(Integer.parseInt(NilaiWaspada.getText())+Integer.parseInt(NilaiKetenangan.getText())+Integer.parseInt(NilaiPernapasan.getText())+Integer.parseInt(NilaiMenangis.getText())+Integer.parseInt(NilaiPergerakan.getText())+Integer.parseInt(NilaiTonus.getText())+Integer.parseInt(NilaiTegangan.getText())+Integer.parseInt(NilaiTekanan.getText())+Integer.parseInt(NilaiDenyut.getText())));
+        isNyeri();
+    }//GEN-LAST:event_PergerakanItemStateChanged
+
+    private void PergerakanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PergerakanKeyPressed
+        Valid.pindah(evt,NilaiMenangis,NilaiPergerakan);
+    }//GEN-LAST:event_PergerakanKeyPressed
+
+    private void NilaiPergerakanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NilaiPergerakanKeyPressed
+        Valid.pindah(evt,Pergerakan,Tonus);// TODO add your handling code here:
+    }//GEN-LAST:event_NilaiPergerakanKeyPressed
+
+    private void PernapasanItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_PernapasanItemStateChanged
+        NilaiPernapasan.setText((Pernapasan.getSelectedIndex() + 1) + "");         
+        SkalaNyeri1.setText(""+(Integer.parseInt(NilaiWaspada.getText())+Integer.parseInt(NilaiKetenangan.getText())+Integer.parseInt(NilaiPernapasan.getText())+Integer.parseInt(NilaiMenangis.getText())+Integer.parseInt(NilaiPergerakan.getText())+Integer.parseInt(NilaiTonus.getText())+Integer.parseInt(NilaiTegangan.getText())+Integer.parseInt(NilaiTekanan.getText())+Integer.parseInt(NilaiDenyut.getText())));
+        isNyeri();
+    }//GEN-LAST:event_PernapasanItemStateChanged
+
+    private void PernapasanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PernapasanKeyPressed
+        Valid.pindah(evt,NilaiKetenangan,NilaiPernapasan);
+    }//GEN-LAST:event_PernapasanKeyPressed
+
+    private void NilaiPernapasanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NilaiPernapasanKeyPressed
+        Valid.pindah(evt,Pernapasan,Menangis);// TODO add your handling code here:
+    }//GEN-LAST:event_NilaiPernapasanKeyPressed
+
+    private void SkalaNyeri1KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_SkalaNyeri1KeyPressed
+         Valid.pindah(evt,KeteranganPenilaianNyeri,Nyeri);// TODO add your handling code here:
+    }//GEN-LAST:event_SkalaNyeri1KeyPressed
+
+    private void NyeriKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NyeriKeyPressed
+        Valid.pindah(evt,Pergerakan,Lokasi);
+    }//GEN-LAST:event_NyeriKeyPressed
+
+    private void LokasiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_LokasiKeyPressed
+        Valid.pindah(evt,Nyeri,Durasi);
+    }//GEN-LAST:event_LokasiKeyPressed
+
+    private void FrekuensiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_FrekuensiKeyPressed
+        Valid.pindah(evt,Durasi,NyeriHilang);
+    }//GEN-LAST:event_FrekuensiKeyPressed
+
+    private void DurasiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DurasiKeyPressed
+        Valid.pindah(evt,Lokasi,Frekuensi);
+    }//GEN-LAST:event_DurasiKeyPressed
+
+    private void NyeriHilangKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NyeriHilangKeyPressed
+        Valid.pindah(evt,Frekuensi,KetNyeri);
+    }//GEN-LAST:event_NyeriHilangKeyPressed
+
+    private void KetNyeriKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KetNyeriKeyPressed
+        Valid.pindah(evt,NyeriHilang,BtnSimpan);
+    }//GEN-LAST:event_KetNyeriKeyPressed
+
+    private void TonusItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_TonusItemStateChanged
+        NilaiTonus.setText((Tonus.getSelectedIndex() + 1) + "");  
+        SkalaNyeri1.setText(""+(Integer.parseInt(NilaiWaspada.getText())+Integer.parseInt(NilaiKetenangan.getText())+Integer.parseInt(NilaiPernapasan.getText())+Integer.parseInt(NilaiMenangis.getText())+Integer.parseInt(NilaiPergerakan.getText())+Integer.parseInt(NilaiTonus.getText())+Integer.parseInt(NilaiTegangan.getText())+Integer.parseInt(NilaiTekanan.getText())+Integer.parseInt(NilaiDenyut.getText())));
+        isNyeri();// TODO add your handling code here:
+    }//GEN-LAST:event_TonusItemStateChanged
+
+    private void TonusKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TonusKeyPressed
+        Valid.pindah(evt,NilaiPergerakan,NilaiTonus);// TODO add your handling code here:
+    }//GEN-LAST:event_TonusKeyPressed
+
+    private void NilaiTonusKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NilaiTonusKeyPressed
+        Valid.pindah(evt,Tonus,Tegangan);// TODO add your handling code here:
+    }//GEN-LAST:event_NilaiTonusKeyPressed
+
+    private void TeganganItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_TeganganItemStateChanged
+        NilaiTegangan.setText((Tegangan.getSelectedIndex() + 1) + "");  
+        SkalaNyeri1.setText(""+(Integer.parseInt(NilaiWaspada.getText())+Integer.parseInt(NilaiKetenangan.getText())+Integer.parseInt(NilaiPernapasan.getText())+Integer.parseInt(NilaiMenangis.getText())+Integer.parseInt(NilaiPergerakan.getText())+Integer.parseInt(NilaiTonus.getText())+Integer.parseInt(NilaiTegangan.getText())+Integer.parseInt(NilaiTekanan.getText())+Integer.parseInt(NilaiDenyut.getText())));
+        isNyeri();// TODO add your handling code here:
+    }//GEN-LAST:event_TeganganItemStateChanged
+
+    private void TeganganKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TeganganKeyPressed
+         Valid.pindah(evt,NilaiTonus,NilaiTegangan);// TODO add your handling code here:
+    }//GEN-LAST:event_TeganganKeyPressed
+
+    private void NilaiTeganganKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NilaiTeganganKeyPressed
+         Valid.pindah(evt,Tegangan,Tekanan);// TODO add your handling code here:
+    }//GEN-LAST:event_NilaiTeganganKeyPressed
+
+    private void TekananItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_TekananItemStateChanged
+        NilaiTekanan.setText((Tekanan.getSelectedIndex() + 1) + "");        
+        SkalaNyeri1.setText(""+(Integer.parseInt(NilaiWaspada.getText())+Integer.parseInt(NilaiKetenangan.getText())+Integer.parseInt(NilaiPernapasan.getText())+Integer.parseInt(NilaiMenangis.getText())+Integer.parseInt(NilaiPergerakan.getText())+Integer.parseInt(NilaiTonus.getText())+Integer.parseInt(NilaiTegangan.getText())+Integer.parseInt(NilaiTekanan.getText())+Integer.parseInt(NilaiDenyut.getText())));
+        isNyeri();// TODO add your handling code here:
+    }//GEN-LAST:event_TekananItemStateChanged
+
+    private void TekananKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TekananKeyPressed
+        Valid.pindah(evt,NilaiTegangan,NilaiTekanan);// TODO add your handling code here:
+    }//GEN-LAST:event_TekananKeyPressed
+
+    private void NilaiTekananKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NilaiTekananKeyPressed
+        Valid.pindah(evt,Tekanan,Denyut);// TODO add your handling code here:
+    }//GEN-LAST:event_NilaiTekananKeyPressed
+
+    private void DenyutItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_DenyutItemStateChanged
+        NilaiDenyut.setText((Denyut.getSelectedIndex() + 1) + "");  
+        SkalaNyeri1.setText(""+(Integer.parseInt(NilaiWaspada.getText())+Integer.parseInt(NilaiKetenangan.getText())+Integer.parseInt(NilaiPernapasan.getText())+Integer.parseInt(NilaiMenangis.getText())+Integer.parseInt(NilaiPergerakan.getText())+Integer.parseInt(NilaiTonus.getText())+Integer.parseInt(NilaiTegangan.getText())+Integer.parseInt(NilaiTekanan.getText())+Integer.parseInt(NilaiDenyut.getText())));
+        isNyeri();// TODO add your handling code here:
+    }//GEN-LAST:event_DenyutItemStateChanged
+
+    private void DenyutKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DenyutKeyPressed
+        Valid.pindah(evt,NilaiTekanan,NilaiDenyut);// TODO add your handling code here:
+    }//GEN-LAST:event_DenyutKeyPressed
+
+    private void NilaiDenyutKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NilaiDenyutKeyPressed
+        Valid.pindah(evt,Denyut,KeteranganPenilaianNyeri);// TODO add your handling code here:
+    }//GEN-LAST:event_NilaiDenyutKeyPressed
+
+    private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
+
+    /**
+    * @param args the command line arguments
+    */
+    public static void main(String args[]) {
+        java.awt.EventQueue.invokeLater(() -> {
+            RMPenilaianUlangNyeriComfort dialog = new RMPenilaianUlangNyeriComfort(new javax.swing.JFrame(), true);
+            dialog.addWindowListener(new java.awt.event.WindowAdapter() {
+                @Override
+                public void windowClosing(java.awt.event.WindowEvent e) {
+                    System.exit(0);
+                }
+            });
+            dialog.setVisible(true);
+        });
+    }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private widget.Button BtnAll;
+    private widget.Button BtnBatal;
+    private widget.Button BtnCari;
+    private widget.Button BtnEdit;
+    private widget.Button BtnHapus;
+    private widget.Button BtnKeluar;
+    private widget.Button BtnPrint;
+    private widget.Button BtnSimpan;
+    private widget.CekBox ChkInput;
+    private widget.CekBox ChkKejadian;
+    private widget.Tanggal DTPCari1;
+    private widget.Tanggal DTPCari2;
+    private widget.ComboBox Denyut;
+    private widget.ComboBox Detik;
+    private widget.TextBox Durasi;
+    private widget.PanelBiasa FormInput;
+    private widget.TextBox Frekuensi;
+    private widget.TextBox JK;
+    private widget.ComboBox Jam;
+    private widget.TextBox KetNyeri;
+    private widget.ComboBox Ketenangan;
+    private widget.TextBox KeteranganPenilaianNyeri;
+    private widget.Label LCount;
+    private widget.TextBox Lokasi;
+    private widget.ComboBox Menangis;
+    private widget.ComboBox Menit;
+    private javax.swing.JMenuItem MnPenilaianUlangNyeriComfort;
+    private widget.TextBox NIP;
+    private widget.TextBox NamaPetugas;
+    private widget.TextBox NilaiDenyut;
+    private widget.TextBox NilaiKetenangan;
+    private widget.TextBox NilaiMenangis;
+    private widget.TextBox NilaiPergerakan;
+    private widget.TextBox NilaiPernapasan;
+    private widget.TextBox NilaiTegangan;
+    private widget.TextBox NilaiTekanan;
+    private widget.TextBox NilaiTonus;
+    private widget.TextBox NilaiWaspada;
+    private widget.ComboBox Nyeri;
+    private widget.ComboBox NyeriHilang;
+    private javax.swing.JPanel PanelInput;
+    private widget.ComboBox Pergerakan;
+    private widget.ComboBox Pernapasan;
+    private widget.ScrollPane Scroll;
+    private widget.TextBox SkalaNyeri1;
+    private widget.TextBox TCari;
+    private widget.TextBox TNoRM;
+    private widget.TextBox TNoRw;
+    private widget.TextBox TPasien;
+    private widget.Tanggal Tanggal;
+    private widget.ComboBox Tegangan;
+    private widget.ComboBox Tekanan;
+    private widget.TextBox TglLahir;
+    private widget.Label TingkatResiko2;
+    private widget.ComboBox Tonus;
+    private widget.ComboBox Waspada;
+    private widget.Button btnPetugas;
+    private widget.InternalFrame internalFrame1;
+    private widget.Label jLabel16;
+    private widget.Label jLabel18;
+    private widget.Label jLabel182;
+    private widget.Label jLabel183;
+    private widget.Label jLabel184;
+    private widget.Label jLabel185;
+    private widget.Label jLabel186;
+    private widget.Label jLabel187;
+    private widget.Label jLabel188;
+    private widget.Label jLabel189;
+    private widget.Label jLabel19;
+    private widget.Label jLabel190;
+    private widget.Label jLabel191;
+    private widget.Label jLabel192;
+    private widget.Label jLabel21;
+    private widget.Label jLabel4;
+    private widget.Label jLabel6;
+    private widget.Label jLabel7;
+    private widget.Label jLabel8;
+    private widget.Label jLabel83;
+    private widget.Label jLabel87;
+    private widget.Label jLabel88;
+    private widget.Label jLabel89;
+    private widget.Label jLabel90;
+    private widget.Label jLabel91;
+    private widget.Label jLabel92;
+    private javax.swing.JPanel jPanel3;
+    private javax.swing.JPopupMenu jPopupMenu1;
+    private javax.swing.JSeparator jSeparator2;
+    private widget.panelisi panelGlass8;
+    private widget.panelisi panelGlass9;
+    private widget.ScrollPane scrollInput;
+    private widget.Table tbObat;
+    // End of variables declaration//GEN-END:variables
+    
+    private void tampil() {
+        Valid.tabelKosong(tabMode);
+        try{
+            if(TCari.getText().toString().trim().equals("")){
+                ps=koneksi.prepareStatement(
+                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,penilaian_ulang_nyeri_comfort.tanggal,"+
+                    "penilaian_ulang_nyeri_comfort.kewaspadaan,penilaian_ulang_nyeri_comfort.nilaikewaspadaan,penilaian_ulang_nyeri_comfort.ketenangan,penilaian_ulang_nyeri_comfort.nilaiketenangan,"+
+                    "penilaian_ulang_nyeri_comfort.pernapasan,penilaian_ulang_nyeri_comfort.nilaipernapasan,penilaian_ulang_nyeri_comfort.menangis,penilaian_ulang_nyeri_comfort.nilaimenangis,"+
+                    "penilaian_ulang_nyeri_comfort.pergerakan,penilaian_ulang_nyeri_comfort.nilaipergerakan,penilaian_ulang_nyeri_comfort.tonus,penilaian_ulang_nyeri_comfort.nilaitonus,"+
+                    "penilaian_ulang_nyeri_comfort.wajah,penilaian_ulang_nyeri_comfort.nilaiwajah,penilaian_ulang_nyeri_comfort.darah,penilaian_ulang_nyeri_comfort.nilaidarah,"+
+                    "penilaian_ulang_nyeri_comfort.jantung,penilaian_ulang_nyeri_comfort.nilaijantung,"+
+                    "penilaian_ulang_nyeri_comfort.hasilnyeri,penilaian_ulang_nyeri_comfort.ket_nyeri,penilaian_ulang_nyeri_comfort.nyeri,penilaian_ulang_nyeri_comfort.lokasi,penilaian_ulang_nyeri_comfort.durasi,penilaian_ulang_nyeri_comfort.frekuensi,penilaian_ulang_nyeri_comfort.nyeri_hilang,"+
+                    "penilaian_ulang_nyeri_comfort.nyeri_hilang,penilaian_ulang_nyeri_comfort.ket_nyeri_hilang,penilaian_ulang_nyeri_comfort.nip,petugas.nama "+                  
+                    "from penilaian_ulang_nyeri_comfort inner join reg_periksa on penilaian_ulang_nyeri_comfort.no_rawat=reg_periksa.no_rawat "+
+                    "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
+                    "inner join petugas on penilaian_ulang_nyeri_comfort.nip=petugas.nip where "+
+                    "penilaian_ulang_nyeri_comfort.tanggal between ? and ? order by penilaian_ulang_nyeri_comfort.tanggal");
+            }else{
+                ps=koneksi.prepareStatement(
+                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,penilaian_ulang_nyeri_comfort.tanggal,"+
+                    "penilaian_ulang_nyeri_comfort.kewaspadaan,penilaian_ulang_nyeri_comfort.nilaikewaspadaan,penilaian_ulang_nyeri_comfort.ketenangan,penilaian_ulang_nyeri_comfort.nilaiketenangan,"+
+                    "penilaian_ulang_nyeri_comfort.pernapasan,penilaian_ulang_nyeri_comfort.nilaipernapasan,penilaian_ulang_nyeri_comfort.menangis,penilaian_ulang_nyeri_comfort.nilaimenangis,"+
+                    "penilaian_ulang_nyeri_comfort.pergerakan,penilaian_ulang_nyeri_comfort.nilaipergerakan,penilaian_ulang_nyeri_comfort.tonus,penilaian_ulang_nyeri_comfort.nilaitonus,"+
+                    "penilaian_ulang_nyeri_comfort.wajah,penilaian_ulang_nyeri_comfort.nilaiwajah,penilaian_ulang_nyeri_comfort.darah,penilaian_ulang_nyeri_comfort.nilaidarah,"+
+                    "penilaian_ulang_nyeri_comfort.jantung,penilaian_ulang_nyeri_comfort.nilaijantung,"+
+                    "penilaian_ulang_nyeri_comfort.hasilnyeri,penilaian_ulang_nyeri_comfort.ket_nyeri,penilaian_ulang_nyeri_comfort.nyeri,penilaian_ulang_nyeri_comfort.lokasi,penilaian_ulang_nyeri_comfort.durasi,penilaian_ulang_nyeri_comfort.frekuensi,penilaian_ulang_nyeri_comfort.nyeri_hilang,"+
+                    "penilaian_ulang_nyeri_comfort.nyeri_hilang,penilaian_ulang_nyeri_comfort.ket_nyeri_hilang,penilaian_ulang_nyeri_comfort.nip,petugas.nama "+
+                    "from penilaian_ulang_nyeri_comfort inner join reg_periksa on penilaian_ulang_nyeri_comfort.no_rawat=reg_periksa.no_rawat "+
+                    "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
+                    "inner join petugas on penilaian_ulang_nyeri_comfort.nip=petugas.nip where "+                      
+                    "penilaian_ulang_nyeri_comfort.tanggal between ? and ? and (reg_periksa.no_rawat like ? or pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or penilaian_ulang_nyeri_comfort.nip like ? or petugas.nama like ?) "+
+                    "order by penilaian_ulang_nyeri_comfort.tanggal");
+            }
+                
+            try {
+                if(TCari.getText().toString().trim().equals("")){
+                    ps.setString(1,Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:00");
+                    ps.setString(2,Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59");
+                }else{
+                    ps.setString(1,Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:00");
+                    ps.setString(2,Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59");
+                    ps.setString(3,"%"+TCari.getText()+"%");
+                    ps.setString(4,"%"+TCari.getText()+"%");
+                    ps.setString(5,"%"+TCari.getText()+"%");
+                    ps.setString(6,"%"+TCari.getText()+"%");
+                    ps.setString(7,"%"+TCari.getText()+"%");
+                }
+                    
+                rs=ps.executeQuery();
+                while(rs.next()){
+                    tabMode.addRow(new String[]{
+                        rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("tgl_lahir"),rs.getString("jk"),rs.getString("tanggal"),
+                        rs.getString("kewaspadaan"),rs.getString("nilaikewaspadaan"),rs.getString("ketenangan"),rs.getString("nilaiketenangan"),rs.getString("pernapasan"),rs.getString("nilaipernapasan"),
+                        rs.getString("menangis"),rs.getString("nilaimenangis"),rs.getString("pergerakan"),rs.getString("nilaipergerakan"),rs.getString("tonus"),rs.getString("nilaitonus"),
+                        rs.getString("wajah"),rs.getString("nilaiwajah"),rs.getString("darah"),rs.getString("nilaidarah"),rs.getString("jantung"),rs.getString("nilaijantung"),
+                        rs.getString("hasilnyeri"),rs.getString("ket_nyeri"),rs.getString("nyeri"),
+                        rs.getString("lokasi"),rs.getString("durasi"),rs.getString("frekuensi"),rs.getString("nyeri_hilang"),rs.getString("ket_nyeri_hilang"),rs.getString("nip"),rs.getString("nama")
+                    });
+                }
+            } catch (Exception e) {
+                System.out.println("Notif : "+e);
+            } finally{
+                if(rs!=null){
+                    rs.close();
+                }
+                if(ps!=null){
+                    ps.close();
+                }
+            }
+        }catch(SQLException e){
+            System.out.println("Notifikasi : "+e);
+        }
+        LCount.setText(""+tabMode.getRowCount());
+    }
+    
+    public void emptTeks() {
+        Tanggal.setDate(new Date());
+        Nyeri.setSelectedIndex(0);        
+        Lokasi.setText("");        
+        Durasi.setText("");
+        NyeriHilang.setSelectedIndex(0);
+        KetNyeri.setText("");
+        Waspada.setSelectedIndex(0);
+        Ketenangan.setSelectedIndex(0);
+        Pernapasan.setSelectedIndex(0);
+        Menangis.setSelectedIndex(0);
+        Pergerakan.setSelectedIndex(0);
+        Tonus.setSelectedIndex(0);
+        Tegangan.setSelectedIndex(0);
+        Tekanan.setSelectedIndex(0);
+        Denyut.setSelectedIndex(0);
+        NilaiWaspada.setText("1");
+        NilaiKetenangan.setText("1");
+        NilaiPernapasan.setText("1");
+        NilaiMenangis.setText("1");
+        NilaiPergerakan.setText("1");
+        NilaiTonus.setText("1");
+        NilaiTegangan.setText("1");
+        NilaiTekanan.setText("1");
+        NilaiDenyut.setText("1");
+        SkalaNyeri1.setText("9");
+        KeteranganPenilaianNyeri.setText("9-18 : Sedasi dalam");
+        BtnPrint.setEnabled(false);
+        Nyeri.requestFocus();
+    } 
+
+    private void getData() {
+        if(tbObat.getSelectedRow()!= -1){
+            TNoRw.setText(tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()); 
+            TNoRM.setText(tbObat.getValueAt(tbObat.getSelectedRow(),1).toString());
+            TPasien.setText(tbObat.getValueAt(tbObat.getSelectedRow(),2).toString());
+            TglLahir.setText(tbObat.getValueAt(tbObat.getSelectedRow(),3).toString());
+            JK.setText(tbObat.getValueAt(tbObat.getSelectedRow(),4).toString());                     
+            Waspada.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),6).toString());
+            NilaiWaspada.setText(tbObat.getValueAt(tbObat.getSelectedRow(),7).toString());
+            Ketenangan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),8).toString());
+            NilaiKetenangan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),9).toString());
+            Pernapasan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),10).toString());
+            NilaiPernapasan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),11).toString());
+            Menangis.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),12).toString());
+            NilaiMenangis.setText(tbObat.getValueAt(tbObat.getSelectedRow(),13).toString());
+            Pergerakan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),14).toString());
+            NilaiPergerakan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),15).toString());
+            Tonus.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),16).toString());
+            NilaiTonus.setText(tbObat.getValueAt(tbObat.getSelectedRow(),17).toString());
+            Tegangan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString());
+            NilaiTegangan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString());
+            Tekanan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),20).toString());
+            NilaiTekanan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),21).toString());
+            Denyut.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),22).toString());
+            NilaiDenyut.setText(tbObat.getValueAt(tbObat.getSelectedRow(),23).toString());
+            SkalaNyeri1.setText(tbObat.getValueAt(tbObat.getSelectedRow(),24).toString());
+            KeteranganPenilaianNyeri.setText(tbObat.getValueAt(tbObat.getSelectedRow(),25).toString());
+            Nyeri.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),26).toString());
+            Lokasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),27).toString());
+            Durasi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),28).toString());
+            Frekuensi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),29).toString());
+            NyeriHilang.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),30).toString());
+            KetNyeri.setText(tbObat.getValueAt(tbObat.getSelectedRow(),31).toString());
+            Jam.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString().substring(11,13));
+            Menit.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString().substring(14,16));
+            Detik.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString().substring(17,19));
+            Valid.SetTgl(Tanggal,tbObat.getValueAt(tbObat.getSelectedRow(),5).toString());  
+        }
+    }
+    private void isRawat() {
+         Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='"+TNoRw.getText()+"' ",TNoRM);
+    }
+
+    private void isPsien() {
+        try {
+            ps=koneksi.prepareStatement("select pasien.nm_pasien,pasien.jk,date_format(pasien.tgl_lahir,'%d-%m-%Y') as lahir from pasien where pasien.no_rkm_medis=?");
+            try {
+                ps.setString(1,TNoRM.getText());
+                rs=ps.executeQuery();
+                if(rs.next()){
+                    TPasien.setText(rs.getString("nm_pasien"));
+                    JK.setText(rs.getString("jk"));
+                    TglLahir.setText(rs.getString("lahir"));
+                }
+            } catch (Exception e) {
+                System.out.println("Notif : "+e);
+            }finally {
+                if(rs!=null){
+                    rs.close();
+                }
+                if(ps!=null){
+                    ps.close();
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notif : "+e);
+        }
+    }
+    
+    public void setNoRm(String norwt, Date tgl2) {
+        TNoRw.setText(norwt);
+        TCari.setText(norwt);
+        Sequel.cariIsi("select reg_periksa.tgl_registrasi from reg_periksa where reg_periksa.no_rawat='"+norwt+"'", DTPCari1);
+        DTPCari2.setDate(tgl2);
+        isRawat();
+        isPsien();
+        ChkInput.setSelected(true);
+        isForm();
+        runBackground(() ->tampil());
+    }
+    
+    private void isForm(){
+        if(ChkInput.isSelected()==true){
+            ChkInput.setVisible(false);
+            PanelInput.setPreferredSize(new Dimension(WIDTH,300));
+            FormInput.setVisible(true);      
+            ChkInput.setVisible(true);
+        }else if(ChkInput.isSelected()==false){           
+            ChkInput.setVisible(false);            
+            PanelInput.setPreferredSize(new Dimension(WIDTH,20));
+            FormInput.setVisible(false);      
+            ChkInput.setVisible(true);
+        }
+    }
+    
+    public void isCek(){
+        BtnSimpan.setEnabled(akses.getpenilaian_ulang_nyeri_comfort());
+        BtnHapus.setEnabled(akses.getpenilaian_ulang_nyeri_comfort());
+        BtnEdit.setEnabled(akses.getpenilaian_ulang_nyeri_comfort());
+        BtnPrint.setEnabled(akses.getpenilaian_ulang_nyeri_comfort()); 
+        if(akses.getjml2()>=1){
+            NIP.setEditable(false);
+            btnPetugas.setEnabled(false);
+            NIP.setText(akses.getkode());
+            NamaPetugas.setText(Sequel.CariPetugas(NIP.getText()));;
+            if(NamaPetugas.getText().equals("")){
+                NIP.setText("");
+                JOptionPane.showMessageDialog(null,"User login bukan petugas...!!");
+            }
+        }            
+    }
+
+    private void jam(){
+        ActionListener taskPerformer = new ActionListener(){
+            private int nilai_jam;
+            private int nilai_menit;
+            private int nilai_detik;
+            public void actionPerformed(ActionEvent e) {
+                String nol_jam = "";
+                String nol_menit = "";
+                String nol_detik = "";
+                
+                Date now = Calendar.getInstance().getTime();
+
+                // Mengambil nilaj JAM, MENIT, dan DETIK Sekarang
+                if(ChkKejadian.isSelected()==true){
+                    nilai_jam = now.getHours();
+                    nilai_menit = now.getMinutes();
+                    nilai_detik = now.getSeconds();
+                }else if(ChkKejadian.isSelected()==false){
+                    nilai_jam =Jam.getSelectedIndex();
+                    nilai_menit =Menit.getSelectedIndex();
+                    nilai_detik =Detik.getSelectedIndex();
+                }
+
+                // Jika nilai JAM lebih kecil dari 10 (hanya 1 digit)
+                if (nilai_jam <= 9) {
+                    // Tambahkan "0" didepannya
+                    nol_jam = "0";
+                }
+                // Jika nilai MENIT lebih kecil dari 10 (hanya 1 digit)
+                if (nilai_menit <= 9) {
+                    // Tambahkan "0" didepannya
+                    nol_menit = "0";
+                }
+                // Jika nilai DETIK lebih kecil dari 10 (hanya 1 digit)
+                if (nilai_detik <= 9) {
+                    // Tambahkan "0" didepannya
+                    nol_detik = "0";
+                }
+                // Membuat String JAM, MENIT, DETIK
+                String jam = nol_jam + Integer.toString(nilai_jam);
+                String menit = nol_menit + Integer.toString(nilai_menit);
+                String detik = nol_detik + Integer.toString(nilai_detik);
+                // Menampilkan pada Layar
+                //tampil_jam.setText("  " + jam + " : " + menit + " : " + detik + "  ");
+                Jam.setSelectedItem(jam);
+                Menit.setSelectedItem(menit);
+                Detik.setSelectedItem(detik);
+            }
+        };
+        // Timer
+        new Timer(1000, taskPerformer).start();
+    }
+
+    private void ganti() {
+        if(Sequel.mengedittf("penilaian_ulang_nyeri_comfort","tanggal=? and no_rawat=?","no_rawat=?,tanggal=?,kewaspadaan=?,nilaikewaspadaan=?,ketenangan=?,nilaiketenangan=?,pernapasan=?,nilaipernapasan=?,"+
+                "menangis=?,nilaimenangis=?,pergerakan=?,nilaipergerakan=?,tonus=?,nilaitonus=?,wajah=?,nilaiwajah=?,darah=?,nilaidarah=?,jantung=?,nilaijantung=?,"
+                + "hasilnyeri=?,ket_nyeri=?,nyeri=?,lokasi=?,durasi=?,frekuensi=?,nyeri_hilang=?,ket_nyeri_hilang=?,nip=?",31,new String[]{
+                
+                TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
+                Waspada.getSelectedItem().toString(),NilaiWaspada.getText(),Ketenangan.getSelectedItem().toString(),NilaiKetenangan.getText(),Pernapasan.getSelectedItem().toString(),NilaiPernapasan.getText(),Menangis.getSelectedItem().toString(),
+                NilaiMenangis.getText(),Pergerakan.getSelectedItem().toString(),NilaiPergerakan.getText(),Tonus.getSelectedItem().toString(),NilaiTonus.getText(),Tegangan.getSelectedItem().toString(),NilaiTegangan.getText(),
+                Tekanan.getSelectedItem().toString(),NilaiTekanan.getText(),Denyut.getSelectedItem().toString(),NilaiDenyut.getText(),
+                SkalaNyeri1.getText(),KeteranganPenilaianNyeri.getText(),Nyeri.getSelectedItem().toString(),Lokasi.getText(),Durasi.getText(),Frekuensi.getText(),
+                NyeriHilang.getSelectedItem().toString(),KetNyeri.getText(),NIP.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),5).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
+            
+            })==true){
+            tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),0);
+            tbObat.setValueAt(TNoRM.getText(),tbObat.getSelectedRow(),1);
+            tbObat.setValueAt(TPasien.getText(),tbObat.getSelectedRow(),2);
+            tbObat.setValueAt(TglLahir.getText(),tbObat.getSelectedRow(),3);
+            tbObat.setValueAt(JK.getText(),tbObat.getSelectedRow(),4);
+            tbObat.setValueAt(Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),tbObat.getSelectedRow(),5);
+            tbObat.setValueAt(Waspada.getSelectedItem().toString(),tbObat.getSelectedRow(),6);
+            tbObat.setValueAt(NilaiWaspada.getText(),tbObat.getSelectedRow(),7);
+            tbObat.setValueAt(Ketenangan.getSelectedItem().toString(),tbObat.getSelectedRow(),8);
+            tbObat.setValueAt(NilaiKetenangan.getText(),tbObat.getSelectedRow(),9);
+            tbObat.setValueAt(Pernapasan.getSelectedItem().toString(),tbObat.getSelectedRow(),10);
+            tbObat.setValueAt(NilaiPernapasan.getText(),tbObat.getSelectedRow(),11);
+            tbObat.setValueAt(Menangis.getSelectedItem().toString(),tbObat.getSelectedRow(),12);
+            tbObat.setValueAt(NilaiMenangis.getText(),tbObat.getSelectedRow(),13);
+            tbObat.setValueAt(Pergerakan.getSelectedItem().toString(),tbObat.getSelectedRow(),14);
+            tbObat.setValueAt(NilaiPergerakan.getText(),tbObat.getSelectedRow(),15);
+            tbObat.setValueAt(Tonus.getSelectedItem().toString(),tbObat.getSelectedRow(),16);
+            tbObat.setValueAt(NilaiTonus.getText(),tbObat.getSelectedRow(),17);
+            tbObat.setValueAt(Tegangan.getSelectedItem().toString(),tbObat.getSelectedRow(),18);
+            tbObat.setValueAt(NilaiTegangan.getText(),tbObat.getSelectedRow(),19);
+            tbObat.setValueAt(Tekanan.getSelectedItem().toString(),tbObat.getSelectedRow(),20);
+            tbObat.setValueAt(NilaiTekanan.getText(),tbObat.getSelectedRow(),21);
+            tbObat.setValueAt(Denyut.getSelectedItem().toString(),tbObat.getSelectedRow(),22);
+            tbObat.setValueAt(NilaiDenyut.getText(),tbObat.getSelectedRow(),23);
+            tbObat.setValueAt(SkalaNyeri1.getText(),tbObat.getSelectedRow(),24);
+            tbObat.setValueAt(KeteranganPenilaianNyeri.getText(),tbObat.getSelectedRow(),25);
+            tbObat.setValueAt(Nyeri.getSelectedItem().toString(),tbObat.getSelectedRow(),26);
+            tbObat.setValueAt(Lokasi.getText(),tbObat.getSelectedRow(),27);
+            tbObat.setValueAt(Durasi.getText(),tbObat.getSelectedRow(),28);
+            tbObat.setValueAt(Frekuensi.getText(),tbObat.getSelectedRow(),29);
+            tbObat.setValueAt(NyeriHilang.getSelectedItem().toString(),tbObat.getSelectedRow(),30);
+            tbObat.setValueAt(KetNyeri.getText(),tbObat.getSelectedRow(),31);     
+            tbObat.setValueAt(NIP.getText(),tbObat.getSelectedRow(),32);
+            tbObat.setValueAt(NamaPetugas.getText(),tbObat.getSelectedRow(),33);
+            emptTeks();
+        }
+    }
+
+    private void hapus() {
+        if(Sequel.queryu2tf("delete from penilaian_ulang_nyeri_comfort where tanggal=? and no_rawat=?",2,new String[]{
+            tbObat.getValueAt(tbObat.getSelectedRow(),5).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
+        })==true){
+            tabMode.removeRow(tbObat.getSelectedRow());
+            emptTeks();
+            LCount.setText(""+tabMode.getRowCount());
+        }else{
+            JOptionPane.showMessageDialog(null,"Gagal menghapus..!!");
+        }
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
+    }
+    
+}

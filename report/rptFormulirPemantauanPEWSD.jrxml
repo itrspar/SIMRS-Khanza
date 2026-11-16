@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Created with Jaspersoft Studio version 6.17.0.final using JasperReports Library version 5.2.0  -->
+<!-- Created with Jaspersoft Studio version 6.8.0.final using JasperReports Library version 6.8.0-2ed8dfabb690ff337a5797129f2cd92902b0c87b  -->
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="null" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="0f505995-42c1-4cc5-b34d-0896041d3a11">
 	<property name="ireport.zoom" value="1.5"/>
 	<property name="ireport.x" value="0"/>
@@ -95,10 +95,6 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 		<property name="com.jaspersoft.studio.field.label" value="parameter_total"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="pemantauan_pews_dewasa"/>
 	</field>
-	<field name="lahir" class="java.sql.Timestamp">
-		<property name="com.jaspersoft.studio.field.label" value="lahir"/>
-		<property name="com.jaspersoft.studio.field.tree.path" value="lahir"/>
-	</field>
 	<field name="parameter_tekanan_darah_sistolik" class="java.lang.String"/>
 	<field name="skor_tekanan_darah_sistolik" class="java.lang.String"/>
 	<field name="parameter_laju_jantung" class="java.lang.String"/>
@@ -107,232 +103,224 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 	<field name="skor_kesadaran" class="java.lang.String"/>
 	<field name="parameter_temperatur" class="java.lang.String"/>
 	<field name="skor_temperatur" class="java.lang.String"/>
+	<field name="tmp_lahir" class="java.lang.String"/>
+	<field name="tgl_lahir" class="java.lang.String"/>
 	<background>
 		<band splitType="Stretch"/>
 	</background>
 	<title>
-		<band height="148" splitType="Stretch">
+		<band height="161" splitType="Stretch">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<staticText>
-				<reportElement x="0" y="54" width="552" height="23" uuid="ac6b5ade-def5-4da3-a9ec-6b5ba71a59b8"/>
-				<textElement textAlignment="Center">
-					<font fontName="Tahoma" size="11" isBold="false"/>
+				<reportElement mode="Opaque" x="0" y="89" width="555" height="17" backcolor="#F0F0DC" uuid="2a57134f-f1a0-4c11-88fb-74393879ba53"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[PEMANTAUAN EWS DEWASA]]></text>
 			</staticText>
-			<staticText>
-				<reportElement mode="Transparent" x="5" y="87" width="70" height="14" forecolor="#000000" backcolor="#F0F0DC" uuid="b2cdf71f-db7d-4272-8d62-f12f21abeefc"/>
+			<rectangle>
+				<reportElement mode="Transparent" x="0" y="90" width="555" height="61" uuid="46981f45-f4b3-4f5d-99b0-689b333846c4"/>
+				<graphicElement>
+					<pen lineWidth="0.75"/>
+				</graphicElement>
+			</rectangle>
+			<textField>
+				<reportElement x="79" y="109" width="211" height="11" uuid="ec292d2f-40bb-4b4e-b0ad-a32299f77610">
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
 				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9" isBold="false"/>
+					<font fontName="Tahoma" size="8" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{nm_pasien}]]></textFieldExpression>
+			</textField>
+			<textField pattern="dd/MM/yyyy">
+				<reportElement x="79" y="134" width="211" height="11" uuid="2d02c1dc-15fb-42ca-b46b-7c522f4ff365">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{tmp_lahir}+" / "+$F{tgl_lahir}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement mode="Transparent" x="79" y="121" width="126" height="11" uuid="5e9ced6f-2679-4df3-a2f4-35da55943e04">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{no_rkm_medis}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="2" y="121" width="50" height="11" uuid="2742204b-2643-4ceb-842c-6c58d7ba10ac">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Nomor RM]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="71" y="121" width="7" height="11" uuid="857c7a61-03d6-4a96-8ce0-72b646d765dc">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="71" y="109" width="7" height="11" uuid="e2344cb8-1bc0-4fd2-8f17-c6ce41bfd2ae">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2" y="109" width="50" height="11" uuid="a0ed4b38-263e-43e1-8a1b-85ade441e1e0">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[Nama Pasien]]></text>
 			</staticText>
 			<staticText>
-				<reportElement mode="Transparent" x="390" y="87" width="33" height="14" forecolor="#000000" backcolor="#F0F0DC" uuid="3236cf36-103e-46d4-9899-59f27cdde081">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9" isBold="false"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<text><![CDATA[No. RM]]></text>
-			</staticText>
-			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="430" y="87" width="118" height="14" uuid="e895e828-344b-4070-a63d-9a55d5c6707e"/>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{no_rkm_medis}]]></textFieldExpression>
-			</textField>
-			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="86" y="87" width="294" height="14" uuid="fe286446-47d7-4409-827a-27798355f33b">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{nm_pasien}]]></textFieldExpression>
-			</textField>
-			<line>
-				<reportElement positionType="FixRelativeToBottom" x="0" y="83" width="552" height="1" uuid="b051233e-5001-4c74-8ced-5f8ee0c151dd"/>
-				<graphicElement>
-					<pen lineWidth="1.0"/>
-				</graphicElement>
-			</line>
-			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="430" y="103" width="118" height="14" uuid="2968fada-116f-49a6-96b7-f62bfc77c5ec">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{jk}.replaceAll("L","Laki-Laki").replaceAll("P","Perempuan")]]></textFieldExpression>
-			</textField>
-			<staticText>
-				<reportElement mode="Transparent" x="5" y="103" width="70" height="14" forecolor="#000000" backcolor="#F0F0DC" uuid="7a7bf6f5-ae25-4817-90b4-6345d5201650"/>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9" isBold="false"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<text><![CDATA[Tgl. Lahir/Umur]]></text>
-			</staticText>
-			<staticText>
-				<reportElement mode="Transparent" x="390" y="103" width="33" height="14" forecolor="#000000" backcolor="#F0F0DC" uuid="89482fee-9044-480f-8806-a383293ab5ca">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9" isBold="false"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<text><![CDATA[JK]]></text>
-			</staticText>
-			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="86" y="103" width="294" height="14" uuid="7dd40592-503c-46e9-97ef-935c16e50183"/>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[new SimpleDateFormat("dd MMMM yyyy", new java.util.Locale("id")).format($F{lahir})+" / "+$F{umurdaftar}+" "+$F{sttsumur}]]></textFieldExpression>
-			</textField>
-			<line>
-				<reportElement positionType="FixRelativeToBottom" x="0" y="120" width="552" height="1" uuid="16e9bae6-6e07-45d0-8856-db2643093370"/>
-				<graphicElement>
-					<pen lineWidth="1.0"/>
-				</graphicElement>
-			</line>
-			<staticText>
-				<reportElement mode="Transparent" x="5" y="123" width="70" height="14" forecolor="#000000" backcolor="#F0F0DC" uuid="62291206-97ef-412e-bf96-895885c5df57">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9" isBold="false"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<text><![CDATA[Diagnosa Medis]]></text>
-			</staticText>
-			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="86" y="123" width="462" height="25" uuid="b36c028c-bfbc-40ee-a7ea-e84d7876a778">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<textElement textAlignment="Left" verticalAlignment="Top">
-					<font fontName="Tahoma" size="9"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$P{diagnosa}]]></textFieldExpression>
-			</textField>
-			<line>
-				<reportElement positionType="FixRelativeToBottom" x="0" y="83" width="1" height="65" uuid="9dc6fc44-0a20-46c2-a659-b10fd68cf311">
+				<reportElement x="2" y="133" width="68" height="11" uuid="b5922ef7-2f97-4749-9c7f-820590fa3836">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Tempat / Tgl. lahir]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="71" y="134" width="7" height="11" uuid="ac136de2-b994-4a04-80ab-f43074b7b07f">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[:]]></text>
+			</staticText>
+			<line>
+				<reportElement x="0" y="106" width="555" height="1" uuid="145e929f-7a27-4ab0-bf73-dc0927239cdf">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
 				<graphicElement>
-					<pen lineWidth="1.0"/>
+					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement positionType="FixRelativeToBottom" x="552" y="83" width="1" height="65" uuid="bc504372-aece-4974-afd4-7fb7aeff76e1">
-					<property name="com.jaspersoft.studio.unit.height" value="px"/>
-				</reportElement>
+				<reportElement x="0" y="81" width="555" height="2" uuid="0fc0eb98-671b-4c63-bce2-241e513cecc8"/>
 				<graphicElement>
-					<pen lineWidth="1.0"/>
+					<pen lineWidth="2.0" lineStyle="Double"/>
 				</graphicElement>
 			</line>
 			<textField>
-				<reportElement x="2" y="14" width="553" height="14" uuid="f5d3d08d-0809-410f-8756-9e31a7699a9d"/>
-				<textElement textAlignment="Center">
+				<reportElement x="409" y="20" width="137" height="15" uuid="ed00eea9-4a7a-441d-837b-6305d9966523"/>
+				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$P{alamatrs}+", "+$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{alamatrs}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="2" y="35" width="553" height="14" uuid="537f253e-aec6-40bf-97a8-b2ccfe703c7e"/>
-				<textElement textAlignment="Center">
+				<reportElement x="409" y="42" width="137" height="18" uuid="ac67ace3-e65f-4027-b47f-fcb8874f8a82"/>
+				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA["E-mail : "+$P{emailrs}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="2" y="25" width="553" height="14" uuid="722b97cb-9258-40f5-bad8-c5208c2c9cca"/>
-				<textElement textAlignment="Center">
+				<reportElement x="409" y="6" width="137" height="15" forecolor="#000000" backcolor="#00FF00" uuid="bc8ca006-f335-41de-b679-15febbc8a108"/>
+				<textElement textAlignment="Left" verticalAlignment="Bottom">
+					<font fontName="Tahoma" size="9" isBold="true" isItalic="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="81" y="27" width="274" height="26" uuid="d41d3ad3-eb1d-4660-8079-4976a0f56d39"/>
+				<textElement>
+					<font fontName="Tahoma" size="14" isBold="true"/>
+				</textElement>
+				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="409" y="31" width="137" height="19" uuid="af0e5f96-6977-450a-9f43-45de1beefb83"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
+			</textField>
+			<image scaleImage="FillFrame" onErrorType="Blank">
+				<reportElement x="8" y="5" width="70" height="70" uuid="9c03c8d7-c444-4a1f-9956-5cce73a0fe8b"/>
+				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
+			</image>
+			<textField>
+				<reportElement x="409" y="54" width="137" height="18" uuid="8481c3e9-68e0-49db-b4e1-0e4730ff1931"/>
+				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$P{kontakrs}]]></textFieldExpression>
 			</textField>
 			<line>
-				<reportElement x="0" y="48" width="555" height="1" uuid="56e9bd23-953b-4400-88f5-322b4c2e1166"/>
+				<reportElement x="416" y="107" width="1" height="44" uuid="710bf0ce-8dc6-48af-bc8f-c5e5a2cd49de">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
 				<graphicElement>
-					<pen lineWidth="2.0" lineStyle="Double"/>
+					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</line>
-			<image scaleImage="FillFrame" onErrorType="Blank">
-				<reportElement x="0" y="2" width="48" height="45" uuid="b2640152-e831-4439-afe3-6ee54b99301f"/>
-				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
-			</image>
-			<textField>
-				<reportElement x="2" y="0" width="553" height="17" uuid="b29e9706-27fc-4bfb-8e04-1251b7a00dbb"/>
-				<textElement textAlignment="Center">
-					<font fontName="Tahoma" size="12"/>
+			<staticText>
+				<reportElement x="420" y="109" width="42" height="11" uuid="34858ad3-6902-474b-8016-c0d683827329">
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
+				<text><![CDATA[No. Rawat]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="462" y="109" width="7" height="11" uuid="9895c083-d2e9-477c-aea6-1cc40a699573">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[:]]></text>
+			</staticText>
+			<textField pattern="dd/MM/yyyy">
+				<reportElement x="470" y="109" width="84" height="11" uuid="732d1c41-c702-4c9b-a03a-a98a618488bd">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<textElement verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{no_rawat}]]></textFieldExpression>
 			</textField>
-			<staticText>
-				<reportElement mode="Transparent" x="423" y="87" width="7" height="14" forecolor="#000000" backcolor="#F0F0DC" uuid="5e7a00be-3a72-45d5-a9da-3d02cf9ef530">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9" isBold="false"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<text><![CDATA[:]]></text>
-			</staticText>
-			<staticText>
-				<reportElement mode="Transparent" x="423" y="103" width="7" height="14" forecolor="#000000" backcolor="#F0F0DC" uuid="66b81228-d420-427f-b0d2-e9bb65f7c415">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9" isBold="false"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<text><![CDATA[:]]></text>
-			</staticText>
-			<staticText>
-				<reportElement mode="Transparent" x="77" y="87" width="7" height="14" forecolor="#000000" backcolor="#F0F0DC" uuid="931656cf-6f92-493b-98c8-5719acbbebf6">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9" isBold="false"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<text><![CDATA[:]]></text>
-			</staticText>
-			<staticText>
-				<reportElement mode="Transparent" x="77" y="103" width="7" height="14" forecolor="#000000" backcolor="#F0F0DC" uuid="aaa90458-5d49-45b6-9232-754a8bb21de8">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9" isBold="false"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<text><![CDATA[:]]></text>
-			</staticText>
-			<staticText>
-				<reportElement mode="Transparent" x="77" y="123" width="7" height="14" forecolor="#000000" backcolor="#F0F0DC" uuid="3593e2d8-ea56-4c6d-9477-4574f97b5fcb">
-					<property name="com.jaspersoft.studio.unit.width" value="px"/>
-				</reportElement>
-				<textElement verticalAlignment="Middle">
-					<font fontName="Tahoma" size="9" isBold="false"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<text><![CDATA[:]]></text>
-			</staticText>
 		</band>
 	</title>
 	<pageHeader>
@@ -396,7 +384,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 		</band>
 	</columnHeader>
 	<detail>
-		<band height="156" splitType="Stretch">
+		<band height="170" splitType="Stretch">
 			<staticText>
 				<reportElement positionType="Float" mode="Opaque" x="85" y="110" width="379" height="11" forecolor="#000000" backcolor="#F0F0DC" uuid="39d654c1-a0e6-4081-be04-e48415c7a484"/>
 				<box>
@@ -426,7 +414,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_laju_respirasi}]]></textFieldExpression>
@@ -437,13 +425,13 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_laju_respirasi}]]></textFieldExpression>
 			</textField>
 			<line>
-				<reportElement positionType="Float" x="84" y="0" width="1" height="156" uuid="fe0debe5-13d1-441c-89e8-ed19c7eeecaa">
+				<reportElement positionType="Float" x="84" y="0" width="1" height="168" uuid="fe0debe5-13d1-441c-89e8-ed19c7eeecaa">
 					<property name="com.jaspersoft.studio.unit.y" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
@@ -452,7 +440,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement positionType="Float" x="0" y="0" width="1" height="156" uuid="bee9aaaa-199f-42e0-8828-3cbdf5a8e539">
+				<reportElement positionType="Float" x="0" y="0" width="1" height="168" uuid="bee9aaaa-199f-42e0-8828-3cbdf5a8e539">
 					<property name="com.jaspersoft.studio.unit.x" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
@@ -461,7 +449,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement positionType="Float" x="552" y="0" width="1" height="156" uuid="556b7791-1090-4673-94d9-efe13381d163">
+				<reportElement positionType="Float" x="552" y="0" width="1" height="168" uuid="556b7791-1090-4673-94d9-efe13381d163">
 					<property name="com.jaspersoft.studio.unit.y" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
@@ -470,7 +458,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement positionType="Float" x="464" y="0" width="1" height="155" uuid="29bdadbc-2fcb-4469-9fe9-12267a833a8b">
+				<reportElement positionType="Float" x="464" y="0" width="1" height="167" uuid="29bdadbc-2fcb-4469-9fe9-12267a833a8b">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<graphicElement>
@@ -500,7 +488,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_saturasi_oksigen}]]></textFieldExpression>
@@ -512,7 +500,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_suplemen_oksigen}]]></textFieldExpression>
@@ -523,7 +511,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_saturasi_oksigen}]]></textFieldExpression>
@@ -534,7 +522,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_suplemen_oksigen}]]></textFieldExpression>
@@ -546,7 +534,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[1. Laju Respirasi]]></text>
@@ -558,7 +546,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[2. Saturasi Oksigen]]></text>
@@ -570,48 +558,40 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[3. Suplemen Oksigen]]></text>
 			</staticText>
 			<textField>
-				<reportElement positionType="Float" x="86" y="123" width="377" height="31" uuid="2e4a7549-2160-4efb-93bf-988e56009093">
+				<reportElement positionType="Float" x="86" y="123" width="377" height="44" uuid="2e4a7549-2160-4efb-93bf-988e56009093">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[(Integer.parseInt($F{skor_total})==0 ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{parameter_total}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="466" y="123" width="84" height="31" uuid="1ae01361-7587-4c10-82f1-2106d9bbf4a1">
-					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				<reportElement positionType="Float" x="466" y="123" width="84" height="44" uuid="1ae01361-7587-4c10-82f1-2106d9bbf4a1">
 					<printWhenExpression><![CDATA[(Integer.parseInt($F{skor_total})==0 ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_total}]]></textFieldExpression>
 			</textField>
 			<line>
-				<reportElement positionType="Float" x="1" y="155" width="552" height="1" uuid="3ff6d89e-2612-4e8a-9df4-2fd636eff662">
+				<reportElement positionType="Float" x="1" y="168" width="552" height="1" uuid="3ff6d89e-2612-4e8a-9df4-2fd636eff662">
 					<property name="com.jaspersoft.studio.unit.y" value="px"/>
 				</reportElement>
 				<graphicElement>
 					<pen lineWidth="1.0"/>
 				</graphicElement>
 			</line>
-			<textField>
-				<reportElement positionType="Float" x="2" y="70" width="81" height="85" uuid="40565fc1-eb23-4a42-8c36-2a263be7c805"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle">
-					<font fontName="Tahoma" size="7"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$F{nip}+" "+$F{nama}]]></textFieldExpression>
-			</textField>
 			<staticText>
 				<reportElement positionType="Float" mode="Opaque" x="465" y="110" width="86" height="11" forecolor="#000000" backcolor="#F0F0DC" uuid="c5f241b7-707c-4bef-bf60-15dd5f90818c"/>
 				<box>
@@ -631,7 +611,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[4. Tekanan Darah Sistolik]]></text>
@@ -643,7 +623,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[5. Laju Jantung]]></text>
@@ -655,7 +635,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[6. Kesadaran]]></text>
@@ -667,7 +647,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[7. Temperatur]]></text>
@@ -679,7 +659,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_tekanan_darah_sistolik}]]></textFieldExpression>
@@ -691,7 +671,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_laju_jantung}]]></textFieldExpression>
@@ -703,7 +683,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_kesadaran}]]></textFieldExpression>
@@ -715,7 +695,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_temperatur}]]></textFieldExpression>
@@ -726,7 +706,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_tekanan_darah_sistolik}]]></textFieldExpression>
@@ -737,7 +717,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_laju_jantung}]]></textFieldExpression>
@@ -748,7 +728,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_kesadaran}]]></textFieldExpression>
@@ -759,497 +739,497 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("0") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_temperatur}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="91" width="94" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="9a0a8898-8203-47f0-99e4-b02e1f1d6c2f">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="91" width="94" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="9a0a8898-8203-47f0-99e4-b02e1f1d6c2f">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[7. Temperatur]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="76" width="94" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="86b35f3d-f75d-496e-8166-576d80b46129">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="76" width="94" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="86b35f3d-f75d-496e-8166-576d80b46129">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[6. Kesadaran]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="61" width="94" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="527f0bf9-6312-464f-a103-7aad28944f73">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="61" width="94" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="527f0bf9-6312-464f-a103-7aad28944f73">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[5. Laju Jantung]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="46" width="94" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="4c1aa9ba-33d8-45f6-a3f7-ac32639c32d2">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="46" width="94" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="4c1aa9ba-33d8-45f6-a3f7-ac32639c32d2">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[4. Tekanan Darah Sistolik]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="31" width="94" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="82031965-8a4d-4c0b-98ae-a916f6fe95e2">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="31" width="94" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="82031965-8a4d-4c0b-98ae-a916f6fe95e2">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[3. Suplemen Oksigen]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="16" width="94" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="c558b9a2-de75-448a-8d19-d7770799f828">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="16" width="94" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="c558b9a2-de75-448a-8d19-d7770799f828">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[2. Saturasi Oksigen]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="1" width="94" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="94f012a0-38b1-4247-a1d9-afe2c7d89d4d">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="1" width="94" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="94f012a0-38b1-4247-a1d9-afe2c7d89d4d">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[1. Laju Respirasi]]></text>
 			</staticText>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="1" width="283" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="bc65f634-6de8-4a49-a6f9-13c78ce2ddab">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="1" width="283" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="bc65f634-6de8-4a49-a6f9-13c78ce2ddab">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_laju_respirasi}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="16" width="283" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="68bb5125-185d-47a5-86d8-b215f54fb946">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="16" width="283" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="68bb5125-185d-47a5-86d8-b215f54fb946">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_saturasi_oksigen}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="31" width="283" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="bf0085d3-b53e-4da9-be86-76c7ce8dd239">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="31" width="283" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="bf0085d3-b53e-4da9-be86-76c7ce8dd239">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_suplemen_oksigen}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="46" width="283" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="336f4f01-cae3-43b6-89b1-621231dfdd0f">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="46" width="283" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="336f4f01-cae3-43b6-89b1-621231dfdd0f">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_tekanan_darah_sistolik}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="61" width="283" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="2386dfb1-e2fb-4e1b-b6c3-7394d6380aae">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="61" width="283" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="2386dfb1-e2fb-4e1b-b6c3-7394d6380aae">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_laju_jantung}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="76" width="283" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="a35a9dcc-68f9-4d8d-b61f-51804d792768">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="76" width="283" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="a35a9dcc-68f9-4d8d-b61f-51804d792768">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_kesadaran}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="91" width="283" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="77e298ee-8e84-4b56-918d-a3ac3432c049">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="91" width="283" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="77e298ee-8e84-4b56-918d-a3ac3432c049">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_temperatur}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="1" width="84" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="879269f9-adc0-48af-bdc1-7886487360f6">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="1" width="84" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="879269f9-adc0-48af-bdc1-7886487360f6">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_laju_respirasi}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="16" width="84" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="9fd6cbf8-3c52-4d83-bc30-19a781f93436">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="16" width="84" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="9fd6cbf8-3c52-4d83-bc30-19a781f93436">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_saturasi_oksigen}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="31" width="84" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="131ca5b9-41ed-4c67-9f13-a9d19f662235">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="31" width="84" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="131ca5b9-41ed-4c67-9f13-a9d19f662235">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_suplemen_oksigen}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="46" width="84" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="7b35b197-d7b7-4676-a13f-12d03bf09382">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="46" width="84" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="7b35b197-d7b7-4676-a13f-12d03bf09382">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_tekanan_darah_sistolik}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="61" width="84" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="5b3a113e-9192-4e4d-857e-0ec1778d6f90">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="61" width="84" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="5b3a113e-9192-4e4d-857e-0ec1778d6f90">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_laju_jantung}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="76" width="84" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="bc308812-5803-4395-9205-2993ed528658">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="76" width="84" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="bc308812-5803-4395-9205-2993ed528658">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_kesadaran}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="91" width="84" height="14" forecolor="#00FF00" backcolor="#FFFF00" uuid="03cf469a-baba-4b10-9d36-757646f8b3b7">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="91" width="84" height="14" forecolor="#21A329" backcolor="#FFFF00" uuid="03cf469a-baba-4b10-9d36-757646f8b3b7">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("1") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_temperatur}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="1" width="94" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="49af1e1d-5bd3-4637-8d03-274bfc50e8a7">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="1" width="94" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="49af1e1d-5bd3-4637-8d03-274bfc50e8a7">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[1. Laju Respirasi]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="16" width="94" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="42ccc36e-bcfe-402a-b77b-e2eb7a9eb9ad">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="16" width="94" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="42ccc36e-bcfe-402a-b77b-e2eb7a9eb9ad">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[2. Saturasi Oksigen]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="31" width="94" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="aa5ec286-9882-4009-9ed2-49c5418a3458">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="31" width="94" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="aa5ec286-9882-4009-9ed2-49c5418a3458">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[3. Suplemen Oksigen]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="46" width="94" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="dabcaa9e-7328-4661-a675-cff18fb0abcf">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="46" width="94" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="dabcaa9e-7328-4661-a675-cff18fb0abcf">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[4. Tekanan Darah Sistolik]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="61" width="94" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="cc293d9d-11cc-430e-928d-c86c35a5d56e">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="61" width="94" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="cc293d9d-11cc-430e-928d-c86c35a5d56e">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[5. Laju Jantung]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="76" width="94" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="65311269-5a95-4938-9ef0-fa9b177f3baa">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="76" width="94" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="65311269-5a95-4938-9ef0-fa9b177f3baa">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[6. Kesadaran]]></text>
 			</staticText>
 			<staticText>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="91" width="94" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="cecffaf6-70b7-4338-a8ca-79e618e94028">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="91" width="94" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="cecffaf6-70b7-4338-a8ca-79e618e94028">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[7. Temperatur]]></text>
 			</staticText>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="91" width="283" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="2d821481-c0b7-450b-8df2-1dfc0189e977">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="91" width="283" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="2d821481-c0b7-450b-8df2-1dfc0189e977">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_temperatur}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="76" width="283" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="84b31e57-15f9-49e3-b126-d08c8e0a6a3b">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="76" width="283" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="84b31e57-15f9-49e3-b126-d08c8e0a6a3b">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_kesadaran}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="61" width="283" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="05549f2d-6002-4eab-8b96-331065970f87">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="61" width="283" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="05549f2d-6002-4eab-8b96-331065970f87">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_laju_jantung}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="46" width="283" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="83cb8f9f-3094-471e-92ba-c30892b8d10f">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="46" width="283" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="83cb8f9f-3094-471e-92ba-c30892b8d10f">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_tekanan_darah_sistolik}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="31" width="283" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="bf6284a8-5938-412d-aada-2e7a71dd815e">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="31" width="283" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="bf6284a8-5938-412d-aada-2e7a71dd815e">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_suplemen_oksigen}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="16" width="283" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="adaebb66-bec9-45eb-b5a9-5d606926bac3">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="16" width="283" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="adaebb66-bec9-45eb-b5a9-5d606926bac3">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_saturasi_oksigen}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="180" y="1" width="283" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="03086544-3f01-42b8-a8f2-8750baf9124b">
+				<reportElement positionType="Float" mode="Opaque" x="180" y="1" width="283" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="03086544-3f01-42b8-a8f2-8750baf9124b">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_laju_respirasi}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="1" width="84" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="6f3052a7-0ed0-4843-97cc-41ceef31e3eb">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="1" width="84" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="6f3052a7-0ed0-4843-97cc-41ceef31e3eb">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_laju_respirasi}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="16" width="84" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="5ca094d0-9031-4a0a-a781-1797a785b884">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="16" width="84" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="5ca094d0-9031-4a0a-a781-1797a785b884">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_saturasi_oksigen}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="31" width="84" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="7f058aa5-fa16-4ff8-9937-1708f60d5b8f">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="31" width="84" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="7f058aa5-fa16-4ff8-9937-1708f60d5b8f">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_suplemen_oksigen}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="46" width="84" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="9b68ef59-c89b-497a-ae0d-9b4169cea978">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="46" width="84" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="9b68ef59-c89b-497a-ae0d-9b4169cea978">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_tekanan_darah_sistolik}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="61" width="84" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="a8f038b9-4700-4906-828c-321de50c9de7">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="61" width="84" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="a8f038b9-4700-4906-828c-321de50c9de7">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_laju_jantung}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="76" width="84" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="63deece6-af33-4f44-bf2c-71c7519d9cd8">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="76" width="84" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="63deece6-af33-4f44-bf2c-71c7519d9cd8">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_kesadaran}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="91" width="84" height="14" forecolor="#FFFFFF" backcolor="#FFC800" uuid="8d045fbc-680e-413c-bbbf-7df088674e7e">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="91" width="84" height="14" forecolor="#4A249D" backcolor="#FFC800" uuid="8d045fbc-680e-413c-bbbf-7df088674e7e">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("2") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_temperatur}]]></textFieldExpression>
@@ -1261,7 +1241,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[1. Laju Respirasi]]></text>
@@ -1273,7 +1253,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_laju_respirasi}]]></textFieldExpression>
@@ -1284,7 +1264,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_laju_respirasi}]]></textFieldExpression>
@@ -1296,7 +1276,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[2. Saturasi Oksigen]]></text>
@@ -1308,7 +1288,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_saturasi_oksigen}]]></textFieldExpression>
@@ -1319,7 +1299,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_saturasi_oksigen}]]></textFieldExpression>
@@ -1331,7 +1311,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[3. Suplemen Oksigen]]></text>
@@ -1343,7 +1323,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_suplemen_oksigen}]]></textFieldExpression>
@@ -1354,7 +1334,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_suplemen_oksigen}]]></textFieldExpression>
@@ -1366,7 +1346,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[4. Tekanan Darah Sistolik]]></text>
@@ -1378,7 +1358,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_tekanan_darah_sistolik}]]></textFieldExpression>
@@ -1389,7 +1369,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_tekanan_darah_sistolik}]]></textFieldExpression>
@@ -1401,7 +1381,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[5. Laju Jantung]]></text>
@@ -1413,7 +1393,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_laju_jantung}]]></textFieldExpression>
@@ -1424,7 +1404,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_laju_jantung}]]></textFieldExpression>
@@ -1436,7 +1416,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[6. Kesadaran]]></text>
@@ -1448,7 +1428,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_kesadaran}]]></textFieldExpression>
@@ -1459,7 +1439,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_kesadaran}]]></textFieldExpression>
@@ -1471,7 +1451,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[7. Temperatur]]></text>
@@ -1483,7 +1463,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_temperatur}]]></textFieldExpression>
@@ -1494,7 +1474,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("3") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_temperatur}]]></textFieldExpression>
@@ -1506,7 +1486,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[1. Laju Respirasi]]></text>
@@ -1518,7 +1498,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_laju_respirasi}]]></textFieldExpression>
@@ -1529,7 +1509,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_respirasi}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_laju_respirasi}]]></textFieldExpression>
@@ -1541,7 +1521,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[2. Saturasi Oksigen]]></text>
@@ -1553,7 +1533,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_saturasi_oksigen}]]></textFieldExpression>
@@ -1564,7 +1544,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_saturasi_oksigen}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_saturasi_oksigen}]]></textFieldExpression>
@@ -1576,7 +1556,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[3. Suplemen Oksigen]]></text>
@@ -1588,7 +1568,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_suplemen_oksigen}]]></textFieldExpression>
@@ -1599,7 +1579,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_suplemen_oksigen}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_suplemen_oksigen}]]></textFieldExpression>
@@ -1611,7 +1591,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[4. Tekanan Darah Sistolik]]></text>
@@ -1623,7 +1603,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_tekanan_darah_sistolik}]]></textFieldExpression>
@@ -1634,7 +1614,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_tekanan_darah_sistolik}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_tekanan_darah_sistolik}]]></textFieldExpression>
@@ -1646,7 +1626,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[5. Laju Jantung]]></text>
@@ -1658,7 +1638,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_laju_jantung}]]></textFieldExpression>
@@ -1669,7 +1649,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_laju_jantung}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_laju_jantung}]]></textFieldExpression>
@@ -1681,7 +1661,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[6. Kesadaran]]></text>
@@ -1693,7 +1673,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_kesadaran}]]></textFieldExpression>
@@ -1704,7 +1684,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_kesadaran}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_kesadaran}]]></textFieldExpression>
@@ -1716,7 +1696,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7" isBold="false"/>
+					<font fontName="Tahoma" size="7" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[7. Temperatur]]></text>
@@ -1728,7 +1708,7 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[": "+$F{parameter_temperatur}]]></textFieldExpression>
@@ -1739,94 +1719,110 @@ inner join petugas on pemantauan_pews_dewasa.nip=petugas.nip]]>
 					<printWhenExpression><![CDATA[($F{skor_temperatur}.equals("7") ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_temperatur}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="123" width="377" height="31" forecolor="#00FF00" backcolor="#FFFF00" uuid="0cfa90bd-e117-47d8-971a-e51de64ab2ad">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="123" width="377" height="44" forecolor="#21A329" backcolor="#FFFF00" uuid="0cfa90bd-e117-47d8-971a-e51de64ab2ad">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[((Integer.parseInt($F{skor_total})>0)&&(Integer.parseInt($F{skor_total})<5) ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{parameter_total}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="123" width="84" height="31" forecolor="#00FF00" backcolor="#FFFF00" uuid="4045bccd-cf67-4a7f-b704-443bb7733c94">
-					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				<reportElement positionType="Float" mode="Opaque" x="466" y="123" width="84" height="44" forecolor="#21A329" backcolor="#FFFF00" uuid="4045bccd-cf67-4a7f-b704-443bb7733c94">
 					<printWhenExpression><![CDATA[((Integer.parseInt($F{skor_total})>0)&&(Integer.parseInt($F{skor_total})<5) ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_total}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="123" width="84" height="31" forecolor="#FFFFFF" backcolor="#FFC800" uuid="b4027aba-1235-445b-be4f-df51cf82c535">
-					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				<reportElement positionType="Float" mode="Opaque" x="466" y="123" width="84" height="44" forecolor="#4A249D" backcolor="#FFC800" uuid="b4027aba-1235-445b-be4f-df51cf82c535">
 					<printWhenExpression><![CDATA[((Integer.parseInt($F{skor_total})>=5)&&(Integer.parseInt($F{skor_total})<7) ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_total}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="123" width="377" height="31" forecolor="#FFFFFF" backcolor="#FFC800" uuid="33da0ac1-0607-48a3-87a9-9aa9a9c06f55">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="123" width="377" height="44" forecolor="#4A249D" backcolor="#FFC800" uuid="33da0ac1-0607-48a3-87a9-9aa9a9c06f55">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[((Integer.parseInt($F{skor_total})>=5)&&(Integer.parseInt($F{skor_total})<7) ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{parameter_total}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="123" width="84" height="31" forecolor="#FFFFFF" backcolor="#FF0000" uuid="3899fe9b-1f1b-4833-8928-690adb8582b1">
-					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				<reportElement positionType="Float" mode="Opaque" x="466" y="123" width="84" height="44" forecolor="#FFFFFF" backcolor="#FF0000" uuid="3899fe9b-1f1b-4833-8928-690adb8582b1">
 					<printWhenExpression><![CDATA[(($F{skor_total}.equals("7"))||($F{skor_total}.equals("8"))||($F{skor_laju_respirasi}.equals("7"))||($F{skor_tekanan_darah_sistolik}.equals("7"))||($F{skor_laju_jantung}.equals("7"))||($F{skor_kesadaran}.equals("7")) ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_total}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="123" width="377" height="31" forecolor="#FFFFFF" backcolor="#FF0000" uuid="c830ef2a-7f4e-4395-98af-d6a69719e96f">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="123" width="377" height="44" forecolor="#FFFFFF" backcolor="#FF0000" uuid="c830ef2a-7f4e-4395-98af-d6a69719e96f">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[(($F{skor_total}.equals("7"))||($F{skor_total}.equals("8"))||($F{skor_laju_respirasi}.equals("7"))||($F{skor_tekanan_darah_sistolik}.equals("7"))||($F{skor_laju_jantung}.equals("7"))||($F{skor_kesadaran}.equals("7")) ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{parameter_total}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" mode="Opaque" x="466" y="123" width="84" height="31" forecolor="#FFFFFF" backcolor="#0000FF" uuid="9a6ca07a-5a03-4fc2-aca2-fa8339d918fb">
+				<reportElement positionType="Float" mode="Opaque" x="466" y="123" width="84" height="44" forecolor="#FFFFFF" backcolor="#0000FF" uuid="9a6ca07a-5a03-4fc2-aca2-fa8339d918fb">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<printWhenExpression><![CDATA[(Integer.parseInt($F{skor_total})>8 ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{skor_total}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement positionType="Float" mode="Opaque" x="86" y="123" width="377" height="31" forecolor="#FFFFFF" backcolor="#0000FF" uuid="3dfce6b1-59d9-4d5d-aa48-93dbeaead3e0">
+				<reportElement positionType="Float" mode="Opaque" x="86" y="123" width="377" height="44" forecolor="#FFFFFF" backcolor="#0000FF" uuid="3dfce6b1-59d9-4d5d-aa48-93dbeaead3e0">
 					<printWhenExpression><![CDATA[(Integer.parseInt($F{skor_total})>8 ? Boolean.TRUE:Boolean.FALSE)]]></printWhenExpression>
 				</reportElement>
 				<textElement verticalAlignment="Top">
-					<font fontName="Tahoma" size="7"/>
+					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{parameter_total}]]></textFieldExpression>
+			</textField>
+			<componentElement>
+				<reportElement x="11" y="78" width="62" height="50" isRemoveLineWhenBlank="true" uuid="05c01fb1-16bc-4e4c-a860-35468a0f5bca">
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<jr:QRCode xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" errorCorrectionLevel="H">
+					<jr:codeExpression><![CDATA["'Dikeluarkan di "+$P{namars}+", Kabupaten/Kota "+$P{kotars}+" Ditandatangani secara elektronik oleh "+$F{nama}+" "+" ID "+$F{nip}+" "+$F{tanggal}]]></jr:codeExpression>
+				</jr:QRCode>
+			</componentElement>
+			<textField isStretchWithOverflow="true">
+				<reportElement positionType="Float" x="4" y="130" width="77" height="30" uuid="02d14c1c-1f54-477c-9258-0806f7f3d960"/>
+				<textElement textAlignment="Center">
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{nama}]]></textFieldExpression>
 			</textField>
 		</band>
 	</detail>

@@ -17,9 +17,10 @@ import fungsi.akses;
 import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.Dimension;
+import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.awt.event.WindowListener;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
@@ -29,6 +30,9 @@ import java.sql.ResultSet;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
 import javax.swing.event.DocumentEvent;
@@ -38,7 +42,10 @@ import javax.swing.table.TableColumn;
 import javax.swing.text.Document;
 import javax.swing.text.html.HTMLEditorKit;
 import javax.swing.text.html.StyleSheet;
+import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
 import kepegawaian.DlgCariDokter;
+import kepegawaian.DlgCariPegawai;
 
 
 /**
@@ -53,11 +60,14 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;
     private int i=0;
-    private DlgCariDokter dokter=new DlgCariDokter(null,false);
+    private DlgCariDokter dokter;
+    private DlgCariPegawai pegawai;
     private StringBuilder htmlContent;
     private String finger="";
     private JsonNode root;
     private String TANGGALMUNDUR="yes";
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
     
     /** Creates new form DlgRujuk
      * @param parent
@@ -68,8 +78,8 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         
         tabMode=new DefaultTableModel(null,new Object[]{
             "No.Rawat","No.RM","Nama Pasien","Tgl.Lahir","Kode Dokter","Nama Dokter","Tanggal","Kiriman Dari","Diagnosa Klinis",
-            "HTA","Jenis Prestasi","GS","CRL","DBP","FL","AC","TBJ","Usia Kehamilan","Plasenta Berimplatansi","Derajat Maturitas","Air Ketuban",
-            "Peluang Sex","Indeks Cairan Ketuban (ICK)","Kelainan Kongenital Mayor","Kesimpulan"
+            "HTA","Jenis Prestasi","GS","CRL","DBP","FL","AC","TBJ","Usia Kehamilan","Plasenta Berimplatansi","Derajat Maturitas","Air Ketuban","Janin",
+            "Peluang Kelamin Janin 1","Peluang Kelamin Janin 2","Peluang Kelamin Janin 3","Indeks Cairan Ketuban (ICK)","Kelainan Kongenital Mayor","Kesimpulan","NIP","Nama"
         }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -78,7 +88,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 25; i++) {
+        for (i = 0; i < 28; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(105);
@@ -125,10 +135,16 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }else if(i==21){
                 column.setPreferredWidth(69);
             }else if(i==22){
-                column.setPreferredWidth(147);
+                column.setPreferredWidth(69);
             }else if(i==23){
-                column.setPreferredWidth(160);
+                column.setPreferredWidth(69);
             }else if(i==24){
+                column.setPreferredWidth(69);   
+            }else if(i==25){
+                column.setPreferredWidth(147);
+            }else if(i==26){
+                column.setPreferredWidth(160);
+            }else if(i==27){
                 column.setPreferredWidth(300);
             }
         }
@@ -158,66 +174,20 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         KirimanDari.setDocument(new batasInput((int)50).getKata(KirimanDari));
         DiagnosaKlinis.setDocument(new batasInput((int)50).getKata(DiagnosaKlinis));
         HTA.setDocument(new batasInput((int)40).getKata(HTA));
-        JenisPrestasi.setDocument(new batasInput((int)30).getKata(JenisPrestasi));
-        UkuranKantong.setDocument(new batasInput((int)6).getKata(UkuranKantong));
-        UkuranBokong.setDocument(new batasInput((int)6).getKata(UkuranBokong));
-        DiameterBiparietal.setDocument(new batasInput((int)6).getKata(DiameterBiparietal));
-        PanjangFemur.setDocument(new batasInput((int)6).getKata(PanjangFemur));
-        LingkarAbdomen.setDocument(new batasInput((int)6).getKata(LingkarAbdomen));
-        TafsiranBerat.setDocument(new batasInput((int)6).getKata(TafsiranBerat));
+        JenisPrestasi.setDocument(new batasInput((int)100).getKata(JenisPrestasi));
+        UkuranKantong.setDocument(new batasInput((int)60).getKata(UkuranKantong));
+        UkuranBokong.setDocument(new batasInput((int)60).getKata(UkuranBokong));
+        DiameterBiparietal.setDocument(new batasInput((int)60).getKata(DiameterBiparietal));
+        PanjangFemur.setDocument(new batasInput((int)60).getKata(PanjangFemur));
+        LingkarAbdomen.setDocument(new batasInput((int)60).getKata(LingkarAbdomen));
+        TafsiranBerat.setDocument(new batasInput((int)60).getKata(TafsiranBerat));
         UsiaKehamilan.setDocument(new batasInput((int)15).getKata(UsiaKehamilan));
         Plasenta.setDocument(new batasInput((int)50).getKata(Plasenta));
         IndexCairan.setDocument(new batasInput((int)40).getKata(IndexCairan));
         Kelainan.setDocument(new batasInput((int)60).getKata(Kelainan));
         Kesimpulan.setDocument(new batasInput((int)200).getKata(Kesimpulan));
         TCari.setDocument(new batasInput((int)100).getKata(TCari));
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        dokter.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(dokter.getTable().getSelectedRow()!= -1){
-                    KdDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
-                    NmDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
-                    KdDokter.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
+             
         ChkAccor.setSelected(false);
         isPhoto();
         
@@ -305,20 +275,13 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         HTA = new widget.TextBox();
         jLabel32 = new widget.Label();
         DiagnosaKlinis = new widget.TextBox();
-        jLabel33 = new widget.Label();
-        UkuranKantong = new widget.TextBox();
         jLabel34 = new widget.Label();
-        UkuranBokong = new widget.TextBox();
         JenisPrestasi = new widget.TextBox();
         jLabel35 = new widget.Label();
         jLabel36 = new widget.Label();
-        DiameterBiparietal = new widget.TextBox();
         jLabel37 = new widget.Label();
-        PanjangFemur = new widget.TextBox();
         jLabel38 = new widget.Label();
-        LingkarAbdomen = new widget.TextBox();
         jLabel39 = new widget.Label();
-        TafsiranBerat = new widget.TextBox();
         jLabel40 = new widget.Label();
         UsiaKehamilan = new widget.TextBox();
         jLabel41 = new widget.Label();
@@ -336,6 +299,35 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         jLabel44 = new widget.Label();
         scrollPane17 = new widget.ScrollPane();
         Kesimpulan = new widget.TextArea();
+        jLabel128 = new widget.Label();
+        PeluangSex2 = new widget.ComboBox();
+        jLabel129 = new widget.Label();
+        PeluangSex3 = new widget.ComboBox();
+        Janin = new widget.ComboBox();
+        KdPeg = new widget.TextBox();
+        label15 = new widget.Label();
+        NmPeg = new widget.TextBox();
+        BtnPeg = new widget.Button();
+        jLabel132 = new widget.Label();
+        jLabel133 = new widget.Label();
+        jLabel137 = new widget.Label();
+        jLabel45 = new widget.Label();
+        scrollPane18 = new widget.ScrollPane();
+        UkuranKantong = new widget.TextArea();
+        jLabel139 = new widget.Label();
+        scrollPane19 = new widget.ScrollPane();
+        UkuranBokong = new widget.TextArea();
+        jLabel140 = new widget.Label();
+        scrollPane20 = new widget.ScrollPane();
+        DiameterBiparietal = new widget.TextArea();
+        jLabel138 = new widget.Label();
+        scrollPane21 = new widget.ScrollPane();
+        PanjangFemur = new widget.TextArea();
+        jLabel141 = new widget.Label();
+        scrollPane22 = new widget.ScrollPane();
+        LingkarAbdomen = new widget.TextArea();
+        scrollPane23 = new widget.ScrollPane();
+        TafsiranBerat = new widget.TextArea();
         internalFrame3 = new widget.InternalFrame();
         Scroll = new widget.ScrollPane();
         tbObat = new widget.Table();
@@ -356,6 +348,8 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         FormPass3 = new widget.PanelBiasa();
         btnAmbil = new widget.Button();
         BtnRefreshPhoto1 = new widget.Button();
+        BtnKirimOrthanc = new widget.Button();
+        btnAmbilKamera = new widget.Button();
         Scroll5 = new widget.ScrollPane();
         LoadHTML2 = new widget.editorpane();
         FormOrthan = new widget.PanelBiasa();
@@ -389,6 +383,11 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Hasil Pemeriksaan USG Kebidanan ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
@@ -545,7 +544,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         FormInput.setBackground(new java.awt.Color(255, 255, 255));
         FormInput.setBorder(null);
         FormInput.setName("FormInput"); // NOI18N
-        FormInput.setPreferredSize(new java.awt.Dimension(750, 373));
+        FormInput.setPreferredSize(new java.awt.Dimension(750, 535));
         FormInput.setLayout(null);
 
         TNoRw.setHighlighter(null);
@@ -627,7 +626,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         jSeparator1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(239, 244, 234)));
         jSeparator1.setName("jSeparator1"); // NOI18N
         FormInput.add(jSeparator1);
-        jSeparator1.setBounds(0, 70, 750, 1);
+        jSeparator1.setBounds(0, 110, 750, 1);
 
         label11.setText("Tanggal :");
         label11.setName("label11"); // NOI18N
@@ -636,7 +635,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         label11.setBounds(538, 40, 52, 23);
 
         Tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "05-02-2024 07:18:51" }));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "02-03-2026 09:17:49" }));
         Tanggal.setDisplayFormat("dd-MM-yyyy HH:mm:ss");
         Tanggal.setName("Tanggal"); // NOI18N
         Tanggal.setOpaque(false);
@@ -651,7 +650,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         jLabel30.setText("Kiriman Dari :");
         jLabel30.setName("jLabel30"); // NOI18N
         FormInput.add(jLabel30);
-        jLabel30.setBounds(0, 80, 83, 23);
+        jLabel30.setBounds(0, 120, 83, 23);
 
         KirimanDari.setFocusTraversalPolicyProvider(true);
         KirimanDari.setName("KirimanDari"); // NOI18N
@@ -661,12 +660,12 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }
         });
         FormInput.add(KirimanDari);
-        KirimanDari.setBounds(87, 80, 270, 23);
+        KirimanDari.setBounds(90, 120, 270, 23);
 
         jLabel31.setText("HTA :");
         jLabel31.setName("jLabel31"); // NOI18N
         FormInput.add(jLabel31);
-        jLabel31.setBounds(0, 110, 83, 23);
+        jLabel31.setBounds(0, 150, 83, 23);
 
         HTA.setFocusTraversalPolicyProvider(true);
         HTA.setName("HTA"); // NOI18N
@@ -676,12 +675,12 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }
         });
         FormInput.add(HTA);
-        HTA.setBounds(87, 110, 270, 23);
+        HTA.setBounds(90, 150, 270, 23);
 
         jLabel32.setText("Diagnosa Klinis :");
         jLabel32.setName("jLabel32"); // NOI18N
         FormInput.add(jLabel32);
-        jLabel32.setBounds(360, 80, 90, 23);
+        jLabel32.setBounds(360, 120, 90, 23);
 
         DiagnosaKlinis.setFocusTraversalPolicyProvider(true);
         DiagnosaKlinis.setName("DiagnosaKlinis"); // NOI18N
@@ -691,37 +690,12 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }
         });
         FormInput.add(DiagnosaKlinis);
-        DiagnosaKlinis.setBounds(454, 80, 270, 23);
-
-        jLabel33.setText("Ukuran Kantong Gestasi (GS) :");
-        jLabel33.setName("jLabel33"); // NOI18N
-        FormInput.add(jLabel33);
-        jLabel33.setBounds(0, 140, 165, 23);
-
-        UkuranKantong.setFocusTraversalPolicyProvider(true);
-        UkuranKantong.setName("UkuranKantong"); // NOI18N
-        UkuranKantong.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                UkuranKantongKeyPressed(evt);
-            }
-        });
-        FormInput.add(UkuranKantong);
-        UkuranKantong.setBounds(169, 140, 60, 23);
+        DiagnosaKlinis.setBounds(450, 120, 270, 23);
 
         jLabel34.setText("Ukuran Bokong - Kepala (CRL) :");
         jLabel34.setName("jLabel34"); // NOI18N
         FormInput.add(jLabel34);
-        jLabel34.setBounds(240, 140, 180, 23);
-
-        UkuranBokong.setFocusTraversalPolicyProvider(true);
-        UkuranBokong.setName("UkuranBokong"); // NOI18N
-        UkuranBokong.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                UkuranBokongKeyPressed(evt);
-            }
-        });
-        FormInput.add(UkuranBokong);
-        UkuranBokong.setBounds(424, 140, 60, 23);
+        jLabel34.setBounds(360, 190, 180, 23);
 
         JenisPrestasi.setFocusTraversalPolicyProvider(true);
         JenisPrestasi.setName("JenisPrestasi"); // NOI18N
@@ -731,77 +705,37 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }
         });
         FormInput.add(JenisPrestasi);
-        JenisPrestasi.setBounds(454, 110, 270, 23);
+        JenisPrestasi.setBounds(450, 150, 270, 23);
 
         jLabel35.setText("Jenis Prestasi :");
         jLabel35.setName("jLabel35"); // NOI18N
         FormInput.add(jLabel35);
-        jLabel35.setBounds(360, 110, 90, 23);
+        jLabel35.setBounds(360, 150, 90, 23);
 
         jLabel36.setText("Diameter Biparietal (DBP) :");
         jLabel36.setName("jLabel36"); // NOI18N
         FormInput.add(jLabel36);
-        jLabel36.setBounds(510, 140, 150, 23);
-
-        DiameterBiparietal.setFocusTraversalPolicyProvider(true);
-        DiameterBiparietal.setName("DiameterBiparietal"); // NOI18N
-        DiameterBiparietal.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                DiameterBiparietalKeyPressed(evt);
-            }
-        });
-        FormInput.add(DiameterBiparietal);
-        DiameterBiparietal.setBounds(664, 140, 60, 23);
+        jLabel36.setBounds(730, 190, 150, 23);
 
         jLabel37.setText("Panjang Femur (FL) :");
         jLabel37.setName("jLabel37"); // NOI18N
         FormInput.add(jLabel37);
-        jLabel37.setBounds(0, 170, 165, 23);
-
-        PanjangFemur.setFocusTraversalPolicyProvider(true);
-        PanjangFemur.setName("PanjangFemur"); // NOI18N
-        PanjangFemur.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                PanjangFemurKeyPressed(evt);
-            }
-        });
-        FormInput.add(PanjangFemur);
-        PanjangFemur.setBounds(169, 170, 60, 23);
+        jLabel37.setBounds(0, 270, 165, 23);
 
         jLabel38.setText("Lingkar Abdomen (AC) :");
         jLabel38.setName("jLabel38"); // NOI18N
         FormInput.add(jLabel38);
-        jLabel38.setBounds(240, 170, 180, 23);
-
-        LingkarAbdomen.setFocusTraversalPolicyProvider(true);
-        LingkarAbdomen.setName("LingkarAbdomen"); // NOI18N
-        LingkarAbdomen.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                LingkarAbdomenKeyPressed(evt);
-            }
-        });
-        FormInput.add(LingkarAbdomen);
-        LingkarAbdomen.setBounds(424, 170, 60, 23);
+        jLabel38.setBounds(360, 270, 180, 23);
 
         jLabel39.setText("Tafsiran berat Janin (TBJ) :");
         jLabel39.setName("jLabel39"); // NOI18N
         FormInput.add(jLabel39);
-        jLabel39.setBounds(510, 170, 150, 23);
-
-        TafsiranBerat.setFocusTraversalPolicyProvider(true);
-        TafsiranBerat.setName("TafsiranBerat"); // NOI18N
-        TafsiranBerat.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                TafsiranBeratKeyPressed(evt);
-            }
-        });
-        FormInput.add(TafsiranBerat);
-        TafsiranBerat.setBounds(664, 170, 60, 23);
+        jLabel39.setBounds(730, 270, 150, 23);
 
         jLabel40.setText("Usia Kehamilan Sesuai :");
         jLabel40.setName("jLabel40"); // NOI18N
         FormInput.add(jLabel40);
-        jLabel40.setBounds(0, 200, 165, 23);
+        jLabel40.setBounds(0, 350, 165, 23);
 
         UsiaKehamilan.setFocusTraversalPolicyProvider(true);
         UsiaKehamilan.setName("UsiaKehamilan"); // NOI18N
@@ -811,12 +745,12 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }
         });
         FormInput.add(UsiaKehamilan);
-        UsiaKehamilan.setBounds(169, 200, 130, 23);
+        UsiaKehamilan.setBounds(170, 350, 130, 23);
 
         jLabel41.setText("Plasenta Berimplatansi Di :");
         jLabel41.setName("jLabel41"); // NOI18N
         FormInput.add(jLabel41);
-        jLabel41.setBounds(300, 200, 150, 23);
+        jLabel41.setBounds(300, 350, 150, 23);
 
         Plasenta.setFocusTraversalPolicyProvider(true);
         Plasenta.setName("Plasenta"); // NOI18N
@@ -826,12 +760,12 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }
         });
         FormInput.add(Plasenta);
-        Plasenta.setBounds(454, 200, 270, 23);
+        Plasenta.setBounds(450, 350, 270, 23);
 
         jLabel125.setText("Derajat Maturitas Plasenta :");
         jLabel125.setName("jLabel125"); // NOI18N
         FormInput.add(jLabel125);
-        jLabel125.setBounds(0, 230, 165, 23);
+        jLabel125.setBounds(740, 350, 140, 23);
 
         DerajatMaturitas.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "0", "1", "2", "3" }));
         DerajatMaturitas.setName("DerajatMaturitas"); // NOI18N
@@ -841,9 +775,9 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }
         });
         FormInput.add(DerajatMaturitas);
-        DerajatMaturitas.setBounds(169, 230, 60, 23);
+        DerajatMaturitas.setBounds(890, 350, 60, 23);
 
-        JumlahAir.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Cukup", "Berkurang" }));
+        JumlahAir.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Cukup", "Oligohidramnion", "Polihidramnion" }));
         JumlahAir.setName("JumlahAir"); // NOI18N
         JumlahAir.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -851,17 +785,17 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }
         });
         FormInput.add(JumlahAir);
-        JumlahAir.setBounds(390, 230, 100, 23);
+        JumlahAir.setBounds(1080, 350, 100, 23);
 
         jLabel126.setText("Jumlah Air Ketuban :");
         jLabel126.setName("jLabel126"); // NOI18N
         FormInput.add(jLabel126);
-        jLabel126.setBounds(266, 230, 120, 23);
+        jLabel126.setBounds(950, 350, 120, 23);
 
         jLabel42.setText("Indeks Cairan Ketuban (ICK) :");
         jLabel42.setName("jLabel42"); // NOI18N
         FormInput.add(jLabel42);
-        jLabel42.setBounds(0, 260, 165, 23);
+        jLabel42.setBounds(30, 410, 165, 23);
 
         IndexCairan.setFocusTraversalPolicyProvider(true);
         IndexCairan.setName("IndexCairan"); // NOI18N
@@ -871,7 +805,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }
         });
         FormInput.add(IndexCairan);
-        IndexCairan.setBounds(169, 260, 160, 23);
+        IndexCairan.setBounds(200, 410, 160, 23);
 
         Kelainan.setFocusTraversalPolicyProvider(true);
         Kelainan.setName("Kelainan"); // NOI18N
@@ -881,17 +815,17 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }
         });
         FormInput.add(Kelainan);
-        Kelainan.setBounds(484, 260, 240, 23);
+        Kelainan.setBounds(520, 410, 240, 23);
 
         jLabel43.setText("Kelainan Kongenital Mayor :");
         jLabel43.setName("jLabel43"); // NOI18N
         FormInput.add(jLabel43);
-        jLabel43.setBounds(320, 260, 160, 23);
+        jLabel43.setBounds(350, 410, 160, 23);
 
-        jLabel127.setText("Peluang Sex :");
+        jLabel127.setText("Peluang Kelamin Janin 1 :");
         jLabel127.setName("jLabel127"); // NOI18N
         FormInput.add(jLabel127);
-        jLabel127.setBounds(535, 230, 80, 23);
+        jLabel127.setBounds(220, 380, 130, 23);
 
         PeluangSex.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Laki-laki", "Perempuan", "-" }));
         PeluangSex.setName("PeluangSex"); // NOI18N
@@ -901,12 +835,12 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }
         });
         FormInput.add(PeluangSex);
-        PeluangSex.setBounds(619, 230, 105, 23);
+        PeluangSex.setBounds(350, 380, 105, 23);
 
         jLabel44.setText("Kesimpulan :");
         jLabel44.setName("jLabel44"); // NOI18N
         FormInput.add(jLabel44);
-        jLabel44.setBounds(0, 290, 165, 23);
+        jLabel44.setBounds(30, 440, 165, 23);
 
         scrollPane17.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         scrollPane17.setName("scrollPane17"); // NOI18N
@@ -923,7 +857,245 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         scrollPane17.setViewportView(Kesimpulan);
 
         FormInput.add(scrollPane17);
-        scrollPane17.setBounds(169, 290, 555, 63);
+        scrollPane17.setBounds(200, 440, 555, 63);
+
+        jLabel128.setText("Peluang Kelamin Janin 2 :");
+        jLabel128.setName("jLabel128"); // NOI18N
+        FormInput.add(jLabel128);
+        jLabel128.setBounds(470, 380, 130, 23);
+
+        PeluangSex2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Laki-laki", "Perempuan", "-" }));
+        PeluangSex2.setSelectedIndex(2);
+        PeluangSex2.setName("PeluangSex2"); // NOI18N
+        PeluangSex2.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PeluangSex2KeyPressed(evt);
+            }
+        });
+        FormInput.add(PeluangSex2);
+        PeluangSex2.setBounds(600, 380, 105, 23);
+
+        jLabel129.setText("Peluang Kelamin Janin 3 :");
+        jLabel129.setName("jLabel129"); // NOI18N
+        FormInput.add(jLabel129);
+        jLabel129.setBounds(710, 380, 130, 23);
+
+        PeluangSex3.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Laki-laki", "Perempuan", "-" }));
+        PeluangSex3.setSelectedIndex(2);
+        PeluangSex3.setName("PeluangSex3"); // NOI18N
+        PeluangSex3.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PeluangSex3KeyPressed(evt);
+            }
+        });
+        FormInput.add(PeluangSex3);
+        PeluangSex3.setBounds(840, 380, 105, 23);
+
+        Janin.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tunggal", "Gemelli", "Triplet" }));
+        Janin.setName("Janin"); // NOI18N
+        Janin.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                JaninKeyPressed(evt);
+            }
+        });
+        FormInput.add(Janin);
+        Janin.setBounds(80, 380, 140, 23);
+
+        KdPeg.setEditable(false);
+        KdPeg.setName("KdPeg"); // NOI18N
+        KdPeg.setPreferredSize(new java.awt.Dimension(80, 23));
+        FormInput.add(KdPeg);
+        KdPeg.setBounds(120, 70, 110, 23);
+
+        label15.setText("Dokter / Petugas :");
+        label15.setName("label15"); // NOI18N
+        label15.setPreferredSize(new java.awt.Dimension(70, 23));
+        FormInput.add(label15);
+        label15.setBounds(20, 70, 100, 23);
+
+        NmPeg.setEditable(false);
+        NmPeg.setName("NmPeg"); // NOI18N
+        NmPeg.setPreferredSize(new java.awt.Dimension(207, 23));
+        FormInput.add(NmPeg);
+        NmPeg.setBounds(240, 70, 295, 23);
+
+        BtnPeg.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
+        BtnPeg.setMnemonic('2');
+        BtnPeg.setToolTipText("Alt+2");
+        BtnPeg.setName("BtnPeg"); // NOI18N
+        BtnPeg.setPreferredSize(new java.awt.Dimension(28, 23));
+        BtnPeg.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnPegActionPerformed(evt);
+            }
+        });
+        BtnPeg.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnPegKeyPressed(evt);
+            }
+        });
+        FormInput.add(BtnPeg);
+        BtnPeg.setBounds(540, 70, 28, 23);
+
+        jLabel132.setText("Janin :");
+        jLabel132.setName("jLabel132"); // NOI18N
+        FormInput.add(jLabel132);
+        jLabel132.setBounds(20, 380, 60, 23);
+
+        jLabel133.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel133.setText("mm");
+        jLabel133.setName("jLabel133"); // NOI18N
+        FormInput.add(jLabel133);
+        jLabel133.setBounds(340, 190, 30, 23);
+
+        jLabel137.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel137.setText("gr");
+        jLabel137.setName("jLabel137"); // NOI18N
+        FormInput.add(jLabel137);
+        jLabel137.setBounds(1050, 270, 30, 23);
+
+        jLabel45.setText("Ukuran Kantong Gestasi (GS) :");
+        jLabel45.setName("jLabel45"); // NOI18N
+        FormInput.add(jLabel45);
+        jLabel45.setBounds(0, 190, 165, 23);
+
+        scrollPane18.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        scrollPane18.setName("scrollPane18"); // NOI18N
+        scrollPane18.setPreferredSize(new java.awt.Dimension(60, 60));
+
+        UkuranKantong.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+        UkuranKantong.setColumns(20);
+        UkuranKantong.setRows(5);
+        UkuranKantong.setName("UkuranKantong"); // NOI18N
+        UkuranKantong.setPreferredSize(new java.awt.Dimension(120, 72));
+        UkuranKantong.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                UkuranKantongKeyPressed(evt);
+            }
+        });
+        scrollPane18.setViewportView(UkuranKantong);
+
+        FormInput.add(scrollPane18);
+        scrollPane18.setBounds(170, 190, 170, 63);
+
+        jLabel139.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel139.setText("mm");
+        jLabel139.setName("jLabel139"); // NOI18N
+        FormInput.add(jLabel139);
+        jLabel139.setBounds(710, 190, 30, 23);
+
+        scrollPane19.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        scrollPane19.setName("scrollPane19"); // NOI18N
+        scrollPane19.setPreferredSize(new java.awt.Dimension(60, 60));
+
+        UkuranBokong.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+        UkuranBokong.setColumns(20);
+        UkuranBokong.setRows(5);
+        UkuranBokong.setName("UkuranBokong"); // NOI18N
+        UkuranBokong.setPreferredSize(new java.awt.Dimension(120, 72));
+        UkuranBokong.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                UkuranBokongKeyPressed(evt);
+            }
+        });
+        scrollPane19.setViewportView(UkuranBokong);
+
+        FormInput.add(scrollPane19);
+        scrollPane19.setBounds(540, 190, 170, 63);
+
+        jLabel140.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel140.setText("mm");
+        jLabel140.setName("jLabel140"); // NOI18N
+        FormInput.add(jLabel140);
+        jLabel140.setBounds(1050, 190, 30, 23);
+
+        scrollPane20.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        scrollPane20.setName("scrollPane20"); // NOI18N
+        scrollPane20.setPreferredSize(new java.awt.Dimension(60, 35));
+
+        DiameterBiparietal.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+        DiameterBiparietal.setColumns(20);
+        DiameterBiparietal.setRows(5);
+        DiameterBiparietal.setName("DiameterBiparietal"); // NOI18N
+        DiameterBiparietal.setPreferredSize(new java.awt.Dimension(120, 72));
+        DiameterBiparietal.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                DiameterBiparietalKeyPressed(evt);
+            }
+        });
+        scrollPane20.setViewportView(DiameterBiparietal);
+
+        FormInput.add(scrollPane20);
+        scrollPane20.setBounds(880, 190, 170, 63);
+
+        jLabel138.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel138.setText("mm");
+        jLabel138.setName("jLabel138"); // NOI18N
+        FormInput.add(jLabel138);
+        jLabel138.setBounds(340, 270, 30, 23);
+
+        scrollPane21.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        scrollPane21.setName("scrollPane21"); // NOI18N
+        scrollPane21.setPreferredSize(new java.awt.Dimension(60, 35));
+
+        PanjangFemur.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+        PanjangFemur.setColumns(20);
+        PanjangFemur.setRows(5);
+        PanjangFemur.setName("PanjangFemur"); // NOI18N
+        PanjangFemur.setPreferredSize(new java.awt.Dimension(120, 72));
+        PanjangFemur.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PanjangFemurKeyPressed(evt);
+            }
+        });
+        scrollPane21.setViewportView(PanjangFemur);
+
+        FormInput.add(scrollPane21);
+        scrollPane21.setBounds(170, 270, 170, 63);
+
+        jLabel141.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel141.setText("mm");
+        jLabel141.setName("jLabel141"); // NOI18N
+        FormInput.add(jLabel141);
+        jLabel141.setBounds(710, 270, 30, 23);
+
+        scrollPane22.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        scrollPane22.setName("scrollPane22"); // NOI18N
+        scrollPane22.setPreferredSize(new java.awt.Dimension(60, 35));
+
+        LingkarAbdomen.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+        LingkarAbdomen.setColumns(20);
+        LingkarAbdomen.setRows(5);
+        LingkarAbdomen.setName("LingkarAbdomen"); // NOI18N
+        LingkarAbdomen.setPreferredSize(new java.awt.Dimension(120, 72));
+        LingkarAbdomen.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                LingkarAbdomenKeyPressed(evt);
+            }
+        });
+        scrollPane22.setViewportView(LingkarAbdomen);
+
+        FormInput.add(scrollPane22);
+        scrollPane22.setBounds(540, 270, 170, 63);
+
+        scrollPane23.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
+        scrollPane23.setName("scrollPane23"); // NOI18N
+        scrollPane23.setPreferredSize(new java.awt.Dimension(60, 35));
+
+        TafsiranBerat.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+        TafsiranBerat.setColumns(20);
+        TafsiranBerat.setRows(5);
+        TafsiranBerat.setName("TafsiranBerat"); // NOI18N
+        TafsiranBerat.setPreferredSize(new java.awt.Dimension(120, 72));
+        TafsiranBerat.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TafsiranBeratKeyPressed(evt);
+            }
+        });
+        scrollPane23.setViewportView(TafsiranBerat);
+
+        FormInput.add(scrollPane23);
+        scrollPane23.setBounds(880, 270, 170, 63);
 
         scrollInput.setViewportView(FormInput);
 
@@ -966,7 +1138,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "05-02-2024" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "02-03-2026" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -980,7 +1152,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "05-02-2024" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "02-03-2026" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -1101,6 +1273,30 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         });
         FormPass3.add(BtnRefreshPhoto1);
 
+        BtnKirimOrthanc.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/usg_15753097.png"))); // NOI18N
+        BtnKirimOrthanc.setText("Kirim PACS");
+        BtnKirimOrthanc.setToolTipText("");
+        BtnKirimOrthanc.setName("BtnKirimOrthanc"); // NOI18N
+        BtnKirimOrthanc.setPreferredSize(new java.awt.Dimension(110, 30));
+        BtnKirimOrthanc.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnKirimOrthancActionPerformed(evt);
+            }
+        });
+        FormPass3.add(BtnKirimOrthanc);
+
+        btnAmbilKamera.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/usg_15753097.png"))); // NOI18N
+        btnAmbilKamera.setText("Ambil Kamera");
+        btnAmbilKamera.setToolTipText("Ambil gambar langsung dari kamera/capture card");
+        btnAmbilKamera.setName("btnAmbilKamera"); // NOI18N
+        btnAmbilKamera.setPreferredSize(new java.awt.Dimension(130, 30));
+        btnAmbilKamera.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAmbilKameraActionPerformed(evt);
+            }
+        });
+        FormPass3.add(btnAmbilKamera);
+
         FormPhoto.add(FormPass3, java.awt.BorderLayout.PAGE_END);
 
         Scroll5.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(255, 255, 255)));
@@ -1176,6 +1372,8 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
         if(TNoRM.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"Nama Pasien");
+        }else if(NmPeg.getText().trim().equals("")){
+            Valid.textKosong(BtnPeg,"Dokter / Petugas");
         }else if(NmDokter.getText().trim().equals("")){
             Valid.textKosong(BtnDokter,"Dokter");
         }else if(DiagnosaKlinis.getText().trim().equals("")){
@@ -1222,7 +1420,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             if(akses.getkode().equals("Admin Utama")){
                 hapus();
             }else{
-                if(KdDokter.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),4).toString())){
+                if(KdPeg.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),28).toString())){
                     if(Sequel.cekTanggal48jam(tbObat.getValueAt(tbObat.getSelectedRow(),6).toString(),Sequel.ambiltanggalsekarang())==true){
                         hapus();
                     }
@@ -1249,6 +1447,8 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             Valid.textKosong(TNoRw,"Nama Pasien");
         }else if(NmDokter.getText().trim().equals("")){
             Valid.textKosong(BtnDokter,"Dokter");
+        }else if(NmPeg.getText().trim().equals("")){
+            Valid.textKosong(BtnPeg,"Dokter / Petugas");
         }else if(DiagnosaKlinis.getText().trim().equals("")){
             Valid.textKosong(DiagnosaKlinis,"Diagnosa Klinis");
         }else if(HTA.getText().trim().equals("")){
@@ -1260,7 +1460,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
                 if(akses.getkode().equals("Admin Utama")){
                     ganti();
                 }else{
-                    if(KdDokter.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),4).toString())){
+                    if(KdPeg.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),28).toString())){
                         if(Sequel.cekTanggal48jam(tbObat.getValueAt(tbObat.getSelectedRow(),6).toString(),Sequel.ambiltanggalsekarang())==true){
                             if(TanggalRegistrasi.getText().equals("")){
                                 TanggalRegistrasi.setText(Sequel.cariIsi("select concat(reg_periksa.tgl_registrasi,' ',reg_periksa.jam_reg) from reg_periksa where reg_periksa.no_rawat=?",TNoRw.getText()));
@@ -1270,7 +1470,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
                             }
                         }
                     }else{
-                        JOptionPane.showMessageDialog(null,"Hanya bisa diganti oleh dokter yang bersangkutan..!!");
+                        JOptionPane.showMessageDialog(null,"Hanya bisa diganti oleh dokter / petugas yang bersangkutan..!!");
                     }
                 }
             }else{
@@ -1328,10 +1528,15 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
                         "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Plasenta Berimplatansi</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Derajat Maturitas</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Air Ketuban</b></td>"+
-                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Peluang Sex</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Janin</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Peluang Kelamin Janin 1</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Peluang Kelamin Janin 2</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Peluang Kelamin Janin 3</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Indeks Cairan Ketuban (ICK)</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Kelainan Kongenital Mayor</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Kesimpulan</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>NIP</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nama Dokter / Petugas</b></td>"+    
                     "</tr>"
                 );
                 for (i = 0; i < tabMode.getRowCount(); i++) {
@@ -1361,7 +1566,12 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
                             "<td valign='top'>"+tbObat.getValueAt(i,21).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,22).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,23).toString()+"</td>"+
-                            "<td valign='top'>"+tbObat.getValueAt(i,24).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,24).toString()+"</td>"+                                    
+                            "<td valign='top'>"+tbObat.getValueAt(i,25).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,26).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,27).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,28).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,29).toString()+"</td>"+        
                         "</tr>");
                 }
                 LoadHTML.setText(
@@ -1431,7 +1641,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -1444,13 +1654,13 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
             TCari.setText("");
-            tampil();
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -1489,10 +1699,29 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
 }//GEN-LAST:event_tbObatKeyPressed
 
     private void BtnDokterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnDokterActionPerformed
+        if (dokter == null || !dokter.isDisplayable()) {
+            dokter=new DlgCariDokter(null,false);
+            dokter.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            dokter.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(dokter.getTable().getSelectedRow()!= -1){        
+                         KdDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
+                         NmDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                    }  
+                    BtnDokter.requestFocus();
+                    dokter=null;
+                }
+            });
+            dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            dokter.setLocationRelativeTo(internalFrame1);
+        }   
+        if (dokter == null) return;
         dokter.isCek();
-        dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        dokter.setLocationRelativeTo(internalFrame1);
-        dokter.setAlwaysOnTop(false);
+        if (dokter.isVisible()) {
+            dokter.toFront();
+            return;
+        }
         dokter.setVisible(true);
     }//GEN-LAST:event_BtnDokterActionPerformed
 
@@ -1517,18 +1746,37 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             finger=Sequel.cariIsi("select sha1(sidikjari.sidikjari) from sidikjari inner join pegawai on pegawai.id=sidikjari.id where pegawai.nik=?",tbObat.getValueAt(tbObat.getSelectedRow(),4).toString());
             param.put("finger","Dikeluarkan di "+akses.getnamars()+", Kabupaten/Kota "+akses.getkabupatenrs()+"\nDitandatangani secara elektronik oleh "+tbObat.getValueAt(tbObat.getSelectedRow(),5).toString()+"\nID "+(finger.equals("")?tbObat.getValueAt(tbObat.getSelectedRow(),4).toString():finger)+"\n"+Valid.SetTgl3(tbObat.getValueAt(tbObat.getSelectedRow(),6).toString())); 
             
+            // 🔥 Tambahan: ambil foto USG
+            String filePhoto = Sequel.cariIsi(
+                "SELECT photo FROM hasil_pemeriksaan_usg_gambar WHERE no_rawat=?",
+                tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
+            );
+            if(filePhoto!=null && !filePhoto.equals("") && !filePhoto.equals("-")) {
+                param.put("photo", "http://" + koneksiDB.HOSTHYBRIDWEB() + ":" 
+                                   + koneksiDB.PORTWEB() + "/" 
+                                   + koneksiDB.HYBRIDWEB() 
+                                   + "/hasilpemeriksaanusg/" + filePhoto);
+            } else {
+                param.put("photo", null); // biar kosong kalau tidak ada
+            }
+            
             Valid.MyReportqry("rptCetakHasilPemeriksaanUSG.jasper","report","::[ Formulir Hasil Pemeriksaan USG ]::",
-                "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.tgl_lahir,hasil_pemeriksaan_usg.tanggal,"+
-                "hasil_pemeriksaan_usg.kd_dokter,dokter.nm_dokter,hasil_pemeriksaan_usg.diagnosa_klinis,hasil_pemeriksaan_usg.kiriman_dari,"+
-                "hasil_pemeriksaan_usg.hta,hasil_pemeriksaan_usg.kantong_gestasi,hasil_pemeriksaan_usg.ukuran_bokongkepala,"+
-                "hasil_pemeriksaan_usg.jenis_prestasi,hasil_pemeriksaan_usg.diameter_biparietal,hasil_pemeriksaan_usg.panjang_femur,"+
-                "hasil_pemeriksaan_usg.lingkar_abdomen,hasil_pemeriksaan_usg.tafsiran_berat_janin,hasil_pemeriksaan_usg.usia_kehamilan,"+
-                "hasil_pemeriksaan_usg.plasenta_berimplatansi,hasil_pemeriksaan_usg.derajat_maturitas,hasil_pemeriksaan_usg.jumlah_air_ketuban,"+
-                "hasil_pemeriksaan_usg.indek_cairan_ketuban,hasil_pemeriksaan_usg.kelainan_kongenital,hasil_pemeriksaan_usg.peluang_sex,"+
-                "hasil_pemeriksaan_usg.kesimpulan from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
-                "inner join hasil_pemeriksaan_usg on reg_periksa.no_rawat=hasil_pemeriksaan_usg.no_rawat "+
-                "inner join dokter on hasil_pemeriksaan_usg.kd_dokter=dokter.kd_dokter where hasil_pemeriksaan_usg.no_rawat='"+tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()+"'",param);
-        }
+                "select reg_periksa.no_rawat, pasien.no_rkm_medis, pasien.nm_pasien, pasien.tgl_lahir, pasien.tmp_lahir, " +
+                "hasil_pemeriksaan_usg.tanggal, hasil_pemeriksaan_usg.kd_dokter, dokter.nm_dokter, dokter.no_ijn_praktek, " +
+                "hasil_pemeriksaan_usg.diagnosa_klinis, hasil_pemeriksaan_usg.kiriman_dari, hasil_pemeriksaan_usg.hta, " +
+                "hasil_pemeriksaan_usg.kantong_gestasi, hasil_pemeriksaan_usg.ukuran_bokongkepala, hasil_pemeriksaan_usg.jenis_prestasi, " +
+                "hasil_pemeriksaan_usg.diameter_biparietal, hasil_pemeriksaan_usg.panjang_femur, hasil_pemeriksaan_usg.lingkar_abdomen, " +
+                "hasil_pemeriksaan_usg.tafsiran_berat_janin, hasil_pemeriksaan_usg.usia_kehamilan, hasil_pemeriksaan_usg.plasenta_berimplatansi, " +
+                "hasil_pemeriksaan_usg.derajat_maturitas, hasil_pemeriksaan_usg.jumlah_air_ketuban, hasil_pemeriksaan_usg.indek_cairan_ketuban, " +
+                "hasil_pemeriksaan_usg.kelainan_kongenital, hasil_pemeriksaan_usg.janin, hasil_pemeriksaan_usg.peluang_sex, hasil_pemeriksaan_usg.peluang_sex2, " +
+                "hasil_pemeriksaan_usg.peluang_sex3, hasil_pemeriksaan_usg.kesimpulan, hasil_pemeriksaan_usg.nip, pegawai.nama " +
+                "from reg_periksa " +
+                "inner join pasien on reg_periksa.no_rkm_medis = pasien.no_rkm_medis " +
+                "inner join hasil_pemeriksaan_usg on reg_periksa.no_rawat = hasil_pemeriksaan_usg.no_rawat " +
+                "inner join dokter on hasil_pemeriksaan_usg.kd_dokter = dokter.kd_dokter " +
+                "inner join pegawai on hasil_pemeriksaan_usg.nip = pegawai.nik " + // join pegawai on nip
+                "where hasil_pemeriksaan_usg.no_rawat = '"+tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()+"'", param);
+            }
     }//GEN-LAST:event_MnPenilaianMedisActionPerformed
 
     private void KirimanDariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KirimanDariKeyPressed
@@ -1543,33 +1791,13 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         Valid.pindah(evt,KirimanDari,HTA);
     }//GEN-LAST:event_DiagnosaKlinisKeyPressed
 
-    private void UkuranKantongKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_UkuranKantongKeyPressed
-        Valid.pindah(evt,JenisPrestasi,UkuranBokong);
-    }//GEN-LAST:event_UkuranKantongKeyPressed
-
-    private void UkuranBokongKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_UkuranBokongKeyPressed
-        Valid.pindah(evt,UkuranKantong,DiameterBiparietal);
-    }//GEN-LAST:event_UkuranBokongKeyPressed
-
+    
     private void JenisPrestasiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_JenisPrestasiKeyPressed
         Valid.pindah(evt,HTA,UkuranKantong);
     }//GEN-LAST:event_JenisPrestasiKeyPressed
 
-    private void DiameterBiparietalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DiameterBiparietalKeyPressed
-        Valid.pindah(evt,UkuranBokong,PanjangFemur);
-    }//GEN-LAST:event_DiameterBiparietalKeyPressed
-
-    private void PanjangFemurKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PanjangFemurKeyPressed
-        Valid.pindah(evt,DiameterBiparietal,LingkarAbdomen);
-    }//GEN-LAST:event_PanjangFemurKeyPressed
-
-    private void LingkarAbdomenKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_LingkarAbdomenKeyPressed
-        Valid.pindah(evt,PanjangFemur,TafsiranBerat);
-    }//GEN-LAST:event_LingkarAbdomenKeyPressed
-
-    private void TafsiranBeratKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TafsiranBeratKeyPressed
-        Valid.pindah(evt,LingkarAbdomen,UsiaKehamilan);
-    }//GEN-LAST:event_TafsiranBeratKeyPressed
+    
+    
 
     private void UsiaKehamilanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_UsiaKehamilanKeyPressed
         Valid.pindah(evt,TafsiranBerat,Plasenta);
@@ -1584,7 +1812,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
     }//GEN-LAST:event_DerajatMaturitasKeyPressed
 
     private void JumlahAirKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_JumlahAirKeyPressed
-        Valid.pindah(evt,DerajatMaturitas,PeluangSex);
+        Valid.pindah(evt,DerajatMaturitas,Janin);
     }//GEN-LAST:event_JumlahAirKeyPressed
 
     private void IndexCairanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_IndexCairanKeyPressed
@@ -1596,7 +1824,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
     }//GEN-LAST:event_KelainanKeyPressed
 
     private void PeluangSexKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PeluangSexKeyPressed
-        Valid.pindah(evt,JumlahAir,IndexCairan);
+        Valid.pindah(evt,Janin,PeluangSex2);
     }//GEN-LAST:event_PeluangSexKeyPressed
 
     private void KesimpulanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KesimpulanKeyPressed
@@ -1612,6 +1840,14 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             JOptionPane.showMessageDialog(null,"Silahkan pilih No.Rawat..!!!");
         }
     }//GEN-LAST:event_ChkAccorActionPerformed
+
+    private void btnAmbilKameraActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAmbilKameraActionPerformed
+        if(TNoRw.getText().trim().equals("")){
+            JOptionPane.showMessageDialog(rootPane,"Silahkan anda pilih No.Rawat terlebih dahulu..!!");
+        }else{
+            bukaDialogAmbilGambar(TNoRw.getText(),TNoRM.getText(),TPasien.getText());
+        }
+    }//GEN-LAST:event_btnAmbilKameraActionPerformed
 
     private void btnAmbilActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAmbilActionPerformed
         if(tabMode.getRowCount()==0){
@@ -1664,6 +1900,351 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         tampilOrthanc();
     }//GEN-LAST:event_TabDataMouseClicked
 
+    private void PeluangSex2KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PeluangSex2KeyPressed
+         Valid.pindah(evt,PeluangSex,PeluangSex3);// TODO add your handling code here:
+    }//GEN-LAST:event_PeluangSex2KeyPressed
+
+    private void PeluangSex3KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PeluangSex3KeyPressed
+         Valid.pindah(evt,PeluangSex2,IndexCairan);// TODO add your handling code here:
+    }//GEN-LAST:event_PeluangSex3KeyPressed
+
+    private void JaninKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_JaninKeyPressed
+         Valid.pindah(evt,JumlahAir,PeluangSex);// TODO add your handling code here:
+    }//GEN-LAST:event_JaninKeyPressed
+
+    private void BtnPegActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPegActionPerformed
+        if (pegawai == null || !pegawai.isDisplayable()) {
+            pegawai=new DlgCariPegawai(null,false);
+            pegawai.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            pegawai.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(pegawai.getTable().getSelectedRow()!= -1){                   
+                        KdPeg.setText(pegawai.getTable().getValueAt(pegawai.getTable().getSelectedRow(),0).toString());
+                        NmPeg.setText(pegawai.getTable().getValueAt(pegawai.getTable().getSelectedRow(),1).toString());
+                    }  
+                    KdPeg.requestFocus();
+                    pegawai=null;
+                }
+            });
+            
+            pegawai.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        pegawai.dispose();
+                    }
+                }
+            });
+
+            pegawai.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            pegawai.setLocationRelativeTo(internalFrame1);
+        }
+        if (pegawai == null) return;
+        if (!pegawai.isVisible()) {
+            pegawai.emptTeks();
+        }
+        
+        if (pegawai.isVisible()) {
+            pegawai.toFront();
+            return;
+        }
+        pegawai.setVisible(true);
+    }//GEN-LAST:event_BtnPegActionPerformed
+
+    private void BtnPegKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnPegKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_BtnPegKeyPressed
+
+    private void UkuranKantongKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_UkuranKantongKeyPressed
+         Valid.pindah2(evt,JenisPrestasi,UkuranBokong);// TODO add your handling code here:
+    }//GEN-LAST:event_UkuranKantongKeyPressed
+
+    private void UkuranBokongKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_UkuranBokongKeyPressed
+         Valid.pindah2(evt,UkuranKantong,DiameterBiparietal);// TODO add your handling code here:
+    }//GEN-LAST:event_UkuranBokongKeyPressed
+
+    private void DiameterBiparietalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DiameterBiparietalKeyPressed
+        Valid.pindah2(evt,UkuranBokong,PanjangFemur);// TODO add your handling code here:
+    }//GEN-LAST:event_DiameterBiparietalKeyPressed
+
+    private void PanjangFemurKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PanjangFemurKeyPressed
+        Valid.pindah2(evt,DiameterBiparietal,LingkarAbdomen);// TODO add your handling code here:
+    }//GEN-LAST:event_PanjangFemurKeyPressed
+
+    private void LingkarAbdomenKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_LingkarAbdomenKeyPressed
+        Valid.pindah2(evt,PanjangFemur,TafsiranBerat);// TODO add your handling code here:
+    }//GEN-LAST:event_LingkarAbdomenKeyPressed
+
+    private void TafsiranBeratKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TafsiranBeratKeyPressed
+        Valid.pindah2(evt,LingkarAbdomen,UsiaKehamilan);// TODO add your handling code here:
+    }//GEN-LAST:event_TafsiranBeratKeyPressed
+
+    private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        terapkanSettingKameraUsg();
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
+
+    private void BtnKirimOrthancActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKirimOrthancActionPerformed
+        int row = tbObat.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(null,
+                    "Silahkan pilih data pemeriksaan terlebih dahulu");
+            return;
+        }
+        String noRawat = tabMode.getValueAt(row, 0) != null
+                ? tabMode.getValueAt(row, 0).toString() : "";
+        if (noRawat.isEmpty()) {
+            JOptionPane.showMessageDialog(null,
+                    "Data pasien tidak lengkap, silahkan pilih ulang.");
+            return;
+        }
+        kirimKePacs(noRawat);
+    }//GEN-LAST:event_BtnKirimOrthancActionPerformed
+
+    /**
+    * Kirim gambar USG (dari hasil_pemeriksaan_usg_gambar) sbg DICOM ke Orthanc PACS.
+    * Diekstrak dari BtnKirimOrthancActionPerformed supaya bisa dipanggil juga
+    * otomatis setelah upload dari DlgAmbilGambarUSG (tidak tergantung baris tabel terpilih).
+    */
+    private void kirimKePacs(String noRawat) {
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            ApiOrthanc orthanc = new ApiOrthanc();
+
+            // 1. Ambil data pasien & dokter langsung dari DB (bukan dari tabMode)
+            String noRkm    = "";
+            String nmpasien = "";
+            String tglLahir = "";
+            String nmDokter = "";
+            String jk       = "";
+            String tanggalPemeriksaan = "";
+
+            PreparedStatement psData = koneksi.prepareStatement(
+                    "SELECT hasil_pemeriksaan_usg.tanggal,reg_periksa.no_rkm_medis,pasien.nm_pasien,pasien.tgl_lahir,pasien.jk,dokter.nm_dokter "
+                    + "FROM hasil_pemeriksaan_usg "
+                    + "INNER JOIN reg_periksa ON reg_periksa.no_rawat=hasil_pemeriksaan_usg.no_rawat "
+                    + "INNER JOIN pasien ON pasien.no_rkm_medis=reg_periksa.no_rkm_medis "
+                    + "INNER JOIN dokter ON dokter.kd_dokter=hasil_pemeriksaan_usg.kd_dokter "
+                    + "WHERE hasil_pemeriksaan_usg.no_rawat=?");
+            try {
+                psData.setString(1, noRawat);
+                ResultSet rsData = psData.executeQuery();
+                if (rsData.next()) {
+                    tanggalPemeriksaan = rsData.getString("tanggal");
+                    noRkm    = rsData.getString("no_rkm_medis");
+                    nmpasien = rsData.getString("nm_pasien");
+                    tglLahir = rsData.getString("tgl_lahir");
+                    jk       = rsData.getString("jk");
+                    nmDokter = rsData.getString("nm_dokter");
+                }
+            } finally {
+                psData.close();
+            }
+
+            if (noRkm.isEmpty()) {
+                JOptionPane.showMessageDialog(null,
+                        "Data pemeriksaan USG untuk No.Rawat " + noRawat + " tidak ditemukan.");
+                return;
+            }
+
+            // 2. Tag DICOM
+            String studyDesc  = "Ultrasound scan - obstetric";
+            String seriesDesc = "Ultrasound scan - obstetric";
+            String modality   = "US";
+
+            // 3. Hitung tgl_permintaan & jam_permintaan (tanggal periksa - 5 menit)
+            String tglPeriksa           = "";
+            String tglPermintaan        = "";
+            String jamPermintaan        = "";
+            String tglPeriksaForNoOrder = "";
+
+            if (!tanggalPemeriksaan.isEmpty()) {
+                java.text.SimpleDateFormat sdfInput =
+                        new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                java.util.Date tglAsli = sdfInput.parse(tanggalPemeriksaan);
+
+                java.util.Calendar cal = java.util.Calendar.getInstance();
+                cal.setTime(tglAsli);
+                cal.add(java.util.Calendar.MINUTE, -5);
+                java.util.Date tglMinus5 = cal.getTime();
+
+                tglPeriksa           = new java.text.SimpleDateFormat("yyyy-MM-dd").format(tglAsli);
+                tglPermintaan        = new java.text.SimpleDateFormat("yyyy-MM-dd").format(tglMinus5);
+                jamPermintaan        = new java.text.SimpleDateFormat("HH:mm:ss").format(tglMinus5);
+                tglPeriksaForNoOrder = new java.text.SimpleDateFormat("ddMMyyyy").format(tglAsli);
+            }
+
+            // 5. Ambil kd_jenis_prw
+            String kdJenisPrw = "";
+            PreparedStatement psJenis = koneksi.prepareStatement(
+                    "SELECT kd_jenis_prw FROM jns_perawatan_radiologi " +
+                    "WHERE nm_perawatan = ? LIMIT 1");
+            try {
+                psJenis.setString(1, studyDesc);
+                ResultSet rsJenis = psJenis.executeQuery();
+                if (rsJenis.next()) kdJenisPrw = rsJenis.getString("kd_jenis_prw");
+            } finally {
+                psJenis.close();
+            }
+
+            // 6. Cek apakah sudah pernah dikirim berdasarkan
+            //    no_rawat + tgl_permintaan + jam_permintaan
+            String noOrder       = "";
+            boolean sudahDikirim = false;
+
+            PreparedStatement psCek = koneksi.prepareStatement(
+                    "SELECT noorder FROM pengiriman_orthanc_usg " +
+                    "WHERE no_rawat=? AND tgl_permintaan=? AND jam_permintaan=? LIMIT 1");
+            try {
+                psCek.setString(1, noRawat);
+                psCek.setString(2, tglPermintaan);
+                psCek.setString(3, jamPermintaan);
+                ResultSet rsCek = psCek.executeQuery();
+                if (rsCek.next()) {
+                    noOrder      = rsCek.getString("noorder");
+                    sudahDikirim = true;
+                }
+            } finally {
+                psCek.close();
+            }
+
+            // 7. Jika sudah pernah dikirim → tanya user
+            if (sudahDikirim) {
+                this.setCursor(Cursor.getDefaultCursor());
+                int konfirmasi = JOptionPane.showConfirmDialog(null,
+                        "Data USG ini sudah pernah dikirim ke Orthanc.\n" +
+                        "No. Order  : " + noOrder + "\n" +
+                        "Tgl Kirim  : " + tglPermintaan + " " + jamPermintaan + "\n\n" +
+                        "Apakah Anda ingin mengirim ulang dengan No. Order yang sama?",
+                        "Data Sudah Pernah Dikirim",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE);
+
+                if (konfirmasi != JOptionPane.YES_OPTION) {
+                    return; // User memilih tidak kirim ulang
+                }
+                // User pilih kirim ulang → lanjut dengan noorder yang sama
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+            } else {
+                // Belum pernah dikirim → generate noorder baru
+                noOrder = generateNoOrderUSG(tglPeriksaForNoOrder);
+                System.out.println("NoOrder baru: " + noOrder);
+            }
+
+            // 8. Ambil gambar & kirim ke Orthanc
+            int sukses = 0, urut = 0;
+            PreparedStatement psGambar = koneksi.prepareStatement(
+                    "SELECT photo FROM hasil_pemeriksaan_usg_gambar WHERE no_rawat=?");
+            try {
+                psGambar.setString(1, noRawat);
+                ResultSet rsGambar = psGambar.executeQuery();
+                while (rsGambar.next()) {
+                    urut++;
+                    String urlGambar = "http://"
+                            + koneksiDB.HOSTHYBRIDWEB() + ":" + koneksiDB.PORTWEB()
+                            + "/" + koneksiDB.HYBRIDWEB()
+                            + "/hasilpemeriksaanusg/" + rsGambar.getString("photo");
+
+                    String instanceId = orthanc.KirimKeOrthanc(
+                            noRawat, nmpasien, noRkm, tglLahir, jk,
+                            noOrder, urlGambar, tglPeriksa,
+                            studyDesc, seriesDesc, modality,
+                            String.valueOf(urut), nmDokter
+                    );
+                    if (!instanceId.isEmpty()) sukses++;
+                }
+            } finally {
+                psGambar.close();
+            }
+
+            // 9. Simpan / update log pengiriman_orthanc_usg
+            if (sukses > 0) {
+                String tanggalKirim = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss")
+                        .format(new java.util.Date());
+
+                if (!sudahDikirim) {
+                    // INSERT baru
+                    PreparedStatement psLog = koneksi.prepareStatement(
+                            "INSERT INTO pengiriman_orthanc_usg " +
+                            "(no_rawat, noorder, tanggal, tgl_permintaan, jam_permintaan, kd_jenis_prw) " +
+                            "VALUES (?,?,?,?,?,?)");
+                    try {
+                        psLog.setString(1, noRawat);
+                        psLog.setString(2, noOrder);
+                        psLog.setString(3, tanggalKirim);
+                        psLog.setString(4, tglPermintaan);
+                        psLog.setString(5, jamPermintaan);
+                        psLog.setString(6, kdJenisPrw);
+                        psLog.executeUpdate();
+                    } finally {
+                        psLog.close();
+                    }
+                } else {
+                    // UPDATE tanggal kirim saja, noorder tetap sama
+                    PreparedStatement psUpd = koneksi.prepareStatement(
+                            "UPDATE pengiriman_orthanc_usg " +
+                            "SET tanggal=? " +
+                            "WHERE noorder=?");
+                    try {
+                        psUpd.setString(1, tanggalKirim);
+                        psUpd.setString(2, noOrder);
+                        psUpd.executeUpdate();
+                    } finally {
+                        psUpd.close();
+                    }
+                }
+            }
+
+            // 10. Tampilkan hasil
+            if (urut == 0) {
+                JOptionPane.showMessageDialog(null,
+                        "Tidak ada gambar USG ditemukan untuk pasien ini.");
+            } else if (sukses == urut) {
+                JOptionPane.showMessageDialog(null,
+                        "Berhasil mengirim " + sukses + " gambar USG ke Orthanc.\n"
+                        + "No. Order      : " + noOrder + "\n"
+                        + "Pemeriksaan    : " + studyDesc + "\n"
+                        + "Tgl Permintaan : " + tglPermintaan + " " + jamPermintaan + "\n"
+                        + "Operator       : " + nmDokter);
+            } else {
+                JOptionPane.showMessageDialog(null,
+                        "Terkirim " + sukses + " dari " + urut + " gambar USG.\n"
+                        + "No. Order : " + noOrder + "\n"
+                        + "Cek log untuk detail error.");
+            }
+
+        } catch (Exception e) {
+            System.out.println("Notifikasi Kirim Orthanc USG: " + e);
+            JOptionPane.showMessageDialog(null, "Gagal mengirim ke Orthanc: " + e.getMessage());
+        } finally {
+            this.setCursor(Cursor.getDefaultCursor());
+        }
+    }
+
     /**
     * @param args the command line arguments
     */
@@ -1688,6 +2269,8 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
     private widget.Button BtnEdit;
     private widget.Button BtnHapus;
     private widget.Button BtnKeluar;
+    private widget.Button BtnKirimOrthanc;
+    private widget.Button BtnPeg;
     private widget.Button BtnPrint;
     private widget.Button BtnRefreshPhoto1;
     private widget.Button BtnSimpan;
@@ -1696,28 +2279,33 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
     private widget.Tanggal DTPCari2;
     private widget.ComboBox DerajatMaturitas;
     private widget.TextBox DiagnosaKlinis;
-    private widget.TextBox DiameterBiparietal;
+    private widget.TextArea DiameterBiparietal;
     private widget.PanelBiasa FormInput;
     private widget.PanelBiasa FormOrthan;
     private widget.PanelBiasa FormPass3;
     private widget.PanelBiasa FormPhoto;
     private widget.TextBox HTA;
     private widget.TextBox IndexCairan;
+    private widget.ComboBox Janin;
     private widget.TextBox JenisPrestasi;
     private widget.ComboBox JumlahAir;
     private widget.TextBox KdDokter;
+    private widget.TextBox KdPeg;
     private widget.TextBox Kelainan;
     private widget.TextArea Kesimpulan;
     private widget.TextBox KirimanDari;
     private widget.Label LCount;
-    private widget.TextBox LingkarAbdomen;
+    private widget.TextArea LingkarAbdomen;
     private widget.editorpane LoadHTML;
     private widget.editorpane LoadHTML2;
     private javax.swing.JMenuItem MnPenilaianMedis;
     private widget.TextBox NmDokter;
+    private widget.TextBox NmPeg;
     private widget.PanelBiasa PanelAccor;
-    private widget.TextBox PanjangFemur;
+    private widget.TextArea PanjangFemur;
     private widget.ComboBox PeluangSex;
+    private widget.ComboBox PeluangSex2;
+    private widget.ComboBox PeluangSex3;
     private widget.TextBox Plasenta;
     private widget.ScrollPane Scroll;
     private widget.ScrollPane Scroll5;
@@ -1728,14 +2316,15 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
     private widget.TextBox TPasien;
     private javax.swing.JTabbedPane TabData;
     private javax.swing.JTabbedPane TabRawat;
-    private widget.TextBox TafsiranBerat;
+    private widget.TextArea TafsiranBerat;
     private widget.Tanggal Tanggal;
     private widget.TextBox TanggalRegistrasi;
     private widget.TextBox TglLahir;
-    private widget.TextBox UkuranBokong;
-    private widget.TextBox UkuranKantong;
+    private widget.TextArea UkuranBokong;
+    private widget.TextArea UkuranKantong;
     private widget.TextBox UsiaKehamilan;
     private widget.Button btnAmbil;
+    private widget.Button btnAmbilKamera;
     private widget.Button btnDicom;
     private widget.InternalFrame internalFrame1;
     private widget.InternalFrame internalFrame2;
@@ -1744,12 +2333,20 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
     private widget.Label jLabel125;
     private widget.Label jLabel126;
     private widget.Label jLabel127;
+    private widget.Label jLabel128;
+    private widget.Label jLabel129;
+    private widget.Label jLabel132;
+    private widget.Label jLabel133;
+    private widget.Label jLabel137;
+    private widget.Label jLabel138;
+    private widget.Label jLabel139;
+    private widget.Label jLabel140;
+    private widget.Label jLabel141;
     private widget.Label jLabel19;
     private widget.Label jLabel21;
     private widget.Label jLabel30;
     private widget.Label jLabel31;
     private widget.Label jLabel32;
-    private widget.Label jLabel33;
     private widget.Label jLabel34;
     private widget.Label jLabel35;
     private widget.Label jLabel36;
@@ -1761,6 +2358,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
     private widget.Label jLabel42;
     private widget.Label jLabel43;
     private widget.Label jLabel44;
+    private widget.Label jLabel45;
     private widget.Label jLabel6;
     private widget.Label jLabel7;
     private widget.Label jLabel8;
@@ -1768,16 +2366,23 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
     private javax.swing.JSeparator jSeparator1;
     private widget.Label label11;
     private widget.Label label14;
+    private widget.Label label15;
     private widget.panelisi panelGlass7;
     private widget.panelisi panelGlass8;
     private widget.panelisi panelGlass9;
     private widget.ScrollPane scrollInput;
     private widget.ScrollPane scrollPane17;
+    private widget.ScrollPane scrollPane18;
+    private widget.ScrollPane scrollPane19;
+    private widget.ScrollPane scrollPane20;
+    private widget.ScrollPane scrollPane21;
+    private widget.ScrollPane scrollPane22;
+    private widget.ScrollPane scrollPane23;
     private widget.Table tbListDicom;
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
 
-    public void tampil() {
+    private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
             if(TCari.getText().trim().equals("")){
@@ -1788,10 +2393,11 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
                         "hasil_pemeriksaan_usg.jenis_prestasi,hasil_pemeriksaan_usg.diameter_biparietal,hasil_pemeriksaan_usg.panjang_femur,"+
                         "hasil_pemeriksaan_usg.lingkar_abdomen,hasil_pemeriksaan_usg.tafsiran_berat_janin,hasil_pemeriksaan_usg.usia_kehamilan,"+
                         "hasil_pemeriksaan_usg.plasenta_berimplatansi,hasil_pemeriksaan_usg.derajat_maturitas,hasil_pemeriksaan_usg.jumlah_air_ketuban,"+
-                        "hasil_pemeriksaan_usg.indek_cairan_ketuban,hasil_pemeriksaan_usg.kelainan_kongenital,hasil_pemeriksaan_usg.peluang_sex,"+
-                        "hasil_pemeriksaan_usg.kesimpulan from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
+                        "hasil_pemeriksaan_usg.indek_cairan_ketuban,hasil_pemeriksaan_usg.kelainan_kongenital,hasil_pemeriksaan_usg.janin,hasil_pemeriksaan_usg.peluang_sex,hasil_pemeriksaan_usg.peluang_sex2,hasil_pemeriksaan_usg.peluang_sex3,"+
+                        "hasil_pemeriksaan_usg.kesimpulan,hasil_pemeriksaan_usg.nip,pegawai.nama from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                         "inner join hasil_pemeriksaan_usg on reg_periksa.no_rawat=hasil_pemeriksaan_usg.no_rawat "+
-                        "inner join dokter on hasil_pemeriksaan_usg.kd_dokter=dokter.kd_dokter where "+
+                        "inner join dokter on hasil_pemeriksaan_usg.kd_dokter=dokter.kd_dokter "+
+                        "inner join pegawai on hasil_pemeriksaan_usg.nip = pegawai.nik where " +
                         "hasil_pemeriksaan_usg.tanggal between ? and ? order by hasil_pemeriksaan_usg.tanggal");
             }else{
                 ps=koneksi.prepareStatement(
@@ -1801,10 +2407,11 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
                         "hasil_pemeriksaan_usg.jenis_prestasi,hasil_pemeriksaan_usg.diameter_biparietal,hasil_pemeriksaan_usg.panjang_femur,"+
                         "hasil_pemeriksaan_usg.lingkar_abdomen,hasil_pemeriksaan_usg.tafsiran_berat_janin,hasil_pemeriksaan_usg.usia_kehamilan,"+
                         "hasil_pemeriksaan_usg.plasenta_berimplatansi,hasil_pemeriksaan_usg.derajat_maturitas,hasil_pemeriksaan_usg.jumlah_air_ketuban,"+
-                        "hasil_pemeriksaan_usg.indek_cairan_ketuban,hasil_pemeriksaan_usg.kelainan_kongenital,hasil_pemeriksaan_usg.peluang_sex,"+
-                        "hasil_pemeriksaan_usg.kesimpulan from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
+                        "hasil_pemeriksaan_usg.indek_cairan_ketuban,hasil_pemeriksaan_usg.kelainan_kongenital,hasil_pemeriksaan_usg.janin,hasil_pemeriksaan_usg.peluang_sex,hasil_pemeriksaan_usg.peluang_sex2,hasil_pemeriksaan_usg.peluang_sex3,"+
+                        "hasil_pemeriksaan_usg.kesimpulan,hasil_pemeriksaan_usg.nip,pegawai.nama from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                         "inner join hasil_pemeriksaan_usg on reg_periksa.no_rawat=hasil_pemeriksaan_usg.no_rawat "+
-                        "inner join dokter on hasil_pemeriksaan_usg.kd_dokter=dokter.kd_dokter where "+
+                        "inner join dokter on hasil_pemeriksaan_usg.kd_dokter=dokter.kd_dokter "+
+                        "inner join pegawai on hasil_pemeriksaan_usg.nip = pegawai.nik where " +
                         "hasil_pemeriksaan_usg.tanggal between ? and ? and (reg_periksa.no_rawat like ? or pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or "+
                         "hasil_pemeriksaan_usg.kd_dokter like ? or dokter.nm_dokter like ?) order by hasil_pemeriksaan_usg.tanggal");
             }
@@ -1828,8 +2435,8 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
                         rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("tgl_lahir"),rs.getString("kd_dokter"),rs.getString("nm_dokter"),rs.getString("tanggal"),
                         rs.getString("kiriman_dari"),rs.getString("diagnosa_klinis"),rs.getString("hta"),rs.getString("jenis_prestasi"),rs.getString("kantong_gestasi"),rs.getString("ukuran_bokongkepala"),
                         rs.getString("diameter_biparietal"),rs.getString("panjang_femur"),rs.getString("lingkar_abdomen"),rs.getString("tafsiran_berat_janin"),rs.getString("usia_kehamilan"),
-                        rs.getString("plasenta_berimplatansi"),rs.getString("derajat_maturitas"),rs.getString("jumlah_air_ketuban"),rs.getString("peluang_sex"),rs.getString("indek_cairan_ketuban"),
-                        rs.getString("kelainan_kongenital"),rs.getString("kesimpulan")
+                        rs.getString("plasenta_berimplatansi"),rs.getString("derajat_maturitas"),rs.getString("jumlah_air_ketuban"),rs.getString("janin"),rs.getString("peluang_sex"),rs.getString("peluang_sex2"),rs.getString("peluang_sex3"),rs.getString("indek_cairan_ketuban"),
+                        rs.getString("kelainan_kongenital"),rs.getString("kesimpulan"),rs.getString("nip"),rs.getString("nama")
                     });
                 }
             } catch (Exception e) {
@@ -1867,7 +2474,10 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         Kesimpulan.setText("");
         DerajatMaturitas.setSelectedIndex(0);
         JumlahAir.setSelectedIndex(0);
+        Janin.setSelectedIndex(0);
         PeluangSex.setSelectedIndex(0);
+        PeluangSex2.setSelectedIndex(2);
+        PeluangSex3.setSelectedIndex(2);
         Tanggal.setDate(new Date());
         TabRawat.setSelectedIndex(0);
         KirimanDari.requestFocus();
@@ -1893,10 +2503,15 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             Plasenta.setText(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString());
             DerajatMaturitas.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString());
             JumlahAir.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),20).toString());
-            PeluangSex.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),21).toString());
-            IndexCairan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),22).toString());
-            Kelainan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),23).toString());
-            Kesimpulan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),24).toString());
+            Janin.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),21).toString());
+            PeluangSex.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),22).toString());
+            PeluangSex2.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),23).toString());
+            PeluangSex3.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),24).toString());
+            IndexCairan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),25).toString());
+            Kelainan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),26).toString());
+            Kesimpulan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),27).toString());
+            KdPeg.setText(tbObat.getValueAt(tbObat.getSelectedRow(),28).toString());
+            NmPeg.setText(tbObat.getValueAt(tbObat.getSelectedRow(),29).toString());
             Valid.SetTgl2(Tanggal,tbObat.getValueAt(tbObat.getSelectedRow(),6).toString());
         }
     }
@@ -1927,16 +2542,79 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
                     ps.close();
                 }
             }
+            // Second query to get the 'perujuk' from 'rujuk_masuk' table
+            ps = koneksi.prepareStatement(
+                "select perujuk from rujuk_masuk where no_rawat = ?"
+            );
+            try {
+                ps.setString(1, TNoRw.getText());
+                rs = ps.executeQuery();
+                if (rs.next()) {
+                    KirimanDari.setText(rs.getString("perujuk"));
+                } else {
+                    KirimanDari.setText(""); // Clear if no data found
+                }
+            } catch (Exception e) {
+                System.out.println("Notif (Rujuk): " + e);
+            } finally {
+                if (rs != null) {
+                    rs.close();
+                }
+                if (ps != null) {
+                    ps.close();
+                }
+            }
         } catch (Exception e) {
-            System.out.println("Notif : "+e);
+            System.out.println("Notif : " + e);
         }
     }
  
-    public void setNoRm(String norwt,Date tgl2) {
+    public void setNoRm(String norwt, Date tgl2) {
         TNoRw.setText(norwt);
         TCari.setText(norwt);
         DTPCari2.setDate(tgl2);    
-        isRawat(); 
+
+        // Ambil nilai kd_dokter berdasarkan TNoRw
+        String kdDokter = "";
+        String nmDokter = "";
+        try {
+            String sql = "SELECT kd_dokter FROM reg_periksa WHERE no_rawat = ?";
+            PreparedStatement ps = koneksi.prepareStatement(sql);
+            ps.setString(1, norwt);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                kdDokter = rs.getString("kd_dokter");
+            }
+            rs.close();
+            ps.close();
+        } catch (Exception e) {
+            System.out.println("Notif : "+e);
+        }
+
+        // Jika kd_dokter ditemukan, ambil nm_dokter
+        if (!kdDokter.isEmpty()) {
+            try {
+                String sql = "SELECT nm_dokter FROM dokter WHERE kd_dokter = ?";
+                PreparedStatement ps = koneksi.prepareStatement(sql);
+                ps.setString(1, kdDokter);
+                ResultSet rs = ps.executeQuery();
+                if (rs.next()) {
+                    nmDokter = rs.getString("nm_dokter");
+                }
+                rs.close();
+                ps.close();
+            } catch (Exception e) {
+                System.out.println("Notif : "+e);
+            }
+        }
+
+        // Set nilai ke textbox
+        KdDokter.setText(kdDokter);
+        NmDokter.setText(nmDokter);
+
+        // Panggil fungsi tambahan jika perlu
+        isRawat();
+        runBackground(() ->tampil());
     }
     
     public void isCek(){
@@ -1945,13 +2623,13 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         BtnEdit.setEnabled(akses.gethasil_pemeriksaan_usg());
         BtnEdit.setEnabled(akses.gethasil_pemeriksaan_usg());
         if(akses.getjml2()>=1){
-            KdDokter.setEditable(false);
-            BtnDokter.setEnabled(false);
-            KdDokter.setText(akses.getkode());
-            NmDokter.setText(dokter.tampil3(KdDokter.getText()));
-            if(NmDokter.getText().equals("")){
-                KdDokter.setText("");
-                JOptionPane.showMessageDialog(null,"User login bukan Dokter...!!");
+            KdPeg.setEditable(false);
+            BtnPeg.setEnabled(false);
+            KdPeg.setText(akses.getkode());
+            NmPeg.setText(Sequel.CariPegawai(KdPeg.getText()));
+            if(NmPeg.getText().equals("")){
+                KdPeg.setText("");
+                JOptionPane.showMessageDialog(null,"User login cek kembali ...!!");
             }
         }  
         
@@ -1982,12 +2660,13 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
     private void ganti() {
         if(Sequel.mengedittf("hasil_pemeriksaan_usg","no_rawat=?","no_rawat=?,tanggal=?,kd_dokter=?,diagnosa_klinis=?,kiriman_dari=?,hta=?,kantong_gestasi=?,ukuran_bokongkepala=?,"+
                 "jenis_prestasi=?,diameter_biparietal=?,panjang_femur=?,lingkar_abdomen=?,tafsiran_berat_janin=?,usia_kehamilan=?,plasenta_berimplatansi=?,derajat_maturitas=?,"+
-                "jumlah_air_ketuban=?,indek_cairan_ketuban=?,kelainan_kongenital=?,peluang_sex=?,kesimpulan=?",22,new String[]{
+                "jumlah_air_ketuban=?,indek_cairan_ketuban=?,kelainan_kongenital=?,janin=?,peluang_sex=?,peluang_sex2=?,peluang_sex3=?,kesimpulan=?,nip=?",26,new String[]{
                 TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Tanggal.getSelectedItem().toString().substring(11,19),KdDokter.getText(),
                 DiagnosaKlinis.getText(),KirimanDari.getText(),HTA.getText(),UkuranKantong.getText(),UkuranBokong.getText(),JenisPrestasi.getText(),
                 DiameterBiparietal.getText(),PanjangFemur.getText(),LingkarAbdomen.getText(),TafsiranBerat.getText(),UsiaKehamilan.getText(),
                 Plasenta.getText(),DerajatMaturitas.getSelectedItem().toString(),JumlahAir.getSelectedItem().toString(),IndexCairan.getText(),
-                Kelainan.getText(),PeluangSex.getSelectedItem().toString(),Kesimpulan.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
+                Kelainan.getText(),Janin.getSelectedItem().toString(),PeluangSex.getSelectedItem().toString(),PeluangSex2.getSelectedItem().toString(),PeluangSex3.getSelectedItem().toString(),
+                Kesimpulan.getText(),KdPeg.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
             })==true){
                 tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),0);
                 tbObat.setValueAt(TNoRM.getText(),tbObat.getSelectedRow(),1);
@@ -2010,10 +2689,15 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
                 tbObat.setValueAt(Plasenta.getText(),tbObat.getSelectedRow(),18);
                 tbObat.setValueAt(DerajatMaturitas.getSelectedItem().toString(),tbObat.getSelectedRow(),19);
                 tbObat.setValueAt(JumlahAir.getSelectedItem().toString(),tbObat.getSelectedRow(),20);
-                tbObat.setValueAt(PeluangSex.getSelectedItem().toString(),tbObat.getSelectedRow(),21);
-                tbObat.setValueAt(IndexCairan.getText(),tbObat.getSelectedRow(),22);
-                tbObat.setValueAt(Kelainan.getText(),tbObat.getSelectedRow(),23);
-                tbObat.setValueAt(Kesimpulan.getText(),tbObat.getSelectedRow(),24);
+                tbObat.setValueAt(Janin.getSelectedItem().toString(),tbObat.getSelectedRow(),21);
+                tbObat.setValueAt(PeluangSex.getSelectedItem().toString(),tbObat.getSelectedRow(),22);
+                tbObat.setValueAt(PeluangSex2.getSelectedItem().toString(),tbObat.getSelectedRow(),23);
+                tbObat.setValueAt(PeluangSex3.getSelectedItem().toString(),tbObat.getSelectedRow(),24);
+                tbObat.setValueAt(IndexCairan.getText(),tbObat.getSelectedRow(),25);
+                tbObat.setValueAt(Kelainan.getText(),tbObat.getSelectedRow(),26);
+                tbObat.setValueAt(Kesimpulan.getText(),tbObat.getSelectedRow(),27);
+                tbObat.setValueAt(KdPeg.getText(),tbObat.getSelectedRow(),28);
+                tbObat.setValueAt(NmPeg.getText(),tbObat.getSelectedRow(),29);
                 emptTeks();
                 TabRawat.setSelectedIndex(1);
         }
@@ -2065,7 +2749,7 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
         }
     }
     
-    private void tampilOrthanc() {
+    private void tampilOrthancOri() {
         if(TabData.isVisible()==true){
             if(tbObat.getSelectedRow()!= -1){
                  if(TabData.getSelectedIndex()==1){
@@ -2087,23 +2771,211 @@ public final class RMHasilPemeriksaanUSG extends javax.swing.JDialog {
             }
         }
     }
+    
+    private void tampilOrthanc() {
+        if (!TabData.isVisible()) return;
+        if (tbObat.getSelectedRow() == -1) return;
+        if (TabData.getSelectedIndex() != 1) return;
+
+        try {
+            Valid.tabelKosong(tabModeDicom);
+
+            int row         = tbObat.getSelectedRow();
+            String noRawat  = tbObat.getValueAt(row, 0).toString();
+            String noRkm    = tbObat.getValueAt(row, 1).toString();
+            String tglAwal  = Valid.SetTgl(DTPCari1.getSelectedItem() + "").replaceAll("-", "");
+            String tglAkhir = Valid.SetTgl(DTPCari2.getSelectedItem() + "").replaceAll("-", "");
+
+            // Ambil noorder milik no_rawat yang dipilih dari DB
+            java.util.Set<String> daftarNoOrder = new java.util.HashSet<>();
+            try (PreparedStatement psCek = koneksi.prepareStatement(
+                    "SELECT noorder FROM pengiriman_orthanc_usg WHERE no_rawat = ?")) {
+                psCek.setString(1, noRawat);
+                try (ResultSet rsCek = psCek.executeQuery()) {
+                    while (rsCek.next()) {
+                        String noOrder = rsCek.getString("noorder");
+                        if (noOrder != null && !noOrder.trim().isEmpty()) {
+                            daftarNoOrder.add(noOrder.trim());
+                        }
+                    }
+                }
+            }
+
+            System.out.println("NoRawat: " + noRawat + " | Daftar NoOrder DB: " + daftarNoOrder);
+
+            // Jika tidak ada noorder, tidak perlu ambil ke Orthanc
+            if (daftarNoOrder.isEmpty()) {
+                System.out.println("  → Tidak ada noorder untuk no_rawat ini, tidak ada data ditampilkan.");
+                return;
+            }
+
+            ApiOrthanc orthanc = new ApiOrthanc();
+            root = orthanc.AmbilSeries(noRkm, tglAwal, tglAkhir);
+
+            int totalDitampilkan = 0;
+
+            for (JsonNode study : root) {
+                String accessionNumber = study.path("MainDicomTags")
+                                              .path("AccessionNumber").asText().trim();
+                String patientId       = study.path("PatientMainDicomTags")
+                                              .path("PatientID").asText().trim();
+
+                System.out.println("Study Orthanc - AccessionNumber: "
+                        + accessionNumber + " | PatientID: " + patientId);
+
+                // Hanya tampilkan jika accessionNumber terdaftar di no_rawat yang dipilih
+                if (!daftarNoOrder.contains(accessionNumber)) {
+                    System.out.println("  → Skip: AccessionNumber tidak cocok");
+                    continue;
+                }
+
+                for (JsonNode series : study.path("Series")) {
+                    tabModeDicom.addRow(new Object[]{
+                        patientId,
+                        study.path("ID").asText(),
+                        series.asText()
+                    });
+                    totalDitampilkan++;
+                }
+            }
+
+            System.out.println("Total series ditampilkan: " + totalDitampilkan);
+
+        } catch (Exception e) {
+            System.out.println("Notif tampilOrthanc: " + e);
+        }
+    }
 
     private void simpan() {
-        if(Sequel.menyimpantf("hasil_pemeriksaan_usg","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","No.Rawat",21,new String[]{
+        String noRawatSimpan=TNoRw.getText();
+        String noRMSimpan=TNoRM.getText();
+        String namaPasienSimpan=TPasien.getText();
+        if(Sequel.menyimpantf("hasil_pemeriksaan_usg","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","No.Rawat",25,new String[]{
                 TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Tanggal.getSelectedItem().toString().substring(11,19),KdDokter.getText(),
                 DiagnosaKlinis.getText(),KirimanDari.getText(),HTA.getText(),UkuranKantong.getText(),UkuranBokong.getText(),JenisPrestasi.getText(),
                 DiameterBiparietal.getText(),PanjangFemur.getText(),LingkarAbdomen.getText(),TafsiranBerat.getText(),UsiaKehamilan.getText(),
                 Plasenta.getText(),DerajatMaturitas.getSelectedItem().toString(),JumlahAir.getSelectedItem().toString(),IndexCairan.getText(),
-                Kelainan.getText(),PeluangSex.getSelectedItem().toString(),Kesimpulan.getText()
+                Kelainan.getText(),Janin.getSelectedItem().toString(),PeluangSex.getSelectedItem().toString(),PeluangSex2.getSelectedItem().toString(),PeluangSex3.getSelectedItem().toString(),Kesimpulan.getText(),KdPeg.getText()
             })==true){
                 tabMode.addRow(new String[]{
                     TNoRw.getText(),TNoRM.getText(),TPasien.getText(),TglLahir.getText(),KdDokter.getText(),NmDokter.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Tanggal.getSelectedItem().toString().substring(11,19),
                     KirimanDari.getText(),DiagnosaKlinis.getText(),HTA.getText(),JenisPrestasi.getText(),UkuranKantong.getText(),UkuranBokong.getText(),DiameterBiparietal.getText(),PanjangFemur.getText(),LingkarAbdomen.getText(),
-                    TafsiranBerat.getText(),UsiaKehamilan.getText(),Plasenta.getText(),DerajatMaturitas.getSelectedItem().toString(),JumlahAir.getSelectedItem().toString(),PeluangSex.getSelectedItem().toString(),
-                    IndexCairan.getText(),Kelainan.getText(),Kesimpulan.getText()
+                    TafsiranBerat.getText(),UsiaKehamilan.getText(),Plasenta.getText(),DerajatMaturitas.getSelectedItem().toString(),JumlahAir.getSelectedItem().toString(),
+                    Janin.getSelectedItem().toString(),PeluangSex.getSelectedItem().toString(),PeluangSex2.getSelectedItem().toString(),PeluangSex3.getSelectedItem().toString(),IndexCairan.getText(),Kelainan.getText(),Kesimpulan.getText(),KdPeg.getText(),NmPeg.getText()
                 });
                 emptTeks();
                 LCount.setText(""+tabMode.getRowCount());
+                tanyaLanjutAmbilGambar(noRawatSimpan,noRMSimpan,namaPasienSimpan);
         }
+    }
+
+    /**
+    * Dipanggil setelah expertise berhasil disimpan - tawarkan lanjut langsung
+    * ambil gambar USG dari kamera tanpa user harus cari lagi No.Rawat-nya.
+    * Dilewati kalau fitur kamera lagi dinonaktifkan (lihat btnSettingKamera).
+    */
+    private void tanyaLanjutAmbilGambar(String noRawat,String noRM,String namaPasien){
+        if(!isKameraUsgAktif()){
+            return;
+        }
+        int pilihan=JOptionPane.showConfirmDialog(this,
+                "Data expertise berhasil disimpan.\nLanjut ambil gambar USG dari kamera sekarang?",
+                "Simpan Berhasil",JOptionPane.YES_NO_OPTION,JOptionPane.QUESTION_MESSAGE);
+        if(pilihan==JOptionPane.YES_OPTION){
+            bukaDialogAmbilGambar(noRawat,noRM,namaPasien);
+        }
+    }
+
+    private void bukaDialogAmbilGambar(String noRawat,String noRM,String namaPasien){
+        DlgAmbilGambarUSG dlg=new DlgAmbilGambarUSG(this,noRawat,noRM,namaPasien,
+                "hasilpemeriksaanusg","hasil_pemeriksaan_usg_gambar",
+                noRawatTersimpan->kirimKePacs(noRawatTersimpan));
+        dlg.setLocationRelativeTo(this);
+        dlg.setVisible(true);
+        if(dlg.isBerhasilSimpan()){
+            panggilPhoto();
+        }
+    }
+
+    /**
+    * Setting on/off fitur "Ambil Kamera", disimpan di tabel pengaturan_kamera_usg
+    * (lihat pengaturan_kamera_usg.sql) - dipisah dari tabel setting utama supaya
+    * nol-risiko ke modul lain. Kalau tabel belum ada (migrasi belum jalan), default
+    * dianggap AKTIF (fail-open, sama seperti perilaku sebelum setting ini ada).
+    */
+    private boolean isKameraUsgAktif(){
+        String v=koneksiDB.AKTIFKANKAMERAUSG();
+        if(v==null||v.trim().equals("")){
+            return true;
+        }
+        return v.trim().equalsIgnoreCase("yes");
+    }
+
+    private void terapkanSettingKameraUsg(){
+        btnAmbilKamera.setVisible(isKameraUsgAktif());
+    }
+
+    /**
+    * Generate noorder USG dengan pola NNNUSGddMMyyyy
+    * Contoh: 001USG28042026, 002USG28042026
+    * Urutan di-reset per tanggal
+    */
+    private String generateNoOrderUSG(String tglSuffix) {
+        // tglSuffix format ddMMyyyy, contoh: "28042026"
+        String noOrder = "";
+        try {
+            // Hitung jumlah noorder yang sudah ada hari ini
+            // dengan suffix tanggal yang sama
+            PreparedStatement ps = koneksi.prepareStatement(
+                    "SELECT COUNT(*) FROM pengiriman_orthanc_usg " +
+                    "WHERE noorder LIKE ?");
+            try {
+                ps.setString(1, "%USG" + tglSuffix);
+                ResultSet rs = ps.executeQuery();
+                rs.next();
+                int urutan = rs.getInt(1) + 1;
+                // Format 3 digit: 001, 002, dst
+                noOrder = String.format("%03dUSG%s", urutan, tglSuffix);
+            } finally {
+                ps.close();
+            }
+        } catch (Exception e) {
+            // Fallback jika error: pakai timestamp
+            noOrder = "001USG" + tglSuffix;
+            System.out.println("Error generateNoOrderUSG: " + e);
+        }
+        return noOrder;
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

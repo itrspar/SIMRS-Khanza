@@ -1,8 +1,3 @@
-/*
- * To change this template, choose Tools | Templates
- * and open the template in the editor.
- */
-
 package widget;
 
 import java.awt.Color;
@@ -12,40 +7,51 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import javax.swing.JPanel;
+import javax.swing.UIManager;
 
 /**
- *
+ * PanelJudul yang mengikuti tampilan sistem operasi Windows dengan efek gradien.
+ * 
  * @author dosen
  */
-public class PanelJudul extends JPanel{
+public class PanelJudul extends JPanel {
     private static final long serialVersionUID = 1L;
     private BufferedImage gradientImage;
-    private BufferedImage ligthImage;
-    private final Color light = new Color(1F, 1F, 1F, 0.5F);
-    private final Color dark = new Color(1F, 1F, 1F, 0.0F);
-    private final Color black = new Color(30,30, 00);
-    private final Color warna = new Color(100,100, 0);
+    private BufferedImage lightImage;
+
+    // Warna yang disesuaikan untuk menciptakan tampilan Windows
+    private final Color light = new Color(255, 255, 255, 0.5F); // Warna terang
+    private final Color dark = new Color(255, 255, 255, 0.0F);  // Warna gelap
+    private Color colorTop; // Warna gradien atas
+    private Color colorBottom; // Warna gradien bawah
 
     public PanelJudul() {
         super();
-        //this.setBorder(javax.swing.BorderFactory.createLineBorder(new Color(174,154,215)));
+        setDefaultColors();
+    }
+
+    private void setDefaultColors() {
+        // Mengambil warna dari UIManager untuk mengikuti tema Windows
+        colorTop = UIManager.getColor("Panel.background"); // Warna atas
+        colorBottom = UIManager.getColor("Panel.foreground"); // Warna bawah
     }
 
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         setUpGradientImage();
-        setUpLigthImage();
+        setUpLightImage();
+
         if (isOpaque()) {
             g.drawImage(gradientImage, 0, 0, getWidth(), getHeight(), null);
-            g.drawImage(ligthImage, 0, 0, getWidth(), getHeight() / 2, null);
+            g.drawImage(lightImage, 0, 0, getWidth(), getHeight() / 2, null);
         }
     }
 
     private void setUpGradientImage() {
         gradientImage = new BufferedImage(1, getHeight(), BufferedImage.TYPE_INT_ARGB);
 
-        GradientPaint paint = new GradientPaint(0, 0, warna, 0, getHeight(), black);
+        GradientPaint paint = new GradientPaint(0, 0, colorTop, 0, getHeight(), colorBottom);
 
         Graphics2D g = (Graphics2D) gradientImage.getGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -54,16 +60,15 @@ public class PanelJudul extends JPanel{
         g.dispose();
     }
 
-    private void setUpLigthImage() {
-        ligthImage = new BufferedImage(1, getHeight() / 2, BufferedImage.TYPE_INT_ARGB);
+    private void setUpLightImage() {
+        lightImage = new BufferedImage(1, getHeight() / 2, BufferedImage.TYPE_INT_ARGB);
 
         GradientPaint paint = new GradientPaint(0, 0, light, 0, getHeight(), dark);
 
-        Graphics2D g = (Graphics2D) ligthImage.getGraphics();
+        Graphics2D g = (Graphics2D) lightImage.getGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setPaint(paint);
         g.fillRect(0, 0, 1, getHeight() / 2);
         g.dispose();
     }
-
 }

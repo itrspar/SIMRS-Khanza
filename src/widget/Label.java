@@ -2,12 +2,15 @@ package widget;
 
 import java.awt.Color;
 import java.awt.Font;
+import javax.swing.JLabel;
+import javax.swing.UIManager;
 
 /**
- *
+ * Label yang mengikuti tampilan sistem operasi Windows.
+ * 
  * @author usu
  */
-public class Label extends usu.widget.Label {
+public class Label extends JLabel {
 
     /*
      * Serial version UID
@@ -16,10 +19,18 @@ public class Label extends usu.widget.Label {
 
     public Label() {
         super();
-        //setForeground(new Color(90,90,90));
-        setForeground(new Color(50,50,50));
-        setFont(new java.awt.Font("Tahoma", 0, 11));
+        setDefaults();
+    }
 
+    /**
+     * Mengatur properti default label.
+     */
+    private void setDefaults() {
+        // Mengatur warna dan font dari UIManager
+        setForeground(UIManager.getColor("Label.foreground")); // Mengambil warna foreground dari sistem
+        setFont(UIManager.getFont("Label.font")); // Mengambil font dari sistem
+        
+        // Mengatur alignment
         setHorizontalAlignment(RIGHT);
         setVerticalAlignment(CENTER);
         setHorizontalTextPosition(CENTER);

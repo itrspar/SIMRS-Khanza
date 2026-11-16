@@ -49,7 +49,7 @@ public class frmUtama extends javax.swing.JFrame {
     private StringBuffer data;
     private String json="";
     private JsonNode root;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
 
     /**
      * Creates new form frmUtama

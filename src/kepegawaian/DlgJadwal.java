@@ -10,6 +10,7 @@
  */
 
 package kepegawaian;
+import bridging.BPJSCekReferensiPoliHFIS;
 import fungsi.WarnaTable;
 import fungsi.batasInput;
 import fungsi.koneksiDB;
@@ -19,19 +20,41 @@ import fungsi.akses;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
+import java.awt.event.KeyListener;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import java.sql.ResultSet;                          // ✅ sudah ada
+import java.util.ArrayList;                         // ★ TAMBAH - List dataBaru & futures
 import java.util.HashMap;
+import java.util.HashSet;                           // ★ TAMBAH - deduplikasi Set<String>
+import java.util.LinkedHashMap;                     // ✅ sudah ada
+import java.util.List;                              // ★ TAMBAH - List<Future<...>>
 import java.util.Map;
+import java.util.Set;                               // ★ TAMBAH - Set<String> seen
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;                 // ★ TAMBAH - Future<List<Object[]>>
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;               // ★ TAMBAH - awaitTermination(30, SECONDS)
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;                  // ✅ sudah ada
+import javax.swing.SwingWorker;                     // ★ TAMBAH - SwingWorker background task
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 import simrskhanza.DlgCariPoli;
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import bridging.ApiBPJS;
+import org.springframework.http.ResponseEntity;
 
 /**
  *
@@ -44,6 +67,26 @@ public class DlgJadwal extends javax.swing.JDialog {
     private validasi Valid=new validasi();
     private PreparedStatement ps;
     private ResultSet rs;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;    
+    private String URL = "", link = "", utc = "";
+    private ApiBPJS api = new ApiBPJS();
+    private org.springframework.http.HttpHeaders headers;
+    private org.springframework.http.HttpEntity requestEntity;
+    private com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+    private com.fasterxml.jackson.databind.JsonNode root;
+    private com.fasterxml.jackson.databind.JsonNode nameNode;
+    private com.fasterxml.jackson.databind.JsonNode response;
+    
+    // ── Callback ke DlgReg saat user memilih jadwal dengan spasi ─────────────────
+    public interface OnJadwalDipilih {
+        void onDipilih(String kdDokter, String nmDokter, String nmPoli);
+    }
+    private OnJadwalDipilih callbackDipilih;
+
+    public void setOnJadwalDipilih(OnJadwalDipilih callback) {
+        this.callbackDipilih = callback;
+    }
 
     /** Creates new form DlgJadwal
      * @param parent
@@ -55,7 +98,7 @@ public class DlgJadwal extends javax.swing.JDialog {
         this.setLocation(8,1);
         setSize(628,674);
 
-        Object[] row={"P","Kode Dokter","Nama Dokter","Hari Kerja","Jam Mulai","Jam Selesai","Poliklinik","Kuota"};
+        Object[] row={"P","Kode Dokter","Nama Dokter","Hari Kerja","Jam Mulai","Jam Selesai","Status","Poliklinik","Kuota","Kd Poli BPJS"};
         tabMode=new DefaultTableModel(null,row){
              @Override public boolean isCellEditable(int rowIndex, int colIndex){
                 boolean a = false;
@@ -65,8 +108,9 @@ public class DlgJadwal extends javax.swing.JDialog {
                 return a;
              }
              Class[] types = new Class[] {
-                 java.lang.Boolean.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, 
-                 java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Double.class
+                 java.lang.Boolean.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class,
+                 java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class,
+                 java.lang.Double.class, java.lang.Object.class  // KdPoliBpjs index 9
              };
              @Override
              public Class getColumnClass(int columnIndex) {
@@ -78,7 +122,7 @@ public class DlgJadwal extends javax.swing.JDialog {
         tbJadwal.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbJadwal.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 10; i++) {
             TableColumn column = tbJadwal.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(20);
@@ -93,9 +137,13 @@ public class DlgJadwal extends javax.swing.JDialog {
             }else if(i==5){
                 column.setPreferredWidth(70);
             }else if(i==6){
-                column.setPreferredWidth(200);
+                column.setPreferredWidth(150);
             }else if(i==7){
+                column.setPreferredWidth(200);
+            }else if(i==8){
                 column.setPreferredWidth(50);
+            }else if(i==9){
+                column.setPreferredWidth(70);
             }
         }
         tbJadwal.setDefaultRenderer(Object.class, new WarnaTable());
@@ -104,78 +152,7 @@ public class DlgJadwal extends javax.swing.JDialog {
         kddokter.setDocument(new batasInput((byte)20).getKata(kddokter));
         KdPoli.setDocument(new batasInput((byte)5).getKata(KdPoli));
         Kuota.setDocument(new batasInput((byte)4).getOnlyAngka(Kuota));
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        } 
-        
-        dokter.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(dokter.getTable().getSelectedRow()!= -1){
-                    kddokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
-                    nmdokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
-                } 
-                kddokter.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        poli.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(poli.getTable().getSelectedRow()!= -1){
-                    KdPoli.setText(poli.getTable().getValueAt(poli.getTable().getSelectedRow(),0).toString());
-                    TPoli.setText(poli.getTable().getValueAt(poli.getTable().getSelectedRow(),1).toString());
-                } 
-                KdPoli.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
     }
-    DlgCariDokter dokter=new DlgCariDokter(null,false);
-    DlgCariPoli poli=new DlgCariPoli(null,false);
 
     /** This method is called from within the constructor to
      * initialize the form.
@@ -197,6 +174,7 @@ public class DlgJadwal extends javax.swing.JDialog {
         BtnEdit = new widget.Button();
         BtnPrint = new widget.Button();
         BtnKeluar = new widget.Button();
+        BtnSyncHfis = new widget.Button();
         panelGlass9 = new widget.panelisi();
         jLabel6 = new widget.Label();
         TCari = new widget.TextBox();
@@ -225,6 +203,13 @@ public class DlgJadwal extends javax.swing.JDialog {
         BtnPoli = new widget.Button();
         jLabel12 = new widget.Label();
         Kuota = new widget.TextBox();
+        BtnCariPoliBpjs = new widget.Button();
+        KdPoliBpjs = new widget.TextBox();
+        jLabel19 = new widget.Label();
+        jLabel20 = new widget.Label();
+        jLabel21 = new widget.Label();
+        cmbStatus = new widget.ComboBox();
+        ckbHariIni = new widget.CekBox();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
@@ -373,7 +358,20 @@ public class DlgJadwal extends javax.swing.JDialog {
             }
         });
         panelGlass8.add(BtnKeluar);
-        BtnKeluar.setBounds(518, 10, 100, 30);
+        BtnKeluar.setBounds(670, 10, 100, 30);
+
+        BtnSyncHfis.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/logo-bpjs-kesehatan.png"))); // NOI18N
+        BtnSyncHfis.setMnemonic('Y');
+        BtnSyncHfis.setText("Ambil Jadwal BPJS");
+        BtnSyncHfis.setToolTipText("Alt+K");
+        BtnSyncHfis.setName("BtnSyncHfis"); // NOI18N
+        BtnSyncHfis.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnSyncHfisActionPerformed(evt);
+            }
+        });
+        panelGlass8.add(BtnSyncHfis);
+        BtnSyncHfis.setBounds(520, 10, 150, 30);
 
         jPanel3.add(panelGlass8, java.awt.BorderLayout.CENTER);
 
@@ -477,7 +475,7 @@ public class DlgJadwal extends javax.swing.JDialog {
         jLabel10.setText("Poliklinik :");
         jLabel10.setName("jLabel10"); // NOI18N
         panelBiasa1.add(jLabel10);
-        jLabel10.setBounds(145, 71, 66, 23);
+        jLabel10.setBounds(650, 10, 66, 23);
 
         TPoli.setEditable(false);
         TPoli.setHighlighter(null);
@@ -488,7 +486,7 @@ public class DlgJadwal extends javax.swing.JDialog {
             }
         });
         panelBiasa1.add(TPoli);
-        TPoli.setBounds(316, 72, 272, 23);
+        TPoli.setBounds(830, 10, 272, 23);
 
         cmbHari.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "SENIN", "SELASA", "RABU", "KAMIS", "JUMAT", "SABTU", "AKHAD" }));
         cmbHari.setName("cmbHari"); // NOI18N
@@ -603,7 +601,7 @@ public class DlgJadwal extends javax.swing.JDialog {
             }
         });
         panelBiasa1.add(KdPoli);
-        KdPoli.setBounds(214, 72, 100, 23);
+        KdPoli.setBounds(720, 10, 100, 23);
 
         BtnPoli.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnPoli.setMnemonic('2');
@@ -615,12 +613,12 @@ public class DlgJadwal extends javax.swing.JDialog {
             }
         });
         panelBiasa1.add(BtnPoli);
-        BtnPoli.setBounds(591, 72, 28, 23);
+        BtnPoli.setBounds(1100, 10, 28, 23);
 
         jLabel12.setText("Kuota :");
         jLabel12.setName("jLabel12"); // NOI18N
         panelBiasa1.add(jLabel12);
-        jLabel12.setBounds(0, 72, 70, 23);
+        jLabel12.setBounds(920, 40, 70, 23);
 
         Kuota.setHighlighter(null);
         Kuota.setName("Kuota"); // NOI18N
@@ -630,7 +628,62 @@ public class DlgJadwal extends javax.swing.JDialog {
             }
         });
         panelBiasa1.add(Kuota);
-        Kuota.setBounds(74, 72, 50, 23);
+        Kuota.setBounds(1000, 40, 100, 23);
+
+        BtnCariPoliBpjs.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
+        BtnCariPoliBpjs.setMnemonic('3');
+        BtnCariPoliBpjs.setToolTipText("ALt+3");
+        BtnCariPoliBpjs.setName("BtnCariPoliBpjs"); // NOI18N
+        BtnCariPoliBpjs.setPreferredSize(new java.awt.Dimension(28, 23));
+        BtnCariPoliBpjs.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnCariPoliBpjsActionPerformed(evt);
+            }
+        });
+        panelBiasa1.add(BtnCariPoliBpjs);
+        BtnCariPoliBpjs.setBounds(830, 40, 28, 23);
+
+        KdPoliBpjs.setEditable(false);
+        KdPoliBpjs.setHighlighter(null);
+        KdPoliBpjs.setName("KdPoliBpjs"); // NOI18N
+        KdPoliBpjs.setPreferredSize(new java.awt.Dimension(70, 23));
+        panelBiasa1.add(KdPoliBpjs);
+        KdPoliBpjs.setBounds(720, 40, 100, 23);
+
+        jLabel19.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel19.setText("**Silahkan klik tombol Ambil Jadwal BPJS untuk update jadwal dokter sesuai data HFIS BPJS");
+        jLabel19.setFont(new java.awt.Font("Segoe UI", 3, 12)); // NOI18N
+        jLabel19.setName("jLabel19"); // NOI18N
+        jLabel19.setPreferredSize(new java.awt.Dimension(37, 23));
+        panelBiasa1.add(jLabel19);
+        jLabel19.setBounds(10, 80, 600, 23);
+
+        jLabel20.setText("Kode Poli BPJS :");
+        jLabel20.setName("jLabel20"); // NOI18N
+        jLabel20.setPreferredSize(new java.awt.Dimension(37, 23));
+        panelBiasa1.add(jLabel20);
+        jLabel20.setBounds(625, 40, 90, 23);
+
+        jLabel21.setText("Status :");
+        jLabel21.setName("jLabel21"); // NOI18N
+        panelBiasa1.add(jLabel21);
+        jLabel21.setBounds(620, 80, 55, 23);
+
+        cmbStatus.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "TERJADWAL", "HADIR", "TERLAMBAT", "TIDAK HADIR", "CUTI", "DIBATALKAN / DIGANTI DOKTER LAIN" }));
+        cmbStatus.setName("cmbStatus"); // NOI18N
+        panelBiasa1.add(cmbStatus);
+        cmbStatus.setBounds(680, 80, 250, 23);
+
+        ckbHariIni.setSelected(true);
+        ckbHariIni.setText("Tampilkan jadwal hari ini");
+        ckbHariIni.setName("ckbHariIni"); // NOI18N
+        ckbHariIni.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                ckbHariIniActionPerformed(evt);
+            }
+        });
+        panelBiasa1.add(ckbHariIni);
+        ckbHariIni.setBounds(950, 70, 160, 18);
 
         internalFrame1.add(panelBiasa1, java.awt.BorderLayout.PAGE_START);
 
@@ -690,10 +743,14 @@ public class DlgJadwal extends javax.swing.JDialog {
             if(Sequel.menyimpantf("jadwal","'"+kddokter.getText()+"','"+cmbHari.getSelectedItem()+"','"+
                 cmbJam1.getSelectedItem()+":"+cmbMnt1.getSelectedItem()+":"+cmbDtk1.getSelectedItem()+"','"+
                 cmbJam2.getSelectedItem()+":"+cmbMnt2.getSelectedItem()+":"+cmbDtk2.getSelectedItem()+"','"+
-                KdPoli.getText()+"','"+Kuota.getText()+"'","Jadwal")==true){
+                cmbStatus.getSelectedItem()+"','"+
+                KdPoli.getText()+"','"+Kuota.getText()+"','"+KdPoliBpjs.getText()+"'","Jadwal")==true){
                 tabMode.addRow(new Object[]{
-                    false,kddokter.getText(),nmdokter.getText(),cmbHari.getSelectedItem().toString(),cmbJam1.getSelectedItem()+":"+cmbMnt1.getSelectedItem()+":"+cmbDtk1.getSelectedItem(),
-                    cmbJam2.getSelectedItem()+":"+cmbMnt2.getSelectedItem()+":"+cmbDtk2.getSelectedItem(),TPoli.getText(),Double.parseDouble(Kuota.getText())
+                    false,kddokter.getText(),nmdokter.getText(),cmbHari.getSelectedItem().toString(),
+                    cmbJam1.getSelectedItem()+":"+cmbMnt1.getSelectedItem()+":"+cmbDtk1.getSelectedItem(),
+                    cmbJam2.getSelectedItem()+":"+cmbMnt2.getSelectedItem()+":"+cmbDtk2.getSelectedItem(),
+                    cmbStatus.getSelectedItem().toString(),
+                    TPoli.getText(),Double.parseDouble(Kuota.getText()),KdPoliBpjs.getText()
                 });
                 emptTeks();
                 LCount.setText(""+tabMode.getRowCount());
@@ -751,7 +808,9 @@ public class DlgJadwal extends javax.swing.JDialog {
             if(tbJadwal.getSelectedRow()!= -1){
                 if(Sequel.queryutf("update jadwal set jam_mulai='"+cmbJam1.getSelectedItem()+":"+cmbMnt1.getSelectedItem()+":"+cmbDtk1.getSelectedItem()+"',"+
                         "jam_selesai='"+cmbJam2.getSelectedItem()+":"+cmbMnt2.getSelectedItem()+":"+cmbDtk2.getSelectedItem()+"',"+
-                        "kd_poli='"+KdPoli.getText()+"',kd_dokter='"+kddokter.getText()+"',hari_kerja='"+cmbHari.getSelectedItem()+"',kuota='"+Kuota.getText()+"' where "+
+                        "status='"+cmbStatus.getSelectedItem()+"',"+
+                        "kd_poli='"+KdPoli.getText()+"',kd_dokter='"+kddokter.getText()+"',hari_kerja='"+cmbHari.getSelectedItem()+"',"+
+                        "kuota='"+Kuota.getText()+"',kd_poli_bpjs='"+KdPoliBpjs.getText()+"' where "+
                         "kd_dokter='"+tbJadwal.getValueAt(tbJadwal.getSelectedRow(),1).toString()+"' "+
                         "and hari_kerja='"+tbJadwal.getValueAt(tbJadwal.getSelectedRow(),3).toString()+"' "+
                         "and jam_mulai='"+tbJadwal.getValueAt(tbJadwal.getSelectedRow(),4).toString()+"' "+
@@ -762,8 +821,10 @@ public class DlgJadwal extends javax.swing.JDialog {
                     tbJadwal.setValueAt(cmbHari.getSelectedItem().toString(),tbJadwal.getSelectedRow(),3);
                     tbJadwal.setValueAt(cmbJam1.getSelectedItem()+":"+cmbMnt1.getSelectedItem()+":"+cmbDtk1.getSelectedItem(),tbJadwal.getSelectedRow(),4);
                     tbJadwal.setValueAt(cmbJam2.getSelectedItem()+":"+cmbMnt2.getSelectedItem()+":"+cmbDtk2.getSelectedItem(),tbJadwal.getSelectedRow(),5);
-                    tbJadwal.setValueAt(TPoli.getText(),tbJadwal.getSelectedRow(),6);
-                    tbJadwal.setValueAt(Double.parseDouble(Kuota.getText()),tbJadwal.getSelectedRow(),7);
+                    tbJadwal.setValueAt(cmbStatus.getSelectedItem().toString(),tbJadwal.getSelectedRow(),6);
+                    tbJadwal.setValueAt(TPoli.getText(),tbJadwal.getSelectedRow(),7);
+                    tbJadwal.setValueAt(Double.parseDouble(Kuota.getText()),tbJadwal.getSelectedRow(),8);
+                    tbJadwal.setValueAt(KdPoliBpjs.getText(),tbJadwal.getSelectedRow(),9);
                     emptTeks();
                 }
             }  
@@ -840,7 +901,7 @@ public class DlgJadwal extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -853,13 +914,13 @@ public class DlgJadwal extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
             TCari.setText("");
-            tampil();
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari,kddokter);
         }
@@ -875,17 +936,50 @@ public class DlgJadwal extends javax.swing.JDialog {
 }//GEN-LAST:event_tbJadwalMouseClicked
 
     private void tbJadwalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_tbJadwalKeyPressed
-        if(tabMode.getRowCount()!=0){
+        if(tabMode.getRowCount() != 0){
             if((evt.getKeyCode()==KeyEvent.VK_ENTER)||(evt.getKeyCode()==KeyEvent.VK_UP)||(evt.getKeyCode()==KeyEvent.VK_DOWN)){
                 try {
                     getData();
-                } catch (java.lang.NullPointerException e) {
+                } catch (java.lang.NullPointerException e) {}
+            }
+            // ── SPASI = pilih & tutup ─────────────────────────────────────────
+            if(evt.getKeyCode() == KeyEvent.VK_SPACE) {
+                int row = tbJadwal.getSelectedRow();
+                if(row != -1 && callbackDipilih != null) {
+                    String kdDokter = tabMode.getValueAt(row, 1) != null ? tabMode.getValueAt(row, 1).toString() : "";
+                    String nmDokter = tabMode.getValueAt(row, 2) != null ? tabMode.getValueAt(row, 2).toString() : "";
+                    String nmPoli   = tabMode.getValueAt(row, 6) != null ? tabMode.getValueAt(row, 6).toString() : "";
+                    callbackDipilih.onDipilih(kdDokter, nmDokter, nmPoli);
+                    dispose(); // tutup DlgJadwal
                 }
             }
         }
 }//GEN-LAST:event_tbJadwalKeyPressed
 
 private void btnDokterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDokterActionPerformed
+        DlgCariDokter dokter=new DlgCariDokter(null,false);
+        dokter.addWindowListener(new WindowListener() {
+            @Override
+            public void windowOpened(WindowEvent e) {}
+            @Override
+            public void windowClosing(WindowEvent e) {}
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if(dokter.getTable().getSelectedRow()!= -1){
+                    kddokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
+                    nmdokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                } 
+                kddokter.requestFocus();
+            }
+            @Override
+            public void windowIconified(WindowEvent e) {}
+            @Override
+            public void windowDeiconified(WindowEvent e) {}
+            @Override
+            public void windowActivated(WindowEvent e) {}
+            @Override
+            public void windowDeactivated(WindowEvent e) {}
+        });
         dokter.isCek();
         dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
         dokter.setLocationRelativeTo(internalFrame1);
@@ -894,7 +988,7 @@ private void btnDokterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
 
 private void kddokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_kddokterKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_PAGE_DOWN){
-            nmdokter.setText(dokter.tampil3(kddokter.getText()));
+            nmdokter.setText(Sequel.CariDokter(kddokter.getText()));
         }else if(evt.getKeyCode()==KeyEvent.VK_UP){
             btnDokterActionPerformed(null);
         }else{            
@@ -911,19 +1005,637 @@ private void KdPoliKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Kd
 }//GEN-LAST:event_KdPoliKeyPressed
 
 private void BtnPoliActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPoliActionPerformed
-   poli.isCek();
+    DlgCariPoli poli=new DlgCariPoli(null,false);
+        poli.addWindowListener(new WindowListener() {
+            @Override
+            public void windowOpened(WindowEvent e) {}
+            @Override
+            public void windowClosing(WindowEvent e) {}
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if(poli.getTable().getSelectedRow()!= -1){
+                    KdPoli.setText(poli.getTable().getValueAt(poli.getTable().getSelectedRow(),0).toString());
+                    TPoli.setText(poli.getTable().getValueAt(poli.getTable().getSelectedRow(),1).toString());
+                } 
+                KdPoli.requestFocus();
+            }
+            @Override
+            public void windowIconified(WindowEvent e) {}
+            @Override
+            public void windowDeiconified(WindowEvent e) {}
+            @Override
+            public void windowActivated(WindowEvent e) {}
+            @Override
+            public void windowDeactivated(WindowEvent e) {}
+        });
+        poli.isCek();
         poli.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
         poli.setLocationRelativeTo(internalFrame1);
         poli.setVisible(true);
 }//GEN-LAST:event_BtnPoliActionPerformed
 
     private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
-        tampil();
+        runBackground(() ->tampil());
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        } 
     }//GEN-LAST:event_formWindowOpened
 
     private void KuotaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KuotaKeyPressed
         Valid.pindah(evt,cmbDtk2,KdPoli);
     }//GEN-LAST:event_KuotaKeyPressed
+
+    private void BtnCariPoliBpjsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariPoliBpjsActionPerformed
+        BPJSCekReferensiPoliHFIS poli=new BPJSCekReferensiPoliHFIS(null,false);
+        poli.addWindowListener(new WindowListener() {
+            @Override
+            public void windowOpened(WindowEvent e) {}
+            @Override
+            public void windowClosing(WindowEvent e) {}
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if(poli.getTable().getSelectedRow()!= -1){
+                    KdPoliBpjs.setText(poli.getTable().getValueAt(poli.getTable().getSelectedRow(),1).toString());                    
+                    KdPoli.requestFocus();
+                }
+            }
+            @Override
+            public void windowIconified(WindowEvent e) {}
+            @Override
+            public void windowDeiconified(WindowEvent e) {}
+            @Override
+            public void windowActivated(WindowEvent e) {}
+            @Override
+            public void windowDeactivated(WindowEvent e) {}
+        });
+
+        poli.getTable().addKeyListener(new KeyListener() {
+            @Override
+            public void keyTyped(KeyEvent e) {}
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                    poli.dispose();
+                }
+            }
+            @Override
+            public void keyReleased(KeyEvent e) {}
+        });
+        poli.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+        poli.setLocationRelativeTo(internalFrame1);
+        poli.setVisible(true);
+    }//GEN-LAST:event_BtnCariPoliBpjsActionPerformed
+
+    private void BtnSyncHfisActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSyncHfisActionPerformed
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        BtnSyncHfis.setEnabled(false);
+        ckbHariIni.setSelected(false);
+
+        final Map<String, String[]> HARDCODE_MAP = new LinkedHashMap<>();
+        HARDCODE_MAP.put("UMU", new String[]{"IGDK", "IGD"});
+
+        SwingWorker<Void, String> worker = new SwingWorker<Void, String>() {
+
+            int syncCount  = 0;
+            int errorCount = 0;
+            List<String> liburList = new ArrayList<>();
+            StringBuilder logSync  = new StringBuilder("=== LOG SYNC HFIS BPJS ===\n");
+
+            // ── Helper: resolve kd_poli_rs + nm_poli ─────────────────────────────
+            private String[] resolvePoliLokal(String kdPoliBpjs) {
+                // Cek hardcode dulu
+                if (HARDCODE_MAP.containsKey(kdPoliBpjs)) {
+                    String kdPoliRs = HARDCODE_MAP.get(kdPoliBpjs)[0];
+                    try (PreparedStatement ps = koneksi.prepareStatement(
+                            "SELECT nm_poli FROM poliklinik WHERE kd_poli = ? LIMIT 1")) {
+                        ps.setString(1, kdPoliRs);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (rs.next() && rs.getString("nm_poli") != null)
+                                return new String[]{kdPoliRs, rs.getString("nm_poli")};
+                        }
+                    } catch (Exception ignored) {}
+                    return new String[]{kdPoliRs, HARDCODE_MAP.get(kdPoliBpjs)[1]};
+                }
+
+                // Dari maping_poli_bpjs JOIN poliklinik via kd_poli_rs = kd_poli
+                try (PreparedStatement ps = koneksi.prepareStatement(
+                        "SELECT m.kd_poli_rs, p.nm_poli " +
+                        "FROM maping_poli_bpjs m " +
+                        "LEFT JOIN poliklinik p ON p.kd_poli = m.kd_poli_rs " +
+                        "WHERE m.kd_poli_bpjs = ? LIMIT 1")) {
+                    ps.setString(1, kdPoliBpjs);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            String kdPoliRs = rs.getString("kd_poli_rs") != null
+                                              ? rs.getString("kd_poli_rs") : "";
+                            String nmPoli   = rs.getString("nm_poli")    != null
+                                              ? rs.getString("nm_poli")   : kdPoliBpjs;
+                            if (!kdPoliRs.isEmpty()) return new String[]{kdPoliRs, nmPoli};
+                        }
+                    }
+                } catch (Exception ex) {
+                    logSync.append("[ERROR-RESOLVE] kd_poli_bpjs=").append(kdPoliBpjs)
+                           .append(" | ").append(ex.getMessage()).append("\n");
+                }
+                return null;
+            }
+
+            // ── Helper: sync jadwal per poli (7 hari, fallback hingga 3 minggu) ─
+            private List<Object[]> syncOnePoli(
+                    ExecutorService executor,
+                    String kdPoliBpjs,
+                    String kdPoliRs,
+                    String nmPoli) {
+
+                final LocalDate today = LocalDate.now();
+                List<Future<List<Object[]>>> futures = new ArrayList<>();
+
+                // 7 hari ke depan (0..6)
+                for (int d = 0; d <= 6; d++) {
+                    final int dayOffset = d;
+                    futures.add(executor.submit(() -> {
+                        // Coba minggu 1, 2, 3 secara berurutan
+                        for (int week = 0; week < 3; week++) {
+                            LocalDate tgl = today.plusDays(dayOffset + week * 7L);
+                            List<Object[]> hasil = fetchJadwalHari(kdPoliBpjs, tgl);
+                            if (!hasil.isEmpty()) {
+                                if (week > 0) {
+                                    logSync.append("[FALLBACK] Poli=").append(kdPoliBpjs)
+                                           .append(" hari=").append(tgl.getDayOfWeek())
+                                           .append(" minggu ke-").append(week + 1)
+                                           .append(" (").append(tgl).append(") dapat jadwal.\n");
+                                }
+                                return hasil;
+                            }
+                        }
+                        return new ArrayList<>();
+                    }));
+                }
+
+                // Kumpulkan semua hasil
+                List<Object[]> allData = new ArrayList<>();
+                Set<String> seen = new HashSet<>();
+
+                final String SQL_MAP_DOKTER =
+                    "SELECT m.kd_dokter, d.nm_dokter " +
+                    "FROM maping_dokter_dpjpvclaim m " +
+                    "LEFT JOIN dokter d ON d.kd_dokter = m.kd_dokter " +
+                    "WHERE m.kd_dokter_bpjs = ? LIMIT 1";
+
+                try (PreparedStatement psMap = koneksi.prepareStatement(SQL_MAP_DOKTER)) {
+                    for (Future<List<Object[]>> f : futures) {
+                        List<Object[]> rows;
+                        try { rows = f.get(); } catch (Exception e) { continue; }
+
+                        for (Object[] row : rows) {
+                            String kdDokterBpjs = row[0].toString();
+                            String hari         = row[1].toString();
+                            String jamMulai     = row[2].toString();
+                            String jamSelesai   = row[3].toString();
+
+                            String key = kdDokterBpjs + "|" + hari + "|" + jamMulai + "|" + jamSelesai;
+                            if (seen.contains(key)) continue;
+                            seen.add(key);
+
+                            String kdDokterLokal = "", nmDokter = "";
+                            psMap.setString(1, kdDokterBpjs);
+                            try (ResultSet rsMap = psMap.executeQuery()) {
+                                if (rsMap.next()) {
+                                    kdDokterLokal = rsMap.getString("kd_dokter") != null
+                                                    ? rsMap.getString("kd_dokter") : "";
+                                    nmDokter      = rsMap.getString("nm_dokter") != null
+                                                    ? rsMap.getString("nm_dokter") : "";
+                                }
+                            }
+                            if (kdDokterLokal.isEmpty()) {
+                                logSync.append("[SKIP-DOKTER] kd_dokter_bpjs=")
+                                       .append(kdDokterBpjs).append("\n");
+                                continue;
+                            }
+                            allData.add(new Object[]{
+                                kdDokterLokal, hari, jamMulai, jamSelesai,
+                                kdPoliRs, row[4].toString(), kdPoliBpjs,
+                                nmDokter, nmPoli
+                            });
+                        }
+                    }
+                } catch (Exception ex) {
+                    logSync.append("[ERROR-MAPDOKTER] poli=").append(kdPoliBpjs)
+                           .append(" | ").append(ex.getMessage()).append("\n");
+                }
+
+                return allData;
+            }
+
+            // ── Helper: ambil jadwal untuk satu tanggal (dengan retry & jeda) ──
+            private List<Object[]> fetchJadwalHari(String kdPoliBpjs, LocalDate tgl) {
+                List<Object[]> hasil = new ArrayList<>();
+                String tglStr = tgl.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+                String namaHari;
+                switch (tgl.getDayOfWeek()) {
+                    case MONDAY:    namaHari = "Senin";  break;
+                    case TUESDAY:   namaHari = "Selasa"; break;
+                    case WEDNESDAY: namaHari = "Rabu";   break;
+                    case THURSDAY:  namaHari = "Kamis";  break;
+                    case FRIDAY:    namaHari = "Jumat";  break;
+                    case SATURDAY:  namaHari = "Sabtu";  break;
+                    case SUNDAY:    namaHari = "Akhad";  break;
+                    default:        namaHari = "";       break;
+                }
+
+                String consId   = koneksiDB.CONSIDAPIMOBILEJKN();
+                String utcLocal = String.valueOf(api.GetUTCdatetimeAsString());
+                String signature = api.getHmac(utcLocal);
+                String userKey  = koneksiDB.USERKEYAPIMOBILEJKN();
+                String url      = link + "/jadwaldokter/kodepoli/" + kdPoliBpjs + "/tanggal/" + tglStr;
+
+                System.out.println("========== REQUEST ==========");
+                System.out.println("URL    : " + url);
+                System.out.println("Method : GET");
+                System.out.println("==============================");
+
+                int maxRetries = 3;
+                for (int attempt = 1; attempt <= maxRetries; attempt++) {
+                    try {
+                        Thread.sleep(500);
+
+                        HttpHeaders hdr = new HttpHeaders();
+                        hdr.setContentType(MediaType.APPLICATION_JSON);
+                        hdr.add("x-cons-id",   consId);
+                        hdr.add("x-timestamp", utcLocal);
+                        hdr.add("x-signature", signature);
+                        hdr.add("user_key",    userKey);
+
+                        ResponseEntity<String> responseEntity = api.getRest().exchange(
+                                url, HttpMethod.GET, new HttpEntity<>(hdr), String.class);
+                        String rawBody = responseEntity.getBody();
+
+                        System.out.println("========== RESPONSE RAW ==========");
+                        System.out.println("Status : " + responseEntity.getStatusCode());
+                        System.out.println("Body   : ");
+                        System.out.println(rawBody);
+                        System.out.println("===================================");
+
+                        JsonNode root = mapper.readTree(rawBody);
+                        JsonNode meta = root.path("metadata");
+                        System.out.println("========== METADATA ==========");
+                        System.out.println("Code    : " + meta.path("code").asText());
+                        System.out.println("Message : " + meta.path("message").asText());
+                        System.out.println("===============================");
+
+                        if (meta.path("code").asText().equals("200")) {
+                            String encrypted = root.path("response").asText();
+                            String decrypted = api.Decrypt(encrypted, utcLocal);
+
+                            JsonNode resp = mapper.readTree(decrypted);
+                            if (resp.isArray()) {
+                                for (JsonNode item : resp) {
+                                    String hariBpjs = item.path("namahari").asText()
+                                            .equalsIgnoreCase("Minggu") ? "Akhad"
+                                            : item.path("namahari").asText();
+                                    if (!hariBpjs.equalsIgnoreCase(namaHari)) continue;
+
+                                    String jadwal = item.path("jadwal").asText();
+                                    String jamMulai = "", jamSelesai = "";
+                                    if (jadwal.contains("-")) {
+                                        String[] sp = jadwal.split("-");
+                                        jamMulai   = formatJamBpjs(sp[0].trim());
+                                        jamSelesai = formatJamBpjs(sp[1].trim());
+                                    }
+                                    hasil.add(new Object[]{
+                                        item.path("kodedokter").asText(),
+                                        hariBpjs, jamMulai, jamSelesai,
+                                        item.path("kapasitaspasien").asText()
+                                    });
+                                }
+                            } else {
+                                System.out.println("[WARN] Decrypted response bukan array. Isi: "
+                                                   + resp.toString());
+                            }
+                        } else {
+                            logSync.append("[WARN] API non-200 poli=").append(kdPoliBpjs)
+                                   .append(" tgl=").append(tglStr)
+                                   .append(" | ").append(meta.path("message").asText()).append("\n");
+                        }
+                        break;
+
+                    } catch (org.springframework.web.client.ResourceAccessException ex) {
+                        if (attempt < maxRetries) {
+                            System.err.println("[RETRY " + attempt + "/" + maxRetries + "] "
+                                               + ex.getMessage());
+                            try {
+                                Thread.sleep(2000 * attempt);
+                            } catch (InterruptedException ie) {
+                                Thread.currentThread().interrupt();
+                                break;
+                            }
+                        } else {
+                            errorCount++;
+                            logSync.append("[ERROR-API] poli=").append(kdPoliBpjs)
+                                   .append(" tgl=").append(tglStr)
+                                   .append(" | ").append(ex.getMessage()).append("\n");
+                            System.err.println("========== ERROR FINAL ==========");
+                            System.err.println("Poli : " + kdPoliBpjs + ", Tanggal : " + tglStr);
+                            ex.printStackTrace();
+                            System.err.println("=================================");
+                        }
+                    } catch (Exception ex) {
+                        errorCount++;
+                        logSync.append("[ERROR-API] poli=").append(kdPoliBpjs)
+                               .append(" tgl=").append(tglStr)
+                               .append(" | ").append(ex.getMessage()).append("\n");
+                        System.err.println("========== ERROR ==========");
+                        System.err.println("Poli : " + kdPoliBpjs + ", Tanggal : " + tglStr);
+                        ex.printStackTrace();
+                        System.err.println("============================");
+                        break;
+                    }
+                }
+                return hasil;
+            }
+
+            @Override
+            protected Void doInBackground() throws Exception {
+                link = koneksiDB.URLAPIMOBILEJKN();
+
+                // ── 1. Scan semua poli dari maping_poli_bpjs JOIN poliklinik ─────
+                Map<String, String[]> poliMap = new LinkedHashMap<>();
+
+                try (PreparedStatement psScan = koneksi.prepareStatement(
+                        "SELECT m.kd_poli_bpjs, m.kd_poli_rs, p.nm_poli " +
+                        "FROM maping_poli_bpjs m " +
+                        "LEFT JOIN poliklinik p ON p.kd_poli = m.kd_poli_rs")) {
+
+                    try (ResultSet rsScan = psScan.executeQuery()) {
+                        while (rsScan.next()) {
+                            String kdPoliBpjs = rsScan.getString("kd_poli_bpjs") != null
+                                                ? rsScan.getString("kd_poli_bpjs").trim() : "";
+                            String kdPoliRs   = rsScan.getString("kd_poli_rs")   != null
+                                                ? rsScan.getString("kd_poli_rs").trim()   : "";
+                            String nmPoli     = rsScan.getString("nm_poli")       != null
+                                                ? rsScan.getString("nm_poli")             : kdPoliBpjs;
+
+                            if (kdPoliBpjs.isEmpty() || kdPoliRs.isEmpty()) {
+                                logSync.append("[SKIP-POLI] kd_poli_bpjs=").append(kdPoliBpjs)
+                                       .append(" tidak punya kd_poli_rs atau nm_poli.\n");
+                                continue;
+                            }
+                            poliMap.put(kdPoliBpjs, new String[]{kdPoliRs, nmPoli});
+                            logSync.append("[SCAN] Poli ").append(kdPoliBpjs)
+                                   .append(" -> ").append(kdPoliRs)
+                                   .append(" (").append(nmPoli).append(")\n");
+                        }
+                    }
+                } catch (Exception exScan) {
+                    logSync.append("[ERROR-SCAN] Gagal membaca maping_poli_bpjs: ")
+                           .append(exScan.getMessage()).append("\n");
+                }
+
+                // ── 2. Inject hardcode map ────────────────────────────────────────
+                for (Map.Entry<String, String[]> hc : HARDCODE_MAP.entrySet()) {
+                    if (!poliMap.containsKey(hc.getKey())) {
+                        String[] poliLokal = resolvePoliLokal(hc.getKey());
+                        if (poliLokal != null) {
+                            poliMap.put(hc.getKey(), poliLokal);
+                            logSync.append("[HARDCODE] Inject poli kd_poli_bpjs=").append(hc.getKey())
+                                   .append(" -> kd_poli_rs=").append(poliLokal[0])
+                                   .append(" (").append(poliLokal[1]).append(")\n");
+                        } else {
+                            logSync.append("[SKIP-HC] kd_poli_rs=").append(hc.getValue()[0])
+                                   .append(" tidak ditemukan di poliklinik.\n");
+                        }
+                    }
+                }
+
+                if (poliMap.isEmpty()) {
+                    publish("__EMPTY__");
+                    return null;
+                }
+
+                // ── 3. Sync tiap poli dengan single thread ────────────────────────
+                final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+                try {
+                    for (Map.Entry<String, String[]> entry : poliMap.entrySet()) {
+                        String kdPoliBpjs = entry.getKey();
+                        String kdPoliRs   = entry.getValue()[0];
+                        String nmPoli     = entry.getValue()[1];
+
+                        // Hapus data lama — HANYA yang punya kd_poli_bpjs tidak kosong
+                        Sequel.queryutf(
+                            "DELETE FROM jadwal " +
+                            "WHERE kd_poli_bpjs = '" + kdPoliBpjs + "' " +
+                            "AND kd_poli_bpjs IS NOT NULL " +
+                            "AND kd_poli_bpjs <> ''"
+                        );
+
+                        // Hapus dari tabMode — hanya baris yang kd_poli_bpjs cocok & tidak kosong
+                        final String kdPoliBpjsFinal = kdPoliBpjs;
+                        SwingUtilities.invokeLater(() -> {
+                            for (int r = tabMode.getRowCount() - 1; r >= 0; r--) {
+                                Object vPoli = tabMode.getValueAt(r, 8);
+                                if (vPoli != null
+                                    && !vPoli.toString().trim().isEmpty()
+                                    && vPoli.toString().equalsIgnoreCase(kdPoliBpjsFinal)) {
+                                    tabMode.removeRow(r);
+                                }
+                            }
+                        });
+
+                        // Ambil jadwal 7 hari dengan fallback hingga 3 minggu
+                        List<Object[]> allJadwal = syncOnePoli(executor, kdPoliBpjs, kdPoliRs, nmPoli);
+
+                        if (!allJadwal.isEmpty()) {
+                            for (Object[] db : allJadwal) {
+                                Sequel.menyimpantf("jadwal",
+                                    "'" + db[0] + "','" + db[1] + "','" +
+                                          db[2] + "','" + db[3] + "','TERJADWAL','" +
+                                          db[4] + "','" + db[5] + "','" +
+                                          db[6] + "'",
+                                    "Jadwal");
+                            }
+                            final List<Object[]> df = new ArrayList<>(allJadwal);
+                            SwingUtilities.invokeLater(() -> {
+                                for (Object[] db : df) {
+                                    tabMode.addRow(new Object[]{
+                                        false, db[0], db[7], db[1],
+                                        db[2], db[3], "TERJADWAL", db[8],
+                                        Double.parseDouble(db[5].toString()), db[6]
+                                    });
+                                    syncCount++;
+                                }
+                                LCount.setText("" + tabMode.getRowCount());
+                            });
+                            logSync.append("[SYNC] Poli ").append(kdPoliBpjs)
+                                   .append(" berhasil sinkron ").append(allJadwal.size())
+                                   .append(" jadwal.\n");
+                        } else {
+                            logSync.append("[LIBUR] Poli ").append(kdPoliBpjs)
+                                   .append(" tidak ada jadwal dalam 3 minggu ke depan.\n");
+                            publish("[LIBUR]" + kdPoliBpjs + "|" + nmPoli);
+                        }
+                    }
+                } finally {
+                    executor.shutdown();
+                    try {
+                        if (!executor.awaitTermination(30, TimeUnit.SECONDS))
+                            executor.shutdownNow();
+                    } catch (InterruptedException ie) {
+                        executor.shutdownNow();
+                        Thread.currentThread().interrupt();
+                    }
+                }
+
+                // ── 4. Validasi ulang poli yang masih kosong ─────────────────────
+                try (PreparedStatement psVal = koneksi.prepareStatement(
+                        "SELECT m.kd_poli_bpjs, p.nm_poli " +
+                        "FROM maping_poli_bpjs m " +
+                        "LEFT JOIN poliklinik p ON p.kd_poli = m.kd_poli_rs " +
+                        "WHERE NOT EXISTS (" +
+                        "  SELECT 1 FROM jadwal j " +
+                        "  WHERE j.kd_poli_bpjs = m.kd_poli_bpjs" +
+                        "  AND j.kd_poli_bpjs IS NOT NULL " +
+                        "  AND j.kd_poli_bpjs <> ''" +
+                        ")")) {
+
+                    try (ResultSet rsVal = psVal.executeQuery()) {
+                        while (rsVal.next()) {
+                            String kdMissing = rsVal.getString("kd_poli_bpjs");
+                            String nmMissing = rsVal.getString("nm_poli") != null
+                                               ? rsVal.getString("nm_poli") : kdMissing;
+
+                            if (HARDCODE_MAP.containsKey(kdMissing)) continue;
+
+                            logSync.append("[VALIDASI-KOSONG] kd_poli_bpjs=").append(kdMissing)
+                                   .append(" (").append(nmMissing).append(") tidak ada jadwal.\n");
+
+                            String[] poliLokal = resolvePoliLokal(kdMissing);
+                            if (poliLokal == null) {
+                                logSync.append("[SKIP-REVAL] Tidak bisa resolve poli: ")
+                                       .append(kdMissing).append("\n");
+                                publish("[LIBUR]" + kdMissing + "|" + nmMissing);
+                                continue;
+                            }
+
+                            final ExecutorService reExec = Executors.newSingleThreadExecutor();
+                            List<Object[]> dataReval;
+                            try {
+                                dataReval = syncOnePoli(reExec, kdMissing, poliLokal[0], poliLokal[1]);
+                            } finally {
+                                reExec.shutdown();
+                                try {
+                                    if (!reExec.awaitTermination(30, TimeUnit.SECONDS))
+                                        reExec.shutdownNow();
+                                } catch (InterruptedException ie) {
+                                    reExec.shutdownNow();
+                                    Thread.currentThread().interrupt();
+                                }
+                            }
+
+                            if (dataReval.isEmpty()) {
+                                logSync.append("[LIBUR] Poli ").append(kdMissing)
+                                       .append(" (").append(nmMissing)
+                                       .append(") tetap tidak ada jadwal setelah re-check 3 minggu.\n");
+                                publish("[LIBUR]" + kdMissing + "|" + nmMissing);
+                            } else {
+                                for (Object[] db : dataReval) {
+                                    Sequel.menyimpantf("jadwal",
+                                        "'" + db[0] + "','" + db[1] + "','" +
+                                              db[2] + "','" + db[3] + "','TERJADWAL','" +
+                                              db[4] + "','" + db[5] + "','" +
+                                              db[6] + "'",
+                                        "Jadwal");
+                                }
+                                final List<Object[]> dfReval = new ArrayList<>(dataReval);
+                                SwingUtilities.invokeLater(() -> {
+                                    for (Object[] db : dfReval) {
+                                        tabMode.addRow(new Object[]{
+                                            false, db[0], db[7], db[1],
+                                            db[2], db[3], "TERJADWAL", db[8],
+                                            Double.parseDouble(db[5].toString()), db[6]
+                                        });
+                                        syncCount++;
+                                    }
+                                    LCount.setText("" + tabMode.getRowCount());
+                                });
+                                logSync.append("[RECOVER] Poli ").append(kdMissing)
+                                       .append(" berhasil di-recover: ")
+                                       .append(dataReval.size()).append(" jadwal.\n");
+                            }
+                        }
+                    }
+                } catch (Exception exVal) {
+                    logSync.append("[ERROR-VALIDASI] ").append(exVal.getMessage()).append("\n");
+                }
+
+                return null;
+            }
+
+            @Override
+            protected void process(List<String> chunks) {
+                for (String msg : chunks) {
+                    if (msg.equals("__EMPTY__")) {
+                        JOptionPane.showMessageDialog(null,
+                            "Tidak ada data poli di mapping untuk disync.",
+                            "Info", JOptionPane.INFORMATION_MESSAGE);
+                    } else if (msg.startsWith("[LIBUR]")) {
+                        liburList.add(msg.substring(7));
+                    }
+                }
+            }
+
+            @Override
+            protected void done() {
+                setCursor(Cursor.getDefaultCursor());
+                BtnSyncHfis.setEnabled(true);
+
+                StringBuilder summary = new StringBuilder();
+                summary.append("Sync selesai: ").append(syncCount)
+                       .append(" jadwal tersync (7 hari)");
+                if (errorCount > 0)
+                    summary.append(", ").append(errorCount).append(" error");
+                summary.append(".");
+
+                if (!liburList.isEmpty()) {
+                    summary.append("\n\nPoli tanpa jadwal aktif (libur / tidak ada jadwal 3 minggu ke depan):");
+                    for (String p : liburList)
+                        summary.append("\n  \u2022 ").append(p.replace("|", " \u2014 "));
+                }
+
+                JOptionPane.showMessageDialog(null,
+                    summary.toString(),
+                    liburList.isEmpty() ? "Sync Berhasil" : "Sync Selesai dengan Peringatan",
+                    liburList.isEmpty()
+                        ? JOptionPane.INFORMATION_MESSAGE
+                        : JOptionPane.WARNING_MESSAGE);
+            }
+        };
+
+        worker.execute();
+    }//GEN-LAST:event_BtnSyncHfisActionPerformed
+
+    private void ckbHariIniActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ckbHariIniActionPerformed
+        runBackground(() -> tampil());
+    }//GEN-LAST:event_ckbHariIniActionPerformed
 
     /**
     * @param args the command line arguments
@@ -945,19 +1657,23 @@ private void BtnPoliActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
     private widget.Button BtnAll;
     private widget.Button BtnBatal;
     private widget.Button BtnCari;
+    private widget.Button BtnCariPoliBpjs;
     private widget.Button BtnEdit;
     private widget.Button BtnHapus;
     private widget.Button BtnKeluar;
     private widget.Button BtnPoli;
     private widget.Button BtnPrint;
     private widget.Button BtnSimpan;
+    private widget.Button BtnSyncHfis;
     private widget.TextBox KdPoli;
+    private widget.TextBox KdPoliBpjs;
     private widget.TextBox Kuota;
     private widget.Label LCount;
     private widget.ScrollPane Scroll;
     private widget.TextBox TCari;
     private widget.TextBox TPoli;
     private widget.Button btnDokter;
+    private widget.CekBox ckbHariIni;
     private widget.ComboBox cmbDtk1;
     private widget.ComboBox cmbDtk2;
     private widget.ComboBox cmbHari;
@@ -965,10 +1681,14 @@ private void BtnPoliActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
     private widget.ComboBox cmbJam2;
     private widget.ComboBox cmbMnt1;
     private widget.ComboBox cmbMnt2;
+    private widget.ComboBox cmbStatus;
     private widget.InternalFrame internalFrame1;
     private widget.Label jLabel10;
     private widget.Label jLabel11;
     private widget.Label jLabel12;
+    private widget.Label jLabel19;
+    private widget.Label jLabel20;
+    private widget.Label jLabel21;
     private widget.Label jLabel3;
     private widget.Label jLabel4;
     private widget.Label jLabel6;
@@ -983,44 +1703,82 @@ private void BtnPoliActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
     private widget.Table tbJadwal;
     // End of variables declaration//GEN-END:variables
 
+    // ── Getter untuk DlgReg mengambil data baris yang dipilih ────────────────────
+    public JTable getTabJadwal() {
+        return tbJadwal;
+    }
+    
     private void tampil() {
         Valid.tabelKosong(tabMode);
-        try{           
-            ps=koneksi.prepareStatement(
-                "select jadwal.kd_dokter,dokter.nm_dokter,jadwal.hari_kerja, "+
-                "jadwal.jam_mulai,jadwal.jam_selesai,poliklinik.nm_poli,jadwal.kuota "+
-                "from jadwal inner join poliklinik inner join dokter "+
-                "on jadwal.kd_dokter=dokter.kd_dokter "+
-                "and jadwal.kd_poli=poliklinik.kd_poli "+
-                "where jadwal.kd_dokter like ? or dokter.nm_dokter like ? or "+
-                "jadwal.hari_kerja like ? or poliklinik.nm_poli like ? "+
-                "order by jadwal.kd_dokter");
-            try {
-                ps.setString(1,"%"+TCari.getText().trim()+"%");
-                ps.setString(2,"%"+TCari.getText().trim()+"%");
-                ps.setString(3,"%"+TCari.getText().trim()+"%");
-                ps.setString(4,"%"+TCari.getText().trim()+"%");
-                rs=ps.executeQuery();
-                while(rs.next()){
-                    tabMode.addRow(new Object[]{
-                        false,rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4),
-                        rs.getString(5),rs.getString(6),rs.getDouble(7)
-                    });
-                }
-            } catch (Exception e) {
-                System.out.println("Notif : "+e);
-            } finally{
-                if(rs!=null){
-                    rs.close();
-                }
-                if(ps!=null){
-                    ps.close();
-                }
+
+        // ── Tentukan filter hari ──────────────────────────────────────────────────
+        String filterHari = "";
+        if (ckbHariIni.isSelected()) {
+            LocalDate today = LocalDate.now();
+            switch (today.getDayOfWeek()) {
+                case MONDAY:    filterHari = "SENIN";   break;
+                case TUESDAY:   filterHari = "SELASA";  break;
+                case WEDNESDAY: filterHari = "RABU";    break;
+                case THURSDAY:  filterHari = "KAMIS";   break;
+                case FRIDAY:    filterHari = "JUMAT";   break;
+                case SATURDAY:  filterHari = "SABTU";   break;
+                case SUNDAY:    filterHari = "AKHAD";   break;
+                default:        filterHari = "";        break;
             }
-        }catch(Exception e){
-            System.out.println("Notifikasi : "+e);
         }
-        LCount.setText(""+tabMode.getRowCount());
+
+        try {
+            String cari = "%" + TCari.getText().trim() + "%";
+            String sql =
+                "SELECT jadwal.kd_dokter, dokter.nm_dokter, jadwal.hari_kerja, " +
+                "jadwal.jam_mulai, jadwal.jam_selesai, jadwal.status, poliklinik.nm_poli, " +
+                "jadwal.kuota, jadwal.kd_poli_bpjs " +
+                "FROM jadwal " +
+                "INNER JOIN poliklinik ON jadwal.kd_poli = poliklinik.kd_poli " +
+                "INNER JOIN dokter     ON jadwal.kd_dokter = dokter.kd_dokter " +
+                "WHERE (jadwal.kd_dokter   LIKE ? " +
+                "OR     dokter.nm_dokter   LIKE ? " +
+                "OR     jadwal.hari_kerja  LIKE ? " +
+                "OR     poliklinik.nm_poli LIKE ?) ";
+
+            // ★ Tambah filter hari jika checkbox tercentang
+            if (!filterHari.isEmpty()) {
+                sql += "AND jadwal.hari_kerja = ? ";
+            }
+            sql += "ORDER BY jadwal.kd_dokter";
+
+            ps = koneksi.prepareStatement(sql);
+            ps.setString(1, cari);
+            ps.setString(2, cari);
+            ps.setString(3, cari);
+            ps.setString(4, cari);
+            if (!filterHari.isEmpty()) {
+                ps.setString(5, filterHari);
+            }
+
+            rs = ps.executeQuery();
+            while (rs.next()) {
+                tabMode.addRow(new Object[]{
+                    false,
+                    rs.getString("kd_dokter"),
+                    rs.getString("nm_dokter"),
+                    rs.getString("hari_kerja"),
+                    rs.getString("jam_mulai"),
+                    rs.getString("jam_selesai"),
+                    rs.getString("status"),
+                    rs.getString("nm_poli"),
+                    rs.getDouble("kuota"),
+                    rs.getString("kd_poli_bpjs")
+                });
+            }
+        } catch (Exception e) {
+            System.out.println("Notif tampil: " + e);
+        } finally {
+            try { if (rs != null) rs.close(); } catch (Exception e) {}
+            try { if (ps != null) ps.close(); } catch (Exception e) {}
+        }
+
+        SwingUtilities.invokeLater(() -> LCount.setText("" + tabMode.getRowCount()));
     }
 
 
@@ -1029,15 +1787,18 @@ private void BtnPoliActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
         nmdokter.setText("");
         KdPoli.setText("");
         TPoli.setText("");
+        KdPoliBpjs.setText("");        
         Kuota.setText("0");
-
         cmbHari.setSelectedItem("SENIN");
+        cmbStatus.setSelectedItem("TERJADWAL");
         cmbJam1.setSelectedItem("00");
         cmbJam2.setSelectedItem("00");
         cmbMnt1.setSelectedItem("00");
         cmbMnt2.setSelectedItem("00");
         cmbDtk1.setSelectedItem("00");
         cmbDtk2.setSelectedItem("00");
+        
+        ckbHariIni.setSelected(true);
 
         kddokter.requestFocus();
     }
@@ -1054,11 +1815,58 @@ private void BtnPoliActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
             cmbJam2.setSelectedItem(tabMode.getValueAt(row,5).toString().substring(0,2));
             cmbMnt2.setSelectedItem(tabMode.getValueAt(row,5).toString().substring(3,5));
             cmbDtk2.setSelectedItem(tabMode.getValueAt(row,5).toString().substring(6,8));
-            TPoli.setText(tabMode.getValueAt(row,6).toString());
-            Kuota.setText(Valid.SetAngka(Double.parseDouble(tabMode.getValueAt(row,7).toString())));
-            Sequel.cariIsi("select poliklinik.kd_poli from poliklinik where poliklinik.nm_poli='"+tabMode.getValueAt(row,6).toString()+"'",KdPoli);
+            cmbStatus.setSelectedItem(tabMode.getValueAt(row,6) != null
+                               ? tabMode.getValueAt(row,6).toString() : "TERJADWAL");
+            TPoli.setText(tabMode.getValueAt(row,7).toString());
+            Kuota.setText(Valid.SetAngka(Double.parseDouble(tabMode.getValueAt(row,8).toString())));
+            KdPoliBpjs.setText(tabMode.getValueAt(row,9) != null
+                               ? tabMode.getValueAt(row,9).toString() : "");
+            Sequel.cariIsi("select poliklinik.kd_poli from poliklinik where poliklinik.nm_poli='"+tabMode.getValueAt(row,7).toString()+"'",KdPoli);
         }
     }
     
+    // ── Helper: format jam BPJS "HH:mm" → "HH:mm:ss" ────────────────────────────
+    private String formatJamBpjs(String jam) {
+        if (jam == null || jam.isEmpty()) return "";
+        String[] parts = jam.split(":");
+        if (parts.length == 2) {
+            return parts[0] + ":" + parts[1] + ":00";  // "14:00" → "14:00:00"
+        } else if (parts.length == 3) {
+            return jam;                                  // sudah "14:00:00"
+        }
+        return jam;
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
+    }
     
 }

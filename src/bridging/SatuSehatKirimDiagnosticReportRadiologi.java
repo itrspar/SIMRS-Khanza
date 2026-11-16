@@ -25,6 +25,10 @@ import java.io.FileWriter;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.text.Document;
 import javax.swing.text.html.HTMLEditorKit;
@@ -50,11 +54,13 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
     private ApiSatuSehat api=new ApiSatuSehat();
     private HttpHeaders headers ;
     private HttpEntity requestEntity;
-    private ObjectMapper mapper = new ObjectMapper();
+    private ObjectMapper mapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
     private JsonNode root;
     private JsonNode response;
     private SatuSehatCekNIK cekViaSatuSehat=new SatuSehatCekNIK();  
-    private StringBuilder htmlContent;    
+    private StringBuilder htmlContent; 
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;   
     
     /** Creates new form DlgKamar
      * @param parent
@@ -151,29 +157,6 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
         
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
         
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        } 
-        
         try {
             link=koneksiDB.URLFHIRSATUSEHAT();
         } catch (Exception e) {
@@ -234,6 +217,9 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
         jLabel16 = new widget.Label();
         TCari = new widget.TextBox();
         BtnCari = new widget.Button();
+        ChkRadiologi = new widget.CekBox();
+        ChkUSG = new widget.CekBox();
+        ChkBelumTerkirim = new widget.CekBox();
 
         jPopupMenu1.setName("jPopupMenu1"); // NOI18N
 
@@ -277,6 +263,11 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
         setIconImages(null);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Pengiriman Data Diagnostic Report Radiologi Satu Sehat ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
@@ -399,7 +390,7 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
         jLabel15.setPreferredSize(new java.awt.Dimension(85, 23));
         panelGlass9.add(jLabel15);
 
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "27-02-2024" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "09-02-2026" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -412,7 +403,7 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
         jLabel17.setPreferredSize(new java.awt.Dimension(24, 23));
         panelGlass9.add(jLabel17);
 
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "27-02-2024" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "09-02-2026" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -449,6 +440,47 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
             }
         });
         panelGlass9.add(BtnCari);
+
+        ChkRadiologi.setText("Radiologi");
+        ChkRadiologi.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        ChkRadiologi.setName("ChkRadiologi"); // NOI18N
+        ChkRadiologi.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                ChkRadiologiItemStateChanged(evt);
+            }
+        });
+        panelGlass9.add(ChkRadiologi);
+
+        ChkUSG.setText("USG");
+        ChkUSG.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        ChkUSG.setName("ChkUSG"); // NOI18N
+        ChkUSG.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                ChkUSGItemStateChanged(evt);
+            }
+        });
+        panelGlass9.add(ChkUSG);
+
+        ChkBelumTerkirim.setBorder(null);
+        ChkBelumTerkirim.setText(" Data belum terkirim");
+        ChkBelumTerkirim.setBorderPainted(true);
+        ChkBelumTerkirim.setBorderPaintedFlat(true);
+        ChkBelumTerkirim.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        ChkBelumTerkirim.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        ChkBelumTerkirim.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        ChkBelumTerkirim.setIconTextGap(2);
+        ChkBelumTerkirim.setName("ChkBelumTerkirim"); // NOI18N
+        ChkBelumTerkirim.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                ChkBelumTerkirimItemStateChanged(evt);
+            }
+        });
+        ChkBelumTerkirim.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                ChkBelumTerkirimActionPerformed(evt);
+            }
+        });
+        panelGlass9.add(ChkBelumTerkirim);
 
         jPanel3.add(panelGlass9, java.awt.BorderLayout.PAGE_START);
 
@@ -529,6 +561,7 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
                   "</table>"+
                 "</html>"
             );
+            htmlContent=null;
 
             File g = new File("file2.css");            
             BufferedWriter bg = new BufferedWriter(new FileWriter(g));
@@ -582,7 +615,7 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        tampil();
+        runBackground(() ->tampil());
         this.setCursor(Cursor.getDefaultCursor());
     }//GEN-LAST:event_BtnCariActionPerformed
 
@@ -596,20 +629,28 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
 
     private void BtnKirimActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKirimActionPerformed
         for(i=0;i<tbObat.getRowCount();i++){
-            if(tbObat.getValueAt(i,0).toString().equals("true")&&(!tbObat.getValueAt(i,4).toString().equals(""))&&(!tbObat.getValueAt(i,7).toString().equals(""))&&tbObat.getValueAt(i,20).toString().equals("")){
+            if(tbObat.getValueAt(i,0).toString().equals("true")
+                    &&(!tbObat.getValueAt(i,4).toString().equals(""))
+                    &&(!tbObat.getValueAt(i,7).toString().equals(""))
+                    &&tbObat.getValueAt(i,20).toString().equals("")){
                 try {
-                    iddokter=cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(i,7).toString());
-                    idpasien=cekViaSatuSehat.tampilIDPasien(tbObat.getValueAt(i,4).toString());
-                    try{
+                    iddokter = cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(i,7).toString());
+                    idpasien  = cekViaSatuSehat.tampilIDPasien(tbObat.getValueAt(i,4).toString());
+
+                    // ✅ Tambahan dari custom: ambil ImagingStudy ID
+                    String idImaging = getImagingStudyID(tbObat.getValueAt(i,9).toString());
+
+                    try {
                         headers = new HttpHeaders();
                         headers.setContentType(MediaType.APPLICATION_JSON);
-                        headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
+                        headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
                         json = "{" +
                                     "\"resourceType\": \"DiagnosticReport\"," +
                                     "\"identifier\": [" +
                                         "{" +
                                             "\"system\": \"http://sys-ids.kemkes.go.id/diagnostic/"+koneksiDB.IDSATUSEHAT()+"/rad\"," +
                                             "\"use\": \"official\"," +
+                                            // ✅ Dipertahankan seperti non-custom asli: noorder + kd_jenis_prw
                                             "\"value\": \""+tbObat.getValueAt(i,9).toString()+"."+tbObat.getValueAt(i,17).toString()+"\"" +
                                         "}" +
                                     "]," +
@@ -660,28 +701,38 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
                                             "\"reference\": \"ServiceRequest/"+tbObat.getValueAt(i,16).toString()+"\"" +
                                         "}" +
                                     "]," +
+                                    // ✅ Tambahan dari custom: imagingStudy (opsional, hanya jika ada)
+                                    (idImaging.equals("") ? "" : "\"imagingStudy\": [{\"reference\": \"ImagingStudy/"+idImaging+"\"}],") +
                                     "\"conclusion\": \""+tbObat.getValueAt(i,21).toString().replaceAll("(\r\n|\r|\n|\n\r)","<br>").replaceAll("\t", " ")+"\"" +
                                 "}";
-                        System.out.println("URL : "+link+"/DiagnosticReport");
-                        System.out.println("Request JSON : "+json);
-                        requestEntity = new HttpEntity(json,headers);
-                        json=api.getRest().exchange(link+"/DiagnosticReport", HttpMethod.POST, requestEntity, String.class).getBody();
-                        System.out.println("Result JSON : "+json);
-                        root = mapper.readTree(json);
+                        System.out.println("URL : " + link + "/DiagnosticReport");
+                        System.out.println("Request JSON : " + json);
+                        requestEntity = new HttpEntity(json, headers);
+                        json = api.getRest().exchange(link+"/DiagnosticReport", HttpMethod.POST, requestEntity, String.class).getBody();
+                        System.out.println("Result JSON : " + json);
+                        root     = mapper.readTree(json);
                         response = root.path("id");
                         if(!response.asText().equals("")){
-                            if(Sequel.menyimpantf2("satu_sehat_diagnosticreport_radiologi","?,?,?","No.Order",3,new String[]{
-                                tbObat.getValueAt(i,9).toString(),tbObat.getValueAt(i,17).toString(),response.asText()
+                            // ✅ Dipertahankan dari non-custom: cek prefix USG atau Radiologi
+                            String noorderDr    = tbObat.getValueAt(i,9).toString();
+                            String tabelTujuan  = noorderDr.contains("USG")
+                                    ? "satu_sehat_diagnosticreport_usg"
+                                    : "satu_sehat_diagnosticreport_radiologi";
+                            if(Sequel.menyimpantf2(tabelTujuan,"?,?,?","No.Order",3,new String[]{
+                                noorderDr,
+                                tbObat.getValueAt(i,17).toString(),
+                                response.asText()
                             })==true){
-                                tbObat.setValueAt(response.asText(),i,20);
-                                tbObat.setValueAt(false,i,0);
+                                tbObat.setValueAt(response.asText(), i, 20);
+                                tbObat.setValueAt(false, i, 0);                                
                             }
                         }
-                    }catch(Exception e){
+                    } catch(Exception e){
                         System.out.println("Notifikasi Bridging : "+e);
+                        if (e instanceof org.springframework.web.client.HttpClientErrorException) System.out.println(bridging.SatuSehatError.ringkas(((org.springframework.web.client.HttpClientErrorException) e).getResponseBodyAsString()));
                     }
                 } catch (Exception e) {
-                    System.out.println("Notifikasi : "+e);
+                    System.out.println("Notifikasi : " + e);
                 }
             }
         }
@@ -701,14 +752,21 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
 
     private void BtnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnUpdateActionPerformed
         for(i=0;i<tbObat.getRowCount();i++){
-            if(tbObat.getValueAt(i,0).toString().equals("true")&&(!tbObat.getValueAt(i,4).toString().equals(""))&&(!tbObat.getValueAt(i,7).toString().equals(""))&&(!tbObat.getValueAt(i,20).toString().equals(""))){
+            if(tbObat.getValueAt(i,0).toString().equals("true")
+                    &&(!tbObat.getValueAt(i,4).toString().equals(""))
+                    &&(!tbObat.getValueAt(i,7).toString().equals(""))
+                    &&(!tbObat.getValueAt(i,20).toString().equals(""))){
                 try {
-                    iddokter=cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(i,7).toString());
-                    idpasien=cekViaSatuSehat.tampilIDPasien(tbObat.getValueAt(i,4).toString());
-                    try{
+                    iddokter = cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(i,7).toString());
+                    idpasien  = cekViaSatuSehat.tampilIDPasien(tbObat.getValueAt(i,4).toString());
+
+                    // ✅ Tambahan dari custom: ambil ImagingStudy ID
+                    String idImaging = getImagingStudyID(tbObat.getValueAt(i,9).toString());
+
+                    try {
                         headers = new HttpHeaders();
                         headers.setContentType(MediaType.APPLICATION_JSON);
-                        headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
+                        headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
                         json = "{" +
                                     "\"resourceType\": \"DiagnosticReport\"," +
                                     "\"id\": \""+tbObat.getValueAt(i,20).toString()+"\"," +
@@ -716,6 +774,7 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
                                         "{" +
                                             "\"system\": \"http://sys-ids.kemkes.go.id/diagnostic/"+koneksiDB.IDSATUSEHAT()+"/rad\"," +
                                             "\"use\": \"official\"," +
+                                            // ✅ Dipertahankan dari non-custom: noorder + kd_jenis_prw
                                             "\"value\": \""+tbObat.getValueAt(i,9).toString()+"."+tbObat.getValueAt(i,17).toString()+"\"" +
                                         "}" +
                                     "]," +
@@ -766,19 +825,22 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
                                             "\"reference\": \"ServiceRequest/"+tbObat.getValueAt(i,16).toString()+"\"" +
                                         "}" +
                                     "]," +
+                                    // ✅ Tambahan dari custom: imagingStudy (opsional)
+                                    (idImaging.equals("") ? "" : "\"imagingStudy\": [{\"reference\": \"ImagingStudy/"+idImaging+"\"}],") +
                                     "\"conclusion\": \""+tbObat.getValueAt(i,21).toString().replaceAll("(\r\n|\r|\n|\n\r)","<br>").replaceAll("\t", " ")+"\"" +
                                 "}";
-                        System.out.println("URL : "+link+"/DiagnosticReport/"+tbObat.getValueAt(i,20).toString());
-                        System.out.println("Request JSON : "+json);
-                        requestEntity = new HttpEntity(json,headers);
-                        json=api.getRest().exchange(link+"/DiagnosticReport/"+tbObat.getValueAt(i,20).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
-                        System.out.println("Result JSON : "+json);
-                        tbObat.setValueAt(false,i,0);
-                    }catch(Exception e){
+                        System.out.println("URL : " + link + "/DiagnosticReport/" + tbObat.getValueAt(i,20).toString());
+                        System.out.println("Request JSON : " + json);
+                        requestEntity = new HttpEntity(json, headers);
+                        json = api.getRest().exchange(link+"/DiagnosticReport/"+tbObat.getValueAt(i,20).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                        System.out.println("Result JSON : " + json);                        
+                        tbObat.setValueAt(false, i, 0);
+                    } catch(Exception e){
                         System.out.println("Notifikasi Bridging : "+e);
+                        if (e instanceof org.springframework.web.client.HttpClientErrorException) System.out.println(bridging.SatuSehatError.ringkas(((org.springframework.web.client.HttpClientErrorException) e).getResponseBodyAsString()));
                     }
                 } catch (Exception e) {
-                    System.out.println("Notifikasi : "+e);
+                    System.out.println("Notifikasi : " + e);
                 }
             }
         }
@@ -786,17 +848,65 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        ChkBelumTerkirim.setSelected(false); 
+        runBackground(() ->tampil());
     }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
             TCari.setText("");
-            tampil();
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnPrint, BtnKeluar);
         }
     }//GEN-LAST:event_BtnAllKeyPressed
+
+    private void ChkBelumTerkirimItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_ChkBelumTerkirimItemStateChanged
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        tampil();
+        this.setCursor(Cursor.getDefaultCursor());
+    }//GEN-LAST:event_ChkBelumTerkirimItemStateChanged
+
+    private void ChkBelumTerkirimActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ChkBelumTerkirimActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ChkBelumTerkirimActionPerformed
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        } 
+    }//GEN-LAST:event_formWindowOpened
+
+    private void ChkRadiologiItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_ChkRadiologiItemStateChanged
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        tampil();
+        this.setCursor(Cursor.getDefaultCursor());
+    }//GEN-LAST:event_ChkRadiologiItemStateChanged
+
+    private void ChkUSGItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_ChkUSGItemStateChanged
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        tampil();
+        this.setCursor(Cursor.getDefaultCursor());
+    }//GEN-LAST:event_ChkUSGItemStateChanged
 
     /**
     * @param args the command line arguments
@@ -821,6 +931,9 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
     private widget.Button BtnKirim;
     private widget.Button BtnPrint;
     private widget.Button BtnUpdate;
+    private widget.CekBox ChkBelumTerkirim;
+    private widget.CekBox ChkRadiologi;
+    private widget.CekBox ChkUSG;
     private widget.Tanggal DTPCari1;
     private widget.Tanggal DTPCari2;
     private widget.Label LCount;
@@ -840,9 +953,16 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
     private javax.swing.JMenuItem ppPilihSemua;
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
-    private void tampil() {
+    private void tampilori() {
         Valid.tabelKosong(tabMode);
         try{
+            String belumterkirim = "";
+            if (ChkBelumTerkirim.isSelected() == true) {
+                belumterkirim = " NOT EXISTS (SELECT 1 FROM satu_sehat_diagnosticreport_radiologi " +
+                                "WHERE satu_sehat_diagnosticreport_radiologi.noorder = permintaan_radiologi.noorder) AND ";
+            } else {
+                belumterkirim = "";
+            }
             ps=koneksi.prepareStatement(
                    "select reg_periksa.no_rawat,reg_periksa.no_rkm_medis,pasien.nm_pasien,pasien.no_ktp,periksa_radiologi.kd_dokter,pegawai.nama,pegawai.no_ktp as ktpdokter,"+
                    "satu_sehat_encounter.id_encounter,permintaan_radiologi.noorder,permintaan_radiologi.tgl_hasil,permintaan_radiologi.jam_hasil,permintaan_radiologi.diagnosa_klinis,"+
@@ -866,9 +986,8 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
                    "and satu_sehat_specimen_radiologi.kd_jenis_prw=satu_sehat_observation_radiologi.kd_jenis_prw "+
                    "left join satu_sehat_diagnosticreport_radiologi on satu_sehat_servicerequest_radiologi.noorder=satu_sehat_diagnosticreport_radiologi.noorder "+
                    "and satu_sehat_servicerequest_radiologi.kd_jenis_prw=satu_sehat_diagnosticreport_radiologi.kd_jenis_prw "+
-                   "inner join nota_jalan on nota_jalan.no_rawat=reg_periksa.no_rawat "+
                    "inner join pegawai on periksa_radiologi.kd_dokter=pegawai.nik "+
-                   "where nota_jalan.tanggal between ? and ? "+
+                   "where "+ belumterkirim +" reg_periksa.tgl_registrasi between ? and ? "+
                    (TCari.getText().equals("")?"":"and (reg_periksa.no_rawat like ? or reg_periksa.no_rkm_medis like ? or "+
                    "pasien.nm_pasien like ? or pasien.no_ktp like ? or pegawai.nama like ? or jns_perawatan_radiologi.nm_perawatan like ? or "+
                    "satu_sehat_mapping_radiologi.code like ? or permintaan_radiologi.noorder like ?)"));
@@ -928,9 +1047,8 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
                    "and satu_sehat_specimen_radiologi.kd_jenis_prw=satu_sehat_observation_radiologi.kd_jenis_prw "+
                    "left join satu_sehat_diagnosticreport_radiologi on satu_sehat_servicerequest_radiologi.noorder=satu_sehat_diagnosticreport_radiologi.noorder "+
                    "and satu_sehat_servicerequest_radiologi.kd_jenis_prw=satu_sehat_diagnosticreport_radiologi.kd_jenis_prw "+
-                   "inner join nota_inap on nota_inap.no_rawat=reg_periksa.no_rawat "+
                    "inner join pegawai on periksa_radiologi.kd_dokter=pegawai.nik "+
-                   "where nota_inap.tanggal between ? and ? "+
+                   "where "+ belumterkirim +" reg_periksa.tgl_registrasi between ? and ? "+
                    (TCari.getText().equals("")?"":"and (reg_periksa.no_rawat like ? or reg_periksa.no_rkm_medis like ? or "+
                    "pasien.nm_pasien like ? or pasien.no_ktp like ? or pegawai.nama like ? or jns_perawatan_radiologi.nm_perawatan like ? or "+
                    "satu_sehat_mapping_radiologi.code like ? or permintaan_radiologi.noorder like ?)"));
@@ -971,6 +1089,298 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
         }
         LCount.setText(""+tabMode.getRowCount());
     }
+    
+    private void tampil() {
+        Valid.tabelKosong(tabMode);
+        try {
+            boolean tampilRadiologi = ChkRadiologi.isSelected();
+            boolean tampilUSG       = ChkUSG.isSelected();
+
+            if (!tampilRadiologi && !tampilUSG) {
+                tampilRadiologi = true;
+                tampilUSG       = true;
+            }
+
+            String cari = TCari.getText();
+
+            // ======= QUERY RADIOLOGI =======
+            String belumterkirimRadiologi = "";
+            if (ChkBelumTerkirim.isSelected()) {
+                belumterkirimRadiologi =
+                    " NOT EXISTS (SELECT 1 FROM satu_sehat_diagnosticreport_radiologi " +
+                    "WHERE satu_sehat_diagnosticreport_radiologi.noorder = permintaan_radiologi.noorder) AND ";
+            }
+
+            String filterCariRadiologi = cari.equals("") ? "" :
+                    "AND (reg_periksa.no_rawat LIKE ? OR reg_periksa.no_rkm_medis LIKE ? OR " +
+                    "pasien.nm_pasien LIKE ? OR pasien.no_ktp LIKE ? OR pegawai.nama LIKE ? OR " +
+                    "jns_perawatan_radiologi.nm_perawatan LIKE ? OR " +
+                    "satu_sehat_mapping_radiologi.code LIKE ? OR " +
+                    "permintaan_radiologi.noorder LIKE ?) ";
+
+            String queryRadiologi =
+                    "SELECT reg_periksa.no_rawat, reg_periksa.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, " +
+                    "periksa_radiologi.kd_dokter, pegawai.nama, pegawai.no_ktp AS ktpdokter, " +
+                    "satu_sehat_encounter.id_encounter, permintaan_radiologi.noorder, " +
+                    "permintaan_radiologi.tgl_hasil, permintaan_radiologi.jam_hasil, " +
+                    "permintaan_radiologi.diagnosa_klinis, " +
+                    "jns_perawatan_radiologi.nm_perawatan, " +
+                    "satu_sehat_mapping_radiologi.code, satu_sehat_mapping_radiologi.system, " +
+                    "satu_sehat_mapping_radiologi.display, " +
+                    "satu_sehat_servicerequest_radiologi.id_servicerequest, " +
+                    "permintaan_pemeriksaan_radiologi.kd_jenis_prw, " +
+                    "satu_sehat_specimen_radiologi.id_specimen, " +
+                    "satu_sehat_observation_radiologi.id_observation, " +
+                    "IFNULL(satu_sehat_diagnosticreport_radiologi.id_diagnosticreport,'') AS id_diagnosticreport, " +
+                    "hasil_radiologi.hasil " +
+                    "FROM reg_periksa " +
+                    "INNER JOIN pasien ON reg_periksa.no_rkm_medis = pasien.no_rkm_medis " +
+                    "INNER JOIN satu_sehat_encounter ON satu_sehat_encounter.no_rawat = reg_periksa.no_rawat " +
+                    "INNER JOIN permintaan_radiologi ON permintaan_radiologi.no_rawat = reg_periksa.no_rawat " +
+                    "INNER JOIN permintaan_pemeriksaan_radiologi ON permintaan_pemeriksaan_radiologi.noorder = permintaan_radiologi.noorder " +
+                    "INNER JOIN jns_perawatan_radiologi ON jns_perawatan_radiologi.kd_jenis_prw = permintaan_pemeriksaan_radiologi.kd_jenis_prw " +
+                    "INNER JOIN satu_sehat_mapping_radiologi ON satu_sehat_mapping_radiologi.kd_jenis_prw = jns_perawatan_radiologi.kd_jenis_prw " +
+                    "INNER JOIN satu_sehat_servicerequest_radiologi ON satu_sehat_servicerequest_radiologi.noorder = permintaan_pemeriksaan_radiologi.noorder " +
+                    "AND satu_sehat_servicerequest_radiologi.kd_jenis_prw = permintaan_pemeriksaan_radiologi.kd_jenis_prw " +
+                    "INNER JOIN satu_sehat_specimen_radiologi ON satu_sehat_servicerequest_radiologi.noorder = satu_sehat_specimen_radiologi.noorder " +
+                    "AND satu_sehat_servicerequest_radiologi.kd_jenis_prw = satu_sehat_specimen_radiologi.kd_jenis_prw " +
+                    "INNER JOIN periksa_radiologi ON periksa_radiologi.no_rawat = permintaan_radiologi.no_rawat " +
+                    "AND periksa_radiologi.tgl_periksa = permintaan_radiologi.tgl_hasil " +
+                    "AND periksa_radiologi.jam = permintaan_radiologi.jam_hasil " +
+                    "AND periksa_radiologi.dokter_perujuk = permintaan_radiologi.dokter_perujuk " +
+                    "INNER JOIN hasil_radiologi ON periksa_radiologi.no_rawat = hasil_radiologi.no_rawat " +
+                    "AND periksa_radiologi.tgl_periksa = hasil_radiologi.tgl_periksa " +
+                    "AND periksa_radiologi.jam = hasil_radiologi.jam " +
+                    "INNER JOIN satu_sehat_observation_radiologi ON satu_sehat_specimen_radiologi.noorder = satu_sehat_observation_radiologi.noorder " +
+                    "AND satu_sehat_specimen_radiologi.kd_jenis_prw = satu_sehat_observation_radiologi.kd_jenis_prw " +
+                    "LEFT JOIN satu_sehat_diagnosticreport_radiologi ON satu_sehat_servicerequest_radiologi.noorder = satu_sehat_diagnosticreport_radiologi.noorder " +
+                    "AND satu_sehat_servicerequest_radiologi.kd_jenis_prw = satu_sehat_diagnosticreport_radiologi.kd_jenis_prw " +
+                    "INNER JOIN pegawai ON periksa_radiologi.kd_dokter = pegawai.nik " +
+                    "WHERE " + belumterkirimRadiologi +
+                    "reg_periksa.tgl_registrasi BETWEEN ? AND ? " +
+                    filterCariRadiologi;
+
+            // ======= QUERY USG Kandungan =======
+            String belumterkirimUSG = "";
+            if (ChkBelumTerkirim.isSelected()) {
+                belumterkirimUSG =
+                    " NOT EXISTS (SELECT 1 FROM satu_sehat_diagnosticreport_usg " +
+                    "WHERE satu_sehat_diagnosticreport_usg.noorder = ou.noorder) AND ";
+            }
+
+            String filterCariUSGKandungan = cari.equals("") ? "" :
+                    "AND (h.no_rawat LIKE ? OR rp.no_rkm_medis LIKE ? OR " +
+                    "p.nm_pasien LIKE ? OR p.no_ktp LIKE ? OR peg.nama LIKE ? OR " +
+                    "j.nm_perawatan LIKE ? OR smr.code LIKE ? OR ou.noorder LIKE ?) ";
+
+            String queryUSGKandungan =
+                    "SELECT " +
+                    "  h.no_rawat, rp.no_rkm_medis, p.nm_pasien, p.no_ktp, " +
+                    "  h.kd_dokter, peg.nama, peg.no_ktp AS ktpdokter, " +
+                    "  sse.id_encounter, " +
+                    "  ou.noorder, " +
+                    "  DATE(h.tanggal) AS tgl_hasil, " +
+                    "  TIME(h.tanggal) AS jam_hasil, " +
+                    "  h.diagnosa_klinis, " +
+                    "  j.nm_perawatan, " +
+                    "  smr.code, smr.system, smr.display, " +
+                    "  ssr.id_servicerequest, " +
+                    "  ou.kd_jenis_prw, " +
+                    "  sp.id_specimen, " +
+                    "  sou.id_observation, " +
+                    "  IFNULL(sdr.id_diagnosticreport,'') AS id_diagnosticreport, " +
+                    "  h.kesimpulan AS hasil " +
+                    "FROM hasil_pemeriksaan_usg h " +
+                    "INNER JOIN reg_periksa rp ON rp.no_rawat = h.no_rawat " +
+                    "INNER JOIN pasien p ON p.no_rkm_medis = rp.no_rkm_medis " +
+                    "INNER JOIN pegawai peg ON peg.nik = h.kd_dokter " +
+                    "INNER JOIN satu_sehat_encounter sse ON sse.no_rawat = h.no_rawat " +
+                    "INNER JOIN pengiriman_orthanc_usg ou ON ou.no_rawat = h.no_rawat " +
+                    "INNER JOIN jns_perawatan_radiologi j ON j.kd_jenis_prw = ou.kd_jenis_prw " +
+                    "INNER JOIN satu_sehat_mapping_radiologi smr ON smr.kd_jenis_prw = ou.kd_jenis_prw " +
+                    "INNER JOIN satu_sehat_servicerequest_usg ssr " +
+                    "  ON ssr.noorder = ou.noorder " +
+                    "  AND ssr.kd_jenis_prw = ou.kd_jenis_prw " +
+                    "INNER JOIN satu_sehat_specimen_usg sp " +
+                    "  ON sp.noorder = ou.noorder " +
+                    "  AND sp.kd_jenis_prw = ou.kd_jenis_prw " +
+                    "INNER JOIN satu_sehat_observation_usg sou " +
+                    "  ON sou.noorder = ou.noorder " +
+                    "  AND sou.kd_jenis_prw = ou.kd_jenis_prw " +
+                    "LEFT JOIN satu_sehat_diagnosticreport_usg sdr " +
+                    "  ON sdr.noorder = ou.noorder " +
+                    "  AND sdr.kd_jenis_prw = ou.kd_jenis_prw " +
+                    "WHERE " + belumterkirimUSG +
+                    "ou.tgl_permintaan BETWEEN ? AND ? " +
+                    filterCariUSGKandungan;
+
+            // ======= QUERY USG Gynecologi =======
+            String belumterkirimUSGGyn = "";
+            if (ChkBelumTerkirim.isSelected()) {
+                belumterkirimUSGGyn =
+                    " NOT EXISTS (SELECT 1 FROM satu_sehat_diagnosticreport_usg " +
+                    "WHERE satu_sehat_diagnosticreport_usg.noorder = ou2.noorder) AND ";
+            }
+
+            String filterCariUSGGyn = cari.equals("") ? "" :
+                    "AND (g.no_rawat LIKE ? OR rp2.no_rkm_medis LIKE ? OR " +
+                    "p2.nm_pasien LIKE ? OR p2.no_ktp LIKE ? OR peg2.nama LIKE ? OR " +
+                    "j2.nm_perawatan LIKE ? OR smr2.code LIKE ? OR ou2.noorder LIKE ?) ";
+
+            String queryUSGGynecologi =
+                    "SELECT " +
+                    "  g.no_rawat, rp2.no_rkm_medis, p2.nm_pasien, p2.no_ktp, " +
+                    "  g.kd_dokter, peg2.nama, peg2.no_ktp AS ktpdokter, " +
+                    "  sse2.id_encounter, " +
+                    "  ou2.noorder, " +
+                    "  DATE(g.tanggal) AS tgl_hasil, " +
+                    "  TIME(g.tanggal) AS jam_hasil, " +
+                    "  g.diagnosa_klinis, " +
+                    "  j2.nm_perawatan, " +
+                    "  smr2.code, smr2.system, smr2.display, " +
+                    "  ssr2.id_servicerequest, " +
+                    "  ou2.kd_jenis_prw, " +
+                    "  sp2.id_specimen, " +
+                    "  sou2.id_observation, " +
+                    "  IFNULL(sdr2.id_diagnosticreport,'') AS id_diagnosticreport, " +
+                    "  g.kesimpulan AS hasil " +
+                    "FROM hasil_pemeriksaan_usg_gynecologi g " +
+                    "INNER JOIN reg_periksa rp2 ON rp2.no_rawat = g.no_rawat " +
+                    "INNER JOIN pasien p2 ON p2.no_rkm_medis = rp2.no_rkm_medis " +
+                    "INNER JOIN pegawai peg2 ON peg2.nik = g.kd_dokter " +
+                    "INNER JOIN satu_sehat_encounter sse2 ON sse2.no_rawat = g.no_rawat " +
+                    "INNER JOIN pengiriman_orthanc_usg ou2 ON ou2.no_rawat = g.no_rawat " +
+                    "INNER JOIN jns_perawatan_radiologi j2 ON j2.kd_jenis_prw = ou2.kd_jenis_prw " +
+                    "INNER JOIN satu_sehat_mapping_radiologi smr2 ON smr2.kd_jenis_prw = ou2.kd_jenis_prw " +
+                    "INNER JOIN satu_sehat_servicerequest_usg ssr2 " +
+                    "  ON ssr2.noorder = ou2.noorder " +
+                    "  AND ssr2.kd_jenis_prw = ou2.kd_jenis_prw " +
+                    "INNER JOIN satu_sehat_specimen_usg sp2 " +
+                    "  ON sp2.noorder = ou2.noorder " +
+                    "  AND sp2.kd_jenis_prw = ou2.kd_jenis_prw " +
+                    "INNER JOIN satu_sehat_observation_usg sou2 " +
+                    "  ON sou2.noorder = ou2.noorder " +
+                    "  AND sou2.kd_jenis_prw = ou2.kd_jenis_prw " +
+                    "LEFT JOIN satu_sehat_diagnosticreport_usg sdr2 " +
+                    "  ON sdr2.noorder = ou2.noorder " +
+                    "  AND sdr2.kd_jenis_prw = ou2.kd_jenis_prw " +
+                    "WHERE " + belumterkirimUSGGyn +
+                    "ou2.tgl_permintaan BETWEEN ? AND ? " +
+                    filterCariUSGGyn;
+
+            // ======= EKSEKUSI QUERY RADIOLOGI =======
+            if (tampilRadiologi) {
+                ps = koneksi.prepareStatement(queryRadiologi);
+                try {
+                    int idx = 1;
+                    ps.setString(idx++, Valid.SetTgl(DTPCari1.getSelectedItem() + ""));
+                    ps.setString(idx++, Valid.SetTgl(DTPCari2.getSelectedItem() + ""));
+                    if (!cari.equals("")) {
+                        for (int x = 0; x < 8; x++) ps.setString(idx++, "%" + cari + "%");
+                    }
+                    rs = ps.executeQuery();
+                    // periksa_radiologi bisa >1 baris per sesi (1 per pemeriksaan) sehingga join
+                    // di atas dapat mengembalikan baris kembar utk noorder+kd_jenis_prw yang sama;
+                    // dedup di sini (bukan lewat kondisi join tambahan) supaya rencana eksekusi
+                    // query 13+ tabel ini tidak berubah.
+                    java.util.Set<String> sudahTampilRadiologi = new java.util.HashSet<>();
+                    while (rs.next()) {
+                        if (!sudahTampilRadiologi.add(rs.getString("noorder") + "|" + rs.getString("kd_jenis_prw"))) {
+                            continue;
+                        }
+                        tabMode.addRow(new Object[]{
+                            false,
+                            rs.getString("no_rawat"), rs.getString("no_rkm_medis"),
+                            rs.getString("nm_pasien"), rs.getString("no_ktp"),
+                            rs.getString("kd_dokter"), rs.getString("nama"), rs.getString("ktpdokter"),
+                            rs.getString("id_encounter"), rs.getString("noorder"),
+                            rs.getString("tgl_hasil") + " " + rs.getString("jam_hasil"),
+                            rs.getString("diagnosa_klinis"), rs.getString("nm_perawatan"),
+                            rs.getString("code"), rs.getString("system"), rs.getString("display"),
+                            rs.getString("id_servicerequest"), rs.getString("kd_jenis_prw"),
+                            rs.getString("id_specimen"), rs.getString("id_observation"),
+                            rs.getString("id_diagnosticreport"), rs.getString("hasil")
+                        });
+                    }
+                } catch (Exception e) {
+                    System.out.println("Notif Radiologi: " + e);
+                } finally {
+                    if (rs != null) rs.close();
+                    if (ps != null) ps.close();
+                }
+            }
+
+            // ======= EKSEKUSI QUERY USG Kandungan =======
+            if (tampilUSG) {
+                ps = koneksi.prepareStatement(queryUSGKandungan);
+                try {
+                    int idx = 1;
+                    ps.setString(idx++, Valid.SetTgl(DTPCari1.getSelectedItem() + ""));
+                    ps.setString(idx++, Valid.SetTgl(DTPCari2.getSelectedItem() + ""));
+                    if (!cari.equals("")) {
+                        for (int x = 0; x < 8; x++) ps.setString(idx++, "%" + cari + "%");
+                    }
+                    rs = ps.executeQuery();
+                    while (rs.next()) {
+                        tabMode.addRow(new Object[]{
+                            false,
+                            rs.getString("no_rawat"), rs.getString("no_rkm_medis"),
+                            rs.getString("nm_pasien"), rs.getString("no_ktp"),
+                            rs.getString("kd_dokter"), rs.getString("nama"), rs.getString("ktpdokter"),
+                            rs.getString("id_encounter"), rs.getString("noorder"),
+                            rs.getString("tgl_hasil") + " " + rs.getString("jam_hasil"),
+                            rs.getString("diagnosa_klinis"), rs.getString("nm_perawatan"),
+                            rs.getString("code"), rs.getString("system"), rs.getString("display"),
+                            rs.getString("id_servicerequest"), rs.getString("kd_jenis_prw"),
+                            rs.getString("id_specimen"), rs.getString("id_observation"),
+                            rs.getString("id_diagnosticreport"), rs.getString("hasil")
+                        });
+                    }
+                } catch (Exception e) {
+                    System.out.println("Notif USG Kandungan: " + e);
+                } finally {
+                    if (rs != null) rs.close();
+                    if (ps != null) ps.close();
+                }
+
+                // ======= EKSEKUSI QUERY USG Gynecologi =======
+                ps = koneksi.prepareStatement(queryUSGGynecologi);
+                try {
+                    int idx = 1;
+                    ps.setString(idx++, Valid.SetTgl(DTPCari1.getSelectedItem() + ""));
+                    ps.setString(idx++, Valid.SetTgl(DTPCari2.getSelectedItem() + ""));
+                    if (!cari.equals("")) {
+                        for (int x = 0; x < 8; x++) ps.setString(idx++, "%" + cari + "%");
+                    }
+                    rs = ps.executeQuery();
+                    while (rs.next()) {
+                        tabMode.addRow(new Object[]{
+                            false,
+                            rs.getString("no_rawat"), rs.getString("no_rkm_medis"),
+                            rs.getString("nm_pasien"), rs.getString("no_ktp"),
+                            rs.getString("kd_dokter"), rs.getString("nama"), rs.getString("ktpdokter"),
+                            rs.getString("id_encounter"), rs.getString("noorder"),
+                            rs.getString("tgl_hasil") + " " + rs.getString("jam_hasil"),
+                            rs.getString("diagnosa_klinis"), rs.getString("nm_perawatan"),
+                            rs.getString("code"), rs.getString("system"), rs.getString("display"),
+                            rs.getString("id_servicerequest"), rs.getString("kd_jenis_prw"),
+                            rs.getString("id_specimen"), rs.getString("id_observation"),
+                            rs.getString("id_diagnosticreport"), rs.getString("hasil")
+                        });
+                    }
+                } catch (Exception e) {
+                    System.out.println("Notif USG Gynecologi: " + e);
+                } finally {
+                    if (rs != null) rs.close();
+                    if (ps != null) ps.close();
+                }
+            }
+
+        } catch (Exception e) {
+            System.out.println("Notifikasi : " + e);
+        }
+        LCount.setText("" + tabMode.getRowCount());
+    }
 
     public void isCek(){
         BtnKirim.setEnabled(akses.getsatu_sehat_kirim_diagnosticreport_radiologi());
@@ -980,5 +1390,58 @@ public final class SatuSehatKirimDiagnosticReportRadiologi extends javax.swing.J
     
     public JTable getTable(){
         return tbObat;
+    }
+    
+    private String getImagingStudyID(String cari) {
+        String idImaging = "";
+        try {
+            HttpHeaders h = new HttpHeaders();
+            h.setContentType(MediaType.APPLICATION_JSON);
+            h.add("Authorization", "Bearer " + api.TokenSatuSehat());
+            HttpEntity reqEnt = new HttpEntity(h);
+            String url = link + "/ImagingStudy?identifier=http://sys-ids.kemkes.go.id/acsn/" + koneksiDB.IDSATUSEHAT() + "|" + cari;
+            System.out.println("URL GET ImagingStudy : " + url);
+            String resJson = api.getRest().exchange(url, HttpMethod.GET, reqEnt, String.class).getBody();
+            JsonNode resRoot = mapper.readTree(resJson);
+            for (JsonNode list : resRoot.path("entry")) {
+                idImaging = list.path("resource").path("id").asText();
+            }
+        } catch (Exception e) {
+            idImaging = "";
+            System.out.println("Notifikasi get ImagingStudy: " + e);
+        }
+        return idImaging;
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

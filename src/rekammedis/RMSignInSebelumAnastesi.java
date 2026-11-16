@@ -16,6 +16,7 @@ import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.io.BufferedWriter;
@@ -27,8 +28,13 @@ import java.sql.ResultSet;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -37,7 +43,8 @@ import javax.swing.text.html.HTMLEditorKit;
 import javax.swing.text.html.StyleSheet;
 import kepegawaian.DlgCariDokter;
 import kepegawaian.DlgCariPetugas;
-
+import java.util.Calendar;
+import java.util.Date;
 
 /**
  *
@@ -50,11 +57,13 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
     private validasi Valid=new validasi();
     private PreparedStatement ps;
     private ResultSet rs;
-    private int i=0,pilihan=0;    
-    private DlgCariPetugas petugas=new DlgCariPetugas(null,false);
-    private DlgCariDokter dokter=new DlgCariDokter(null,false);
+    private int i=0;    
+    private DlgCariPetugas petugas;
+    private DlgCariDokter dokter;
     private String finger="",finger2="";
     private StringBuilder htmlContent;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
     /** Creates new form DlgRujuk
      * @param parent
      * @param modal */
@@ -67,7 +76,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         tabMode=new DefaultTableModel(null,new Object[]{
             "No.Rawat","No.RM","Nama Pasien","Tgl.Lahir","J.K.","Tanggal","SN/CN","Tindakan","Kode Dokter Bedah","Nama Dokter Bedah",
             "Kode Dokter Anest","Nama Dokter Anestesi","Identitas","Alergi","Area Operasi","Resiko Aspirasi","Antisipasi Resiko Aspirasi",
-            "Kehilangan Darah","Jalur IV Line","Antisipasi Resiko Kehilangan Darah","Alat & Obat","Rencana Antisipasi Ketidaklengkapan Alat & Obat",
+            "Kehilangan Darah","Jalur IV Line","Antisipasi Resiko Kehilangan Darah","Alat & Obat","Rencana Antisipasi Ketidaklengkapan Alat & Obat","Populasi",
             "NIP OK","Petugas Ruang OK"
         }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
@@ -78,7 +87,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 24; i++) {
+        for (i = 0; i < 25; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(105);
@@ -128,6 +137,8 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
                 column.setPreferredWidth(90);
             }else if(i==23){
                 column.setPreferredWidth(150);
+            }else if(i==24){
+                column.setPreferredWidth(150);
             }
         }
         tbObat.setDefaultRenderer(Object.class, new WarnaTable());
@@ -142,82 +153,6 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         RencanaAntisipasiKesiapanAlat.setDocument(new batasInput((byte)50).getKata(RencanaAntisipasiKesiapanAlat));
         
         TCari.setDocument(new batasInput((int)100).getKata(TCari));
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        petugas.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(petugas.getTable().getSelectedRow()!= -1){     
-                    KdPetugasOK.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
-                    NmPetugasOK.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
-                    btnPetugasOK.requestFocus();
-                }   
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
-        
-        dokter.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(dokter.getTable().getSelectedRow()!= -1){      
-                    if(pilihan==1){
-                        KodeDokterBedah.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
-                        NamaDokterBedah.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
-                        btnDokterBedah.requestFocus();
-                    }else if(pilihan==2){
-                        KodeDokterAnestesi.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
-                        NamaDokterAnestesi.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
-                        btnDokterAnestesi.requestFocus();
-                    }   
-                }  
-                    
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
         
         ChkInput.setSelected(false);
         isForm();
@@ -336,6 +271,9 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         jLabel32 = new widget.Label();
         jLabel63 = new widget.Label();
         jLabel27 = new widget.Label();
+        ambildata = new javax.swing.JCheckBox();
+        jLabel35 = new widget.Label();
+        Populasi = new widget.ComboBox();
 
         jPopupMenu1.setName("jPopupMenu1"); // NOI18N
 
@@ -359,6 +297,11 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Data Sign-In Sebelum Anestesi ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
@@ -526,7 +469,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "13-01-2023" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "22-09-2025" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -540,7 +483,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "13-01-2023" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "22-09-2025" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -601,7 +544,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
 
         PanelInput.setName("PanelInput"); // NOI18N
         PanelInput.setOpaque(false);
-        PanelInput.setPreferredSize(new java.awt.Dimension(192, 336));
+        PanelInput.setPreferredSize(new java.awt.Dimension(192, 370));
         PanelInput.setLayout(new java.awt.BorderLayout(1, 1));
 
         ChkInput.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/143.png"))); // NOI18N
@@ -689,7 +632,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         TglLahir.setBounds(689, 10, 100, 23);
 
         Tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "13-01-2023 07:26:12" }));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "22-09-2025 14:03:16" }));
         Tanggal.setDisplayFormat("dd-MM-yyyy HH:mm:ss");
         Tanggal.setName("Tanggal"); // NOI18N
         Tanggal.setOpaque(false);
@@ -796,7 +739,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         jLabel50.setText(":");
         jLabel50.setName("jLabel50"); // NOI18N
         FormInput.add(jLabel50);
-        jLabel50.setBounds(0, 120, 110, 23);
+        jLabel50.setBounds(0, 130, 110, 23);
 
         Identitas.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
         Identitas.setName("Identitas"); // NOI18N
@@ -806,12 +749,12 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             }
         });
         FormInput.add(Identitas);
-        Identitas.setBounds(114, 120, 80, 23);
+        Identitas.setBounds(110, 130, 80, 23);
 
         jLabel51.setText("Penandaan Area Operasi :");
         jLabel51.setName("jLabel51"); // NOI18N
         FormInput.add(jLabel51);
-        jLabel51.setBounds(510, 120, 140, 23);
+        jLabel51.setBounds(710, 130, 140, 23);
 
         AreaOperasi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ada", "Tidak Ada", "Tidak Diperlukan" }));
         AreaOperasi.setName("AreaOperasi"); // NOI18N
@@ -821,7 +764,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             }
         });
         FormInput.add(AreaOperasi);
-        AreaOperasi.setBounds(654, 120, 135, 23);
+        AreaOperasi.setBounds(860, 130, 135, 23);
 
         ResikoKehilanganDarah.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Tidak Ada", "Ada" }));
         ResikoKehilanganDarah.setName("ResikoKehilanganDarah"); // NOI18N
@@ -831,7 +774,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             }
         });
         FormInput.add(ResikoKehilanganDarah);
-        ResikoKehilanganDarah.setBounds(406, 180, 100, 23);
+        ResikoKehilanganDarah.setBounds(440, 190, 100, 23);
 
         Tindakan.setHighlighter(null);
         Tindakan.setName("Tindakan"); // NOI18N
@@ -847,18 +790,18 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         jLabel57.setText("Resiko Kehilangan Darah > 500 ml (7 ml/Kg Berat Badan Untuk Anak)");
         jLabel57.setName("jLabel57"); // NOI18N
         FormInput.add(jLabel57);
-        jLabel57.setBounds(59, 180, 350, 23);
+        jLabel57.setBounds(60, 190, 370, 23);
 
         jLabel58.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel58.setText("Resiko Aspirasi & Faktor Penyulit");
         jLabel58.setName("jLabel58"); // NOI18N
         FormInput.add(jLabel58);
-        jLabel58.setBounds(59, 150, 170, 23);
+        jLabel58.setBounds(60, 160, 180, 23);
 
         jLabel62.setText("Jika Ada, Jalur IV Line :");
         jLabel62.setName("jLabel62"); // NOI18N
         FormInput.add(jLabel62);
-        jLabel62.setBounds(510, 180, 120, 23);
+        jLabel62.setBounds(550, 190, 120, 23);
 
         JalurIVLine.setHighlighter(null);
         JalurIVLine.setName("JalurIVLine"); // NOI18N
@@ -868,24 +811,24 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             }
         });
         FormInput.add(JalurIVLine);
-        JalurIVLine.setBounds(634, 180, 155, 23);
+        JalurIVLine.setBounds(680, 190, 320, 23);
 
         jLabel26.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel26.setText("Perawat Kamar Operasi");
         jLabel26.setName("jLabel26"); // NOI18N
         FormInput.add(jLabel26);
-        jLabel26.setBounds(21, 280, 130, 23);
+        jLabel26.setBounds(20, 290, 130, 23);
 
         KdPetugasOK.setEditable(false);
         KdPetugasOK.setHighlighter(null);
         KdPetugasOK.setName("KdPetugasOK"); // NOI18N
         FormInput.add(KdPetugasOK);
-        KdPetugasOK.setBounds(147, 280, 110, 23);
+        KdPetugasOK.setBounds(180, 290, 130, 23);
 
         NmPetugasOK.setEditable(false);
         NmPetugasOK.setName("NmPetugasOK"); // NOI18N
         FormInput.add(NmPetugasOK);
-        NmPetugasOK.setBounds(259, 280, 300, 23);
+        NmPetugasOK.setBounds(320, 290, 360, 23);
 
         btnPetugasOK.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         btnPetugasOK.setMnemonic('2');
@@ -902,7 +845,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             }
         });
         FormInput.add(btnPetugasOK);
-        btnPetugasOK.setBounds(561, 280, 28, 23);
+        btnPetugasOK.setBounds(680, 290, 28, 23);
 
         jLabel5.setText(":");
         jLabel5.setName("jLabel5"); // NOI18N
@@ -928,19 +871,19 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         jSeparator3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(239, 244, 234)));
         jSeparator3.setName("jSeparator3"); // NOI18N
         FormInput.add(jSeparator3);
-        jSeparator3.setBounds(0, 270, 810, 1);
+        jSeparator3.setBounds(0, 280, 810, 1);
 
         jSeparator4.setBackground(new java.awt.Color(239, 244, 234));
         jSeparator4.setForeground(new java.awt.Color(239, 244, 234));
         jSeparator4.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(239, 244, 234)));
         jSeparator4.setName("jSeparator4"); // NOI18N
         FormInput.add(jSeparator4);
-        jSeparator4.setBounds(0, 270, 810, 1);
+        jSeparator4.setBounds(0, 280, 810, 1);
 
         jLabel28.setText("Alergi :");
         jLabel28.setName("jLabel28"); // NOI18N
         FormInput.add(jLabel28);
-        jLabel28.setBounds(200, 120, 60, 23);
+        jLabel28.setBounds(400, 130, 60, 23);
 
         Alergi.setHighlighter(null);
         Alergi.setName("Alergi"); // NOI18N
@@ -950,12 +893,12 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             }
         });
         FormInput.add(Alergi);
-        Alergi.setBounds(264, 120, 230, 23);
+        Alergi.setBounds(470, 130, 230, 23);
 
         jLabel29.setText("Bila Ada Resiko, Rencana Antisipasi :");
         jLabel29.setName("jLabel29"); // NOI18N
         FormInput.add(jLabel29);
-        jLabel29.setBounds(330, 150, 190, 23);
+        jLabel29.setBounds(420, 160, 230, 23);
 
         AntisipasiResikoAspirasi.setHighlighter(null);
         AntisipasiResikoAspirasi.setName("AntisipasiResikoAspirasi"); // NOI18N
@@ -965,7 +908,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             }
         });
         FormInput.add(AntisipasiResikoAspirasi);
-        AntisipasiResikoAspirasi.setBounds(524, 150, 265, 23);
+        AntisipasiResikoAspirasi.setBounds(660, 160, 340, 23);
 
         ResikoAspirasi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ada", "Tidak Ada" }));
         ResikoAspirasi.setName("ResikoAspirasi"); // NOI18N
@@ -976,12 +919,12 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             }
         });
         FormInput.add(ResikoAspirasi);
-        ResikoAspirasi.setBounds(230, 150, 100, 23);
+        ResikoAspirasi.setBounds(270, 160, 100, 23);
 
         jLabel30.setText(":");
         jLabel30.setName("jLabel30"); // NOI18N
         FormInput.add(jLabel30);
-        jLabel30.setBounds(0, 210, 330, 23);
+        jLabel30.setBounds(410, 220, 20, 23);
 
         RencanaAntisipasiKehilanganDarah.setHighlighter(null);
         RencanaAntisipasiKehilanganDarah.setName("RencanaAntisipasiKehilanganDarah"); // NOI18N
@@ -991,13 +934,13 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             }
         });
         FormInput.add(RencanaAntisipasiKehilanganDarah);
-        RencanaAntisipasiKehilanganDarah.setBounds(334, 210, 455, 23);
+        RencanaAntisipasiKehilanganDarah.setBounds(440, 220, 560, 23);
 
         jLabel59.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel59.setText("Kesiapan Alat & Obat Anestesi");
         jLabel59.setName("jLabel59"); // NOI18N
         FormInput.add(jLabel59);
-        jLabel59.setBounds(59, 240, 160, 23);
+        jLabel59.setBounds(60, 250, 170, 23);
 
         KesiapanAlatAnes.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Lengkap", "Pulsa Oximetri", "Tidak Lengkap" }));
         KesiapanAlatAnes.setName("KesiapanAlatAnes"); // NOI18N
@@ -1007,12 +950,12 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             }
         });
         FormInput.add(KesiapanAlatAnes);
-        KesiapanAlatAnes.setBounds(219, 240, 125, 23);
+        KesiapanAlatAnes.setBounds(270, 250, 125, 23);
 
         jLabel31.setText("Bila Tidak Lengkap, Rencana Antisipasi :");
         jLabel31.setName("jLabel31"); // NOI18N
         FormInput.add(jLabel31);
-        jLabel31.setBounds(340, 240, 210, 23);
+        jLabel31.setBounds(380, 250, 270, 23);
 
         RencanaAntisipasiKesiapanAlat.setHighlighter(null);
         RencanaAntisipasiKesiapanAlat.setName("RencanaAntisipasiKesiapanAlat"); // NOI18N
@@ -1022,39 +965,64 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             }
         });
         FormInput.add(RencanaAntisipasiKesiapanAlat);
-        RencanaAntisipasiKesiapanAlat.setBounds(554, 240, 235, 23);
+        RencanaAntisipasiKesiapanAlat.setBounds(660, 250, 340, 23);
 
         jLabel52.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel52.setText("Identitas");
         jLabel52.setName("jLabel52"); // NOI18N
         FormInput.add(jLabel52);
-        jLabel52.setBounds(59, 120, 60, 23);
+        jLabel52.setBounds(60, 130, 60, 23);
 
         jLabel60.setText(":");
         jLabel60.setName("jLabel60"); // NOI18N
         FormInput.add(jLabel60);
-        jLabel60.setBounds(0, 150, 226, 23);
+        jLabel60.setBounds(240, 160, 20, 23);
 
         jLabel61.setText(":");
         jLabel61.setName("jLabel61"); // NOI18N
         FormInput.add(jLabel61);
-        jLabel61.setBounds(0, 180, 402, 23);
+        jLabel61.setBounds(420, 190, 10, 23);
 
         jLabel32.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel32.setText("Jika Ada Resiko Kehilangan Darah, Rencana Antisipasi");
         jLabel32.setName("jLabel32"); // NOI18N
         FormInput.add(jLabel32);
-        jLabel32.setBounds(59, 210, 280, 23);
+        jLabel32.setBounds(60, 220, 370, 23);
 
         jLabel63.setText(":");
         jLabel63.setName("jLabel63"); // NOI18N
         FormInput.add(jLabel63);
-        jLabel63.setBounds(0, 240, 215, 23);
+        jLabel63.setBounds(240, 250, 20, 23);
 
         jLabel27.setText(":");
         jLabel27.setName("jLabel27"); // NOI18N
         FormInput.add(jLabel27);
-        jLabel27.setBounds(0, 280, 143, 23);
+        jLabel27.setBounds(150, 290, 20, 23);
+
+        ambildata.setText("Ambil data dari Checklist Pre Operasi");
+        ambildata.setName("ambildata"); // NOI18N
+        ambildata.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                ambildataActionPerformed(evt);
+            }
+        });
+        FormInput.add(ambildata);
+        ambildata.setBounds(20, 320, 300, 25);
+
+        jLabel35.setText("Populasi :");
+        jLabel35.setName("jLabel35"); // NOI18N
+        FormInput.add(jLabel35);
+        jLabel35.setBounds(200, 130, 60, 23);
+
+        Populasi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Anak", "Dewasa", "Geriatri" }));
+        Populasi.setName("Populasi"); // NOI18N
+        Populasi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PopulasiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Populasi);
+        Populasi.setBounds(270, 130, 130, 23);
 
         scrollInput.setViewportView(FormInput);
 
@@ -1092,13 +1060,14 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         }else if(SNCN.getText().trim().equals("")){
             Valid.textKosong(SNCN,"SN/CN");
         }else{
-            if(Sequel.menyimpantf("signin_sebelum_anestesi","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data",17,new String[]{
+            if(Sequel.menyimpantf("signin_sebelum_anestesi","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data",18,new String[]{
                 TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Tanggal.getSelectedItem().toString().substring(11,19),SNCN.getText(),Tindakan.getText(),
                 KodeDokterBedah.getText(),KodeDokterAnestesi.getText(),Identitas.getSelectedItem().toString(),AreaOperasi.getSelectedItem().toString(),Alergi.getText(), 
                 ResikoAspirasi.getSelectedItem().toString(),AntisipasiResikoAspirasi.getText(),ResikoKehilanganDarah.getSelectedItem().toString(),JalurIVLine.getText(), 
-                RencanaAntisipasiKehilanganDarah.getText(),KesiapanAlatAnes.getSelectedItem().toString(),RencanaAntisipasiKesiapanAlat.getText(),KdPetugasOK.getText()
+                RencanaAntisipasiKehilanganDarah.getText(),KesiapanAlatAnes.getSelectedItem().toString(),RencanaAntisipasiKesiapanAlat.getText(),
+                Populasi.getSelectedItem().toString(),KdPetugasOK.getText()
             })==true){
-                tampil();
+                runBackground(() ->tampil());
                 emptTeks();
             } 
         }
@@ -1129,7 +1098,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             if(akses.getkode().equals("Admin Utama")){
                 hapus();
             }else {
-                if(akses.getkode().equals(tbObat.getValueAt(tbObat.getSelectedRow(),10).toString())||akses.getkode().equals(tbObat.getValueAt(tbObat.getSelectedRow(),22).toString())){
+                if(akses.getkode().equals(tbObat.getValueAt(tbObat.getSelectedRow(),10).toString())||akses.getkode().equals(tbObat.getValueAt(tbObat.getSelectedRow(),23).toString())){
                     hapus();
                 }else{
                     JOptionPane.showMessageDialog(null,"User Login harus Petugas OK/Dokter Anestesi..!!");
@@ -1164,7 +1133,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
                 if(akses.getkode().equals("Admin Utama")){
                     ganti();
                 }else {
-                    if(akses.getkode().equals(tbObat.getValueAt(tbObat.getSelectedRow(),10).toString())||akses.getkode().equals(tbObat.getValueAt(tbObat.getSelectedRow(),22).toString())){
+                    if(akses.getkode().equals(tbObat.getValueAt(tbObat.getSelectedRow(),10).toString())||akses.getkode().equals(tbObat.getValueAt(tbObat.getSelectedRow(),23).toString())){
                         ganti();
                     }else{
                         JOptionPane.showMessageDialog(null,"User Login harus Petugas OK/Dokter Anestesi..!!");
@@ -1185,7 +1154,6 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnEditKeyPressed
 
     private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
-        petugas.dispose();
         dispose();
 }//GEN-LAST:event_BtnKeluarActionPerformed
 
@@ -1209,7 +1177,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
                         "signin_sebelum_anestesi.kd_dokter_anestesi,dokteranestesi.nm_dokter as dokteranestesi,signin_sebelum_anestesi.identitas,signin_sebelum_anestesi.penandaan_area_operasi,"+
                         "signin_sebelum_anestesi.alergi,signin_sebelum_anestesi.resiko_aspirasi,signin_sebelum_anestesi.resiko_aspirasi_rencana_antisipasi,"+
                         "signin_sebelum_anestesi.resiko_kehilangan_darah,signin_sebelum_anestesi.resiko_kehilangan_darah_line,signin_sebelum_anestesi.resiko_kehilangan_darah_rencana_antisipasi,"+
-                        "signin_sebelum_anestesi.kesiapan_alat_obat_anestesi,signin_sebelum_anestesi.kesiapan_alat_obat_anestesi_rencana_antisipasi,signin_sebelum_anestesi.nip_perawat_ok,"+
+                        "signin_sebelum_anestesi.kesiapan_alat_obat_anestesi,signin_sebelum_anestesi.kesiapan_alat_obat_anestesi_rencana_antisipasi,signin_sebelum_anestesi.populasi,signin_sebelum_anestesi.nip_perawat_ok,"+
                         "petugas.nama from signin_sebelum_anestesi inner join reg_periksa on signin_sebelum_anestesi.no_rawat=reg_periksa.no_rawat "+
                         "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                         "inner join dokter as dokterbedah on dokterbedah.kd_dokter=signin_sebelum_anestesi.kd_dokter_bedah "+
@@ -1223,7 +1191,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
                         "signin_sebelum_anestesi.kd_dokter_anestesi,dokteranestesi.nm_dokter as dokteranestesi,signin_sebelum_anestesi.identitas,signin_sebelum_anestesi.penandaan_area_operasi,"+
                         "signin_sebelum_anestesi.alergi,signin_sebelum_anestesi.resiko_aspirasi,signin_sebelum_anestesi.resiko_aspirasi_rencana_antisipasi,"+
                         "signin_sebelum_anestesi.resiko_kehilangan_darah,signin_sebelum_anestesi.resiko_kehilangan_darah_line,signin_sebelum_anestesi.resiko_kehilangan_darah_rencana_antisipasi,"+
-                        "signin_sebelum_anestesi.kesiapan_alat_obat_anestesi,signin_sebelum_anestesi.kesiapan_alat_obat_anestesi_rencana_antisipasi,signin_sebelum_anestesi.nip_perawat_ok,"+
+                        "signin_sebelum_anestesi.kesiapan_alat_obat_anestesi,signin_sebelum_anestesi.kesiapan_alat_obat_anestesi_rencana_antisipasi,signin_sebelum_anestesi.populasi,signin_sebelum_anestesi.nip_perawat_ok,"+
                         "petugas.nama from signin_sebelum_anestesi inner join reg_periksa on signin_sebelum_anestesi.no_rawat=reg_periksa.no_rawat "+
                         "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                         "inner join dokter as dokterbedah on dokterbedah.kd_dokter=signin_sebelum_anestesi.kd_dokter_bedah "+
@@ -1265,6 +1233,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
                             "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Kode Dokter Anest</b></td>"+
                             "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Nama Dokter Anestesi</b></td>"+
                             "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Identitas</b></td>"+
+                            "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Populasi</b></td>"+
                             "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Alergi</b></td>"+
                             "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Area Operasi</b></td>"+
                             "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Resiko Aspirasi</b></td>"+
@@ -1303,6 +1272,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
                                "<td valign='top'>"+rs.getString("resiko_kehilangan_darah_rencana_antisipasi")+"</td>"+
                                "<td valign='top'>"+rs.getString("kesiapan_alat_obat_anestesi")+"</td>"+
                                "<td valign='top'>"+rs.getString("kesiapan_alat_obat_anestesi_rencana_antisipasi")+"</td>"+
+                               "<td valign='top'>"+rs.getString("populasi")+"</td>"+       
                                "<td valign='top'>"+rs.getString("nip_perawat_ok")+"</td>"+
                                "<td valign='top'>"+rs.getString("nama")+"</td>"+
                             "</tr>");
@@ -1384,7 +1354,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -1397,13 +1367,13 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            tampil();
             TCari.setText("");
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -1448,12 +1418,12 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             finger2=Sequel.cariIsi("select sha1(sidikjari.sidikjari) from sidikjari inner join pegawai on pegawai.id=sidikjari.id where pegawai.nik=?",tbObat.getValueAt(tbObat.getSelectedRow(),10).toString());
             param.put("finger2","Dikeluarkan di "+akses.getnamars()+", Kabupaten/Kota "+akses.getkabupatenrs()+"\nDitandatangani secara elektronik oleh "+tbObat.getValueAt(tbObat.getSelectedRow(),11).toString()+"\nID "+(finger2.equals("")?tbObat.getValueAt(tbObat.getSelectedRow(),10).toString():finger2)+"\n"+Tanggal.getSelectedItem()); 
             Valid.MyReportqry("rptFormulirSIgnInSebelumAnestesi.jasper","report","::[ Formulir Sign-In Sebelum Tindakan Anestesi ]::",
-                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.tgl_lahir,pasien.jk,signin_sebelum_anestesi.tanggal,"+
-                    "signin_sebelum_anestesi.sncn,signin_sebelum_anestesi.tindakan,signin_sebelum_anestesi.kd_dokter_bedah,dokterbedah.nm_dokter as dokterbedah,"+
-                    "signin_sebelum_anestesi.kd_dokter_anestesi,dokteranestesi.nm_dokter as dokteranestesi,signin_sebelum_anestesi.identitas,signin_sebelum_anestesi.penandaan_area_operasi,"+
+                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.tgl_lahir,pasien.tmp_lahir,pasien.jk,signin_sebelum_anestesi.tanggal,"+
+                    "signin_sebelum_anestesi.sncn,signin_sebelum_anestesi.tindakan,signin_sebelum_anestesi.kd_dokter_bedah,dokterbedah.nm_dokter as dokterbedah,dokterbedah.no_ijn_praktek as no_ijn_praktek_bedah,"+
+                    "signin_sebelum_anestesi.kd_dokter_anestesi,dokteranestesi.nm_dokter as dokteranestesi,dokteranestesi.no_ijn_praktek as no_ijn_praktek_anestesi,signin_sebelum_anestesi.identitas,signin_sebelum_anestesi.penandaan_area_operasi,"+
                     "signin_sebelum_anestesi.alergi,signin_sebelum_anestesi.resiko_aspirasi,signin_sebelum_anestesi.resiko_aspirasi_rencana_antisipasi,"+
                     "signin_sebelum_anestesi.resiko_kehilangan_darah,signin_sebelum_anestesi.resiko_kehilangan_darah_line,signin_sebelum_anestesi.resiko_kehilangan_darah_rencana_antisipasi,"+
-                    "signin_sebelum_anestesi.kesiapan_alat_obat_anestesi,signin_sebelum_anestesi.kesiapan_alat_obat_anestesi_rencana_antisipasi,signin_sebelum_anestesi.nip_perawat_ok,"+
+                    "signin_sebelum_anestesi.kesiapan_alat_obat_anestesi,signin_sebelum_anestesi.kesiapan_alat_obat_anestesi_rencana_antisipasi,signin_sebelum_anestesi.populasi,signin_sebelum_anestesi.nip_perawat_ok,"+
                     "petugas.nama from signin_sebelum_anestesi inner join reg_periksa on signin_sebelum_anestesi.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                     "inner join dokter as dokterbedah on dokterbedah.kd_dokter=signin_sebelum_anestesi.kd_dokter_bedah "+
@@ -1472,11 +1442,29 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
     }//GEN-LAST:event_TanggalKeyPressed
 
     private void btnDokterBedahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDokterBedahActionPerformed
-        pilihan=1;
-        dokter.emptTeks();
+        if (dokter == null || !dokter.isDisplayable()) {
+            dokter=new DlgCariDokter(null,false);
+            dokter.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            dokter.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(dokter.getTable().getSelectedRow()!= -1){        
+                         KodeDokterBedah.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
+                         NamaDokterBedah.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                    }  
+                    btnDokterBedah.requestFocus();
+                    dokter=null;
+                }
+            });
+            dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            dokter.setLocationRelativeTo(internalFrame1);
+        }   
+        if (dokter == null) return;
         dokter.isCek();
-        dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        dokter.setLocationRelativeTo(internalFrame1);
+        if (dokter.isVisible()) {
+            dokter.toFront();
+            return;
+        }
         dokter.setVisible(true);
     }//GEN-LAST:event_btnDokterBedahActionPerformed
 
@@ -1485,11 +1473,29 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
     }//GEN-LAST:event_btnDokterBedahKeyPressed
 
     private void btnDokterAnestesiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDokterAnestesiActionPerformed
-        pilihan=2;
-        dokter.emptTeks();
+        if (dokter == null || !dokter.isDisplayable()) {
+            dokter=new DlgCariDokter(null,false);
+            dokter.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            dokter.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(dokter.getTable().getSelectedRow()!= -1){        
+                         KodeDokterAnestesi.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
+                         NamaDokterAnestesi.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                    }  
+                    btnDokterAnestesi.requestFocus();
+                    dokter=null;
+                }
+            });
+            dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            dokter.setLocationRelativeTo(internalFrame1);
+        }   
+        if (dokter == null) return;
         dokter.isCek();
-        dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        dokter.setLocationRelativeTo(internalFrame1);
+        if (dokter.isVisible()) {
+            dokter.toFront();
+            return;
+        }
         dokter.setVisible(true);
     }//GEN-LAST:event_btnDokterAnestesiActionPerformed
 
@@ -1510,12 +1516,35 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
     }//GEN-LAST:event_ResikoKehilanganDarahKeyPressed
 
     private void btnPetugasOKActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPetugasOKActionPerformed
-        pilihan=2;
-        petugas.emptTeks();
-        petugas.isCek();
-        petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        petugas.setLocationRelativeTo(internalFrame1);
-        petugas.setVisible(true);
+        if (petugas == null || !petugas.isDisplayable()) {
+            petugas=new DlgCariPetugas(null,false);
+            petugas.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            petugas.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(petugas.getTable().getSelectedRow()!= -1){                   
+                        KdPetugasOK.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
+                        NmPetugasOK.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
+                    }  
+                    btnPetugasOK.requestFocus();
+                    petugas=null;
+                }
+            });
+
+            petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            petugas.setLocationRelativeTo(internalFrame1);
+        }
+        if (petugas == null) return;
+        if (!petugas.isVisible()) {
+            petugas.isCek();    
+            petugas.emptTeks();
+        }
+        
+        if (petugas.isVisible()) {
+            petugas.toFront();
+            return;
+        }
+        petugas.setVisible(true); 
     }//GEN-LAST:event_btnPetugasOKActionPerformed
 
     private void btnPetugasOKKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnPetugasOKKeyPressed
@@ -1557,6 +1586,130 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
     private void RencanaAntisipasiKesiapanAlatKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_RencanaAntisipasiKesiapanAlatKeyPressed
         Valid.pindah(evt,KesiapanAlatAnes,btnPetugasOK);
     }//GEN-LAST:event_RencanaAntisipasiKesiapanAlatKeyPressed
+
+    private void ambildataActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ambildataActionPerformed
+            if (ambildata.isSelected()) {
+            // Ambil data dari database
+            try {
+                String sql = "SELECT * FROM checklist_pre_operasi WHERE no_rawat = ?";
+                PreparedStatement ps = koneksi.prepareStatement(sql);
+                ps.setString(1, TNoRw.getText()); // Ambil nomor rawat dari textbox
+                ResultSet rs = ps.executeQuery();
+
+                if (rs.next()) {
+                    // Ambil data dari hasil query
+                    String kdDokterBedah = rs.getString("kd_dokter_bedah");
+                    KodeDokterBedah.setText(kdDokterBedah);
+                    KodeDokterAnestesi.setText(rs.getString("kd_dokter_anestesi"));
+                    Tindakan.setText(rs.getString("tindakan"));
+                    SNCN.setText(rs.getString("sncn"));
+                    KdPetugasOK.setText(rs.getString("nip_perawat_ok"));
+
+                    // Ambil nama dokter bedah berdasarkan kd_dokter_bedah (mencari di tabel pegawai)
+                    String dokterSql = "SELECT nama FROM pegawai WHERE nik = ?";
+                    PreparedStatement dokterPs = koneksi.prepareStatement(dokterSql);
+                    dokterPs.setString(1, kdDokterBedah); // Assuming kd_dokter_bedah is the nik in pegawai
+                    ResultSet dokterRs = dokterPs.executeQuery();
+
+                    if (dokterRs.next()) {
+                        // Set nama dokter bedah ke TextField
+                        NamaDokterBedah.setText(dokterRs.getString("nama"));
+                    } else {
+                        // Jika dokter bedah tidak ditemukan
+                        NamaDokterBedah.setText("");
+                        JOptionPane.showMessageDialog(null, "Dokter bedah tidak ditemukan!");
+                    }
+
+                    dokterRs.close();
+                    dokterPs.close();
+
+                    // Ambil nama dokter anestesi berdasarkan kd_dokter_anestesi (mencari di tabel pegawai)
+                    String dokterAnestesiSql = "SELECT nama FROM pegawai WHERE nik = ?";
+                    PreparedStatement dokterAnestesiPs = koneksi.prepareStatement(dokterAnestesiSql);
+                    dokterAnestesiPs.setString(1, rs.getString("kd_dokter_anestesi")); // Assuming kd_dokter_anestesi is the nik in pegawai
+                    ResultSet dokterAnestesiRs = dokterAnestesiPs.executeQuery();
+
+                    if (dokterAnestesiRs.next()) {
+                        // Set nama dokter anestesi ke TextField
+                        NamaDokterAnestesi.setText(dokterAnestesiRs.getString("nama"));
+                    } else {
+                        // Jika dokter anestesi tidak ditemukan
+                        NamaDokterAnestesi.setText("");
+                        JOptionPane.showMessageDialog(null, "Dokter anestesi tidak ditemukan!");
+                    }
+
+                    dokterAnestesiRs.close();
+                    dokterAnestesiPs.close();
+
+                    // Ambil nama perawat ok berdasarkan nip_perawat_ok (mencari di tabel pegawai)
+                    String perawatSql = "SELECT nama FROM pegawai WHERE nik = ?";
+                    PreparedStatement perawatPs = koneksi.prepareStatement(perawatSql);
+                    perawatPs.setString(1, rs.getString("nip_perawat_ok"));
+                    ResultSet perawatRs = perawatPs.executeQuery();
+
+                    if (perawatRs.next()) {
+                        // Set nama perawat ke TextField
+                        NmPetugasOK.setText(perawatRs.getString("nama"));
+                    } else {
+                        // Jika perawat tidak ditemukan
+                        NmPetugasOK.setText("");
+                        JOptionPane.showMessageDialog(null, "Perawat tidak ditemukan!");
+                    }
+
+                    perawatRs.close();
+                    perawatPs.close();
+
+                } else {
+                    JOptionPane.showMessageDialog(null, "Data tidak ditemukan!");
+                    ambildata.setSelected(false);
+                }
+
+                rs.close();
+                ps.close();
+            } catch(Exception e){
+                System.out.println("Notifikasi : " + e);
+            }
+        } else {
+            // Bersihkan data jika checkbox tidak dicentang
+            KodeDokterBedah.setText("");
+            KodeDokterAnestesi.setText("");
+            Tindakan.setText("");
+            SNCN.setText("");
+            KdPetugasOK.setText("");
+            NamaDokterBedah.setText("");  // Bersihkan NamaDokterBedah juga
+            NamaDokterAnestesi.setText("");  // Bersihkan NamaDokterAnestesi juga
+            NmPetugasOK.setText("");  // Bersihkan NamaPetugasOK juga
+        }
+    }//GEN-LAST:event_ambildataActionPerformed
+
+    private void PopulasiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PopulasiKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_PopulasiKeyPressed
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
 
     /**
     * @param args the command line arguments
@@ -1603,6 +1756,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
     private widget.TextBox NamaDokterBedah;
     private widget.TextBox NmPetugasOK;
     private javax.swing.JPanel PanelInput;
+    private widget.ComboBox Populasi;
     private widget.TextBox RencanaAntisipasiKehilanganDarah;
     private widget.TextBox RencanaAntisipasiKesiapanAlat;
     private widget.ComboBox ResikoAspirasi;
@@ -1616,6 +1770,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
     private widget.Tanggal Tanggal;
     private widget.TextBox TglLahir;
     private widget.TextBox Tindakan;
+    private javax.swing.JCheckBox ambildata;
     private widget.Button btnDokterAnestesi;
     private widget.Button btnDokterBedah;
     private widget.Button btnPetugasOK;
@@ -1635,6 +1790,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
     private widget.Label jLabel30;
     private widget.Label jLabel31;
     private widget.Label jLabel32;
+    private widget.Label jLabel35;
     private widget.Label jLabel4;
     private widget.Label jLabel5;
     private widget.Label jLabel50;
@@ -1662,7 +1818,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
     
-    public void tampil() {
+    private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
             if(TCari.getText().trim().equals("")){
@@ -1672,7 +1828,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
                     "signin_sebelum_anestesi.kd_dokter_anestesi,dokteranestesi.nm_dokter as dokteranestesi,signin_sebelum_anestesi.identitas,signin_sebelum_anestesi.penandaan_area_operasi,"+
                     "signin_sebelum_anestesi.alergi,signin_sebelum_anestesi.resiko_aspirasi,signin_sebelum_anestesi.resiko_aspirasi_rencana_antisipasi,"+
                     "signin_sebelum_anestesi.resiko_kehilangan_darah,signin_sebelum_anestesi.resiko_kehilangan_darah_line,signin_sebelum_anestesi.resiko_kehilangan_darah_rencana_antisipasi,"+
-                    "signin_sebelum_anestesi.kesiapan_alat_obat_anestesi,signin_sebelum_anestesi.kesiapan_alat_obat_anestesi_rencana_antisipasi,signin_sebelum_anestesi.nip_perawat_ok,"+
+                    "signin_sebelum_anestesi.kesiapan_alat_obat_anestesi,signin_sebelum_anestesi.kesiapan_alat_obat_anestesi_rencana_antisipasi,signin_sebelum_anestesi.populasi,signin_sebelum_anestesi.nip_perawat_ok,"+
                     "petugas.nama from signin_sebelum_anestesi inner join reg_periksa on signin_sebelum_anestesi.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                     "inner join dokter as dokterbedah on dokterbedah.kd_dokter=signin_sebelum_anestesi.kd_dokter_bedah "+
@@ -1686,7 +1842,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
                     "signin_sebelum_anestesi.kd_dokter_anestesi,dokteranestesi.nm_dokter as dokteranestesi,signin_sebelum_anestesi.identitas,signin_sebelum_anestesi.penandaan_area_operasi,"+
                     "signin_sebelum_anestesi.alergi,signin_sebelum_anestesi.resiko_aspirasi,signin_sebelum_anestesi.resiko_aspirasi_rencana_antisipasi,"+
                     "signin_sebelum_anestesi.resiko_kehilangan_darah,signin_sebelum_anestesi.resiko_kehilangan_darah_line,signin_sebelum_anestesi.resiko_kehilangan_darah_rencana_antisipasi,"+
-                    "signin_sebelum_anestesi.kesiapan_alat_obat_anestesi,signin_sebelum_anestesi.kesiapan_alat_obat_anestesi_rencana_antisipasi,signin_sebelum_anestesi.nip_perawat_ok,"+
+                    "signin_sebelum_anestesi.kesiapan_alat_obat_anestesi,signin_sebelum_anestesi.kesiapan_alat_obat_anestesi_rencana_antisipasi,signin_sebelum_anestesi.populasi,signin_sebelum_anestesi.nip_perawat_ok,"+
                     "petugas.nama from signin_sebelum_anestesi inner join reg_periksa on signin_sebelum_anestesi.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                     "inner join dokter as dokterbedah on dokterbedah.kd_dokter=signin_sebelum_anestesi.kd_dokter_bedah "+
@@ -1714,13 +1870,13 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
                     
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode.addRow(new String[]{
-                        rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("tgl_lahir"),rs.getString("jk"),
+                    tabMode.addRow(new Object[]{
+                        rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getDate("tgl_lahir"),rs.getString("jk"),
                         rs.getString("tanggal"),rs.getString("sncn"),rs.getString("tindakan"),rs.getString("kd_dokter_bedah"),rs.getString("dokterbedah"),
                         rs.getString("kd_dokter_anestesi"),rs.getString("dokteranestesi"),rs.getString("identitas"),rs.getString("alergi"),rs.getString("penandaan_area_operasi"),
                         rs.getString("resiko_aspirasi"),rs.getString("resiko_aspirasi_rencana_antisipasi"),rs.getString("resiko_kehilangan_darah"),rs.getString("resiko_kehilangan_darah_line"),
                         rs.getString("resiko_kehilangan_darah_rencana_antisipasi"),rs.getString("kesiapan_alat_obat_anestesi"),rs.getString("kesiapan_alat_obat_anestesi_rencana_antisipasi"),
-                        rs.getString("nip_perawat_ok"),rs.getString("nama")
+                        rs.getString("populasi"),rs.getString("nip_perawat_ok"),rs.getString("nama")
                     });
                 }
             } catch (Exception e) {
@@ -1782,9 +1938,78 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
             RencanaAntisipasiKehilanganDarah.setText(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString());
             KesiapanAlatAnes.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),20).toString());
             RencanaAntisipasiKesiapanAlat.setText(tbObat.getValueAt(tbObat.getSelectedRow(),21).toString());
-            KdPetugasOK.setText(tbObat.getValueAt(tbObat.getSelectedRow(),22).toString());
-            NmPetugasOK.setText(tbObat.getValueAt(tbObat.getSelectedRow(),23).toString());
+            //Populasi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),22).toString());
+            KdPetugasOK.setText(tbObat.getValueAt(tbObat.getSelectedRow(),23).toString());
+            NmPetugasOK.setText(tbObat.getValueAt(tbObat.getSelectedRow(),24).toString());
             Valid.SetTgl2(Tanggal,tbObat.getValueAt(tbObat.getSelectedRow(),5).toString());
+            
+            // --- Cek populasi - LOGIC DIPERBAIKI ---
+            Object populasiValue = tbObat.getValueAt(tbObat.getSelectedRow(), 22);
+            if (populasiValue != null && !populasiValue.toString().trim().equals("")) {
+                // Kalau ada data populasi di DB → gunakan
+                Populasi.setSelectedItem(populasiValue.toString());
+            } else {
+                // Kalau null/kosong → hitung otomatis dari umur berdasarkan TglAsuhan
+                try {
+                    String tglLahirStr = TglLahir.getText(); // format: yyyy-MM-dd (contoh: 1970-01-01)
+                    String tglAsuhanStr = Tanggal.getSelectedItem().toString(); // format: dd-MM-yyyy HH:mm:ss (contoh: 23-09-2025 14:08:27)
+
+                    if (tglLahirStr != null && !tglLahirStr.trim().equals("") &&
+                        tglAsuhanStr != null && !tglAsuhanStr.trim().equals("")) {
+
+                        // Parse tanggal lahir dengan format yyyy-MM-dd
+                        java.util.Date tglLahirDate = new java.text.SimpleDateFormat("yyyy-MM-dd").parse(tglLahirStr);
+
+                        // Parse tanggal asuhan dengan format dd-MM-yyyy HH:mm:ss
+                        java.util.Date tglAsuhanDate = new java.text.SimpleDateFormat("dd-MM-yyyy HH:mm:ss").parse(tglAsuhanStr);
+
+                        Calendar lahir = Calendar.getInstance();
+                        lahir.setTime(tglLahirDate);
+
+                        Calendar asuhan = Calendar.getInstance();
+                        asuhan.setTime(tglAsuhanDate);
+
+                        // Hitung umur dengan akurat
+                        int umur = asuhan.get(Calendar.YEAR) - lahir.get(Calendar.YEAR);
+
+                        // Cek apakah ulang tahun sudah lewat di tahun ini
+                        if (asuhan.get(Calendar.MONTH) < lahir.get(Calendar.MONTH) ||
+                           (asuhan.get(Calendar.MONTH) == lahir.get(Calendar.MONTH) &&
+                            asuhan.get(Calendar.DAY_OF_MONTH) < lahir.get(Calendar.DAY_OF_MONTH))) {
+                            umur--;
+                        }
+
+                        //System.out.println("DEBUG - Tanggal Lahir: " + tglLahirStr + ", Tanggal Asuhan: " + tglAsuhanStr + ", Umur: " + umur);
+
+                        String hasilPopulasi = "";
+                        if (umur < 17) {
+                            Populasi.setSelectedIndex(0); // Anak
+                            hasilPopulasi = "Anak";
+                        } else if (umur >= 17 && umur < 60) {
+                            Populasi.setSelectedIndex(1); // Dewasa  
+                            hasilPopulasi = "Dewasa";
+                        } else if (umur >= 60) {
+                            Populasi.setSelectedIndex(2); // Lansia
+                            hasilPopulasi = "Geriatri";
+                        }
+
+                        //System.out.println("DEBUG - Hasil Populasi: " + hasilPopulasi);
+
+                        // --- Update otomatis ke DB ---
+                        if (!hasilPopulasi.equals("")) {
+                            Sequel.mengedit("signin_sebelum_anestesi",
+                                "no_rawat='" + TNoRw.getText() + "'",
+                                "populasi='" + hasilPopulasi + "'");
+
+                            System.out.println("DEBUG - Populasi berhasil diupdate ke DB: " + hasilPopulasi);
+                        }
+                    }
+                } catch (Exception e) {
+                    System.out.println("Error hitung populasi otomatis: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            }
+            
         }
     }
     private void isRawat() {
@@ -1792,9 +2017,63 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
     }
 
     private void isPsien() {
-        Sequel.cariIsi("select pasien.nm_pasien from pasien where pasien.no_rkm_medis='"+TNoRM.getText()+"' ",TPasien);
-        Sequel.cariIsi("select DATE_FORMAT(pasien.tgl_lahir,'%d-%m-%Y') from pasien where pasien.no_rkm_medis=? ",TglLahir,TNoRM.getText());
+        try {
+            // Ambil data pasien (nama + tanggal lahir)
+            ps = koneksi.prepareStatement(
+                "SELECT pasien.nm_pasien, pasien.tgl_lahir " +
+                "FROM pasien WHERE pasien.no_rkm_medis=?"
+            );
+            ps.setString(1, TNoRM.getText());
+            rs = ps.executeQuery();
+            if (rs.next()) {
+                // Set nama pasien
+                TPasien.setText(rs.getString("nm_pasien"));
+
+                // Set tanggal lahir (tampilkan format dd-MM-yyyy)
+                Date tglLhr = rs.getDate("tgl_lahir");
+                if (tglLhr != null) {
+                    TglLahir.setText(new java.text.SimpleDateFormat("dd-MM-yyyy").format(tglLhr));
+
+                    // Ambil tanggal registrasi (dari field DTPCari1 / TNoRw jika ada)
+                    Date tglReg = DTPCari1.getDate(); // asumsi DTPCari1 sudah terisi tanggal kunjungan
+
+                    if (tglReg != null) {
+                        Calendar lahir = Calendar.getInstance();
+                        lahir.setTime(tglLhr);
+
+                        Calendar registrasi = Calendar.getInstance();
+                        registrasi.setTime(tglReg);
+
+                        int umur = registrasi.get(Calendar.YEAR) - lahir.get(Calendar.YEAR);
+
+                        // Koreksi kalau belum ulang tahun
+                        if (registrasi.get(Calendar.MONTH) < lahir.get(Calendar.MONTH) ||
+                           (registrasi.get(Calendar.MONTH) == lahir.get(Calendar.MONTH) &&
+                            registrasi.get(Calendar.DAY_OF_MONTH) < lahir.get(Calendar.DAY_OF_MONTH))) {
+                            umur--;
+                        }
+
+                        // Set combobox populasi otomatis
+                        if (umur < 17) {
+                            Populasi.setSelectedIndex(0); // Anak
+                        } else if (umur >= 17 && umur < 60) {
+                            Populasi.setSelectedIndex(1); // Dewasa
+                        } else if (umur >= 60) {
+                            Populasi.setSelectedIndex(2); // Lansia
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notif isPsien : " + e);
+        } finally {
+            try {
+                if (rs != null) rs.close();
+                if (ps != null) ps.close();
+            } catch (Exception ex) {}
+        }
     }
+
     
     public void setNoRm(String norwt, Date tgl2) {
         TNoRw.setText(norwt);
@@ -1805,6 +2084,7 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         isPsien();
         ChkInput.setSelected(true);
         isForm();
+        runBackground(() ->tampil());
     }
     
     public void setNoRm(String norwt, Date tgl2,String KodeDokter,String NamaDokter,String Operasi) {
@@ -1819,13 +2099,14 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         KodeDokterBedah.setText(KodeDokter);
         NamaDokterBedah.setText(NamaDokter);
         Tindakan.setText(Operasi);
+        runBackground(() ->tampil());
     }
     
     private void isForm(){
         if(ChkInput.isSelected()==true){
             if(internalFrame1.getHeight()>508){
                 ChkInput.setVisible(false);
-                PanelInput.setPreferredSize(new Dimension(WIDTH,336));
+                PanelInput.setPreferredSize(new Dimension(WIDTH,370));
                 FormInput.setVisible(true);      
                 ChkInput.setVisible(true);
             }else{
@@ -1852,15 +2133,15 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
     private void ganti() {
         Sequel.mengedit("signin_sebelum_anestesi","no_rawat=? and tanggal=?","no_rawat=?,tanggal=?,sncn=?,tindakan=?,kd_dokter_bedah=?,kd_dokter_anestesi=?,identitas=?,"+
             "penandaan_area_operasi=?,alergi=?,resiko_aspirasi=?,resiko_aspirasi_rencana_antisipasi=?,resiko_kehilangan_darah=?,resiko_kehilangan_darah_line=?,"+
-            "resiko_kehilangan_darah_rencana_antisipasi=?,kesiapan_alat_obat_anestesi=?,kesiapan_alat_obat_anestesi_rencana_antisipasi=?,nip_perawat_ok=?",19,new String[]{
+            "resiko_kehilangan_darah_rencana_antisipasi=?,kesiapan_alat_obat_anestesi=?,kesiapan_alat_obat_anestesi_rencana_antisipasi=?,populasi=?,nip_perawat_ok=?",20,new String[]{
                 TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Tanggal.getSelectedItem().toString().substring(11,19),SNCN.getText(),Tindakan.getText(),
                 KodeDokterBedah.getText(),KodeDokterAnestesi.getText(),Identitas.getSelectedItem().toString(),AreaOperasi.getSelectedItem().toString(),Alergi.getText(), 
                 ResikoAspirasi.getSelectedItem().toString(),AntisipasiResikoAspirasi.getText(),ResikoKehilanganDarah.getSelectedItem().toString(),JalurIVLine.getText(), 
-                RencanaAntisipasiKehilanganDarah.getText(),KesiapanAlatAnes.getSelectedItem().toString(),RencanaAntisipasiKesiapanAlat.getText(),KdPetugasOK.getText(),
+                RencanaAntisipasiKehilanganDarah.getText(),KesiapanAlatAnes.getSelectedItem().toString(),RencanaAntisipasiKesiapanAlat.getText(),Populasi.getSelectedItem().toString(),KdPetugasOK.getText(),
                 tbObat.getValueAt(tbObat.getSelectedRow(),0).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),5).toString()
         });
             
-        if(tabMode.getRowCount()!=0){tampil();}
+        if(tabMode.getRowCount()!=0){runBackground(() ->tampil());}
         emptTeks();
     }
 
@@ -1874,5 +2155,37 @@ public final class RMSignInSebelumAnastesi extends javax.swing.JDialog {
         }else{
             JOptionPane.showMessageDialog(null,"Gagal menghapus..!!");
         }
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

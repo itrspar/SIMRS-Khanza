@@ -1,0 +1,12 @@
+# Zona UPSTREAM MURNI: file yang tidak pernah kita ubah. Update upstream untuk file ini boleh
+# diambil langsung (otomatis) tanpa ditinjau, walau isi file kita sudah berbeda dari versi dasarnya.
+# Satu pola per baris (glob). Tambahkan di sini setiap kali sebuah modul diputuskan "ikut upstream saja".
+
+src/rekammedis/RMPenilaianGRACE.*
+src/rekammedis/RMReaksiTransfusi.*
+src/bridging/SatuSehatKirimCompositionRME.*
+report/rptFormulirPenilaianGRACE.*
+report/rptFormulirReaksiTransfusi.*
+DataPenilaianGRACE.html
+DataReaksiTransfusi.html
+src/toko/TokoCariPiutang.*

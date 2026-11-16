@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Created with Jaspersoft Studio version 6.17.0.final using JasperReports Library version 5.2.0  -->
+<!-- Created with Jaspersoft Studio version 6.8.0.final using JasperReports Library version 6.8.0-2ed8dfabb690ff337a5797129f2cd92902b0c87b  -->
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="null" pageWidth="1008" pageHeight="612" orientation="Landscape" columnWidth="968" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="0f505995-42c1-4cc5-b34d-0896041d3a11">
 	<property name="ireport.zoom" value="1.5"/>
 	<property name="ireport.x" value="0"/>
@@ -144,6 +144,18 @@
 		<property name="com.jaspersoft.studio.field.label" value="jk"/>
 		<property name="com.jaspersoft.studio.field.tree.path" value="pasien"/>
 	</field>
+	<field name="sg3" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="sg1"/>
+		<property name="com.jaspersoft.studio.field.label" value="sg1"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="skrining_nutrisi_dewasa"/>
+		<fieldDescription><![CDATA[]]></fieldDescription>
+	</field>
+	<field name="nilai3" class="java.lang.String">
+		<property name="com.jaspersoft.studio.field.name" value="nilai1"/>
+		<property name="com.jaspersoft.studio.field.label" value="nilai1"/>
+		<property name="com.jaspersoft.studio.field.tree.path" value="skrining_nutrisi_dewasa"/>
+		<fieldDescription><![CDATA[]]></fieldDescription>
+	</field>
 	<background>
 		<band splitType="Stretch"/>
 	</background>
@@ -205,9 +217,9 @@
 		<band splitType="Stretch"/>
 	</pageHeader>
 	<columnHeader>
-		<band height="17" splitType="Stretch">
+		<band height="18" splitType="Stretch">
 			<staticText>
-				<reportElement mode="Opaque" x="590" y="0" width="90" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="46af6e20-c97a-44c8-ba8e-7a1e94d0cde8"/>
+				<reportElement mode="Opaque" x="590" y="0" width="50" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="46af6e20-c97a-44c8-ba8e-7a1e94d0cde8"/>
 				<textElement verticalAlignment="Middle">
 					<font fontName="Tahoma" size="8" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
@@ -215,7 +227,7 @@
 				<text><![CDATA[Alergi]]></text>
 			</staticText>
 			<staticText>
-				<reportElement mode="Opaque" x="680" y="0" width="60" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="0228bc51-5fd9-49d0-9863-32113bc10568"/>
+				<reportElement mode="Opaque" x="639" y="0" width="53" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="0228bc51-5fd9-49d0-9863-32113bc10568"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Tahoma" size="8" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
@@ -223,7 +235,7 @@
 				<text><![CDATA[Skrining Gizi 1]]></text>
 			</staticText>
 			<staticText>
-				<reportElement mode="Opaque" x="740" y="0" width="25" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="bfbedb19-c322-4ee6-90a2-b14b92ec4cb3"/>
+				<reportElement mode="Opaque" x="693" y="0" width="25" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="bfbedb19-c322-4ee6-90a2-b14b92ec4cb3"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Tahoma" size="8" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
@@ -231,7 +243,7 @@
 				<text><![CDATA[Nilai 1]]></text>
 			</staticText>
 			<staticText>
-				<reportElement mode="Opaque" x="825" y="0" width="25" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="2752ae5f-9638-4254-9484-e6678fcc2b65"/>
+				<reportElement mode="Opaque" x="771" y="0" width="25" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="2752ae5f-9638-4254-9484-e6678fcc2b65"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Tahoma" size="8" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
@@ -239,7 +251,9 @@
 				<text><![CDATA[Nilai 2]]></text>
 			</staticText>
 			<staticText>
-				<reportElement mode="Opaque" x="765" y="0" width="60" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="0e5ce0af-5488-4222-b13d-0ea864a67b3e"/>
+				<reportElement mode="Opaque" x="718" y="0" width="53" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="0e5ce0af-5488-4222-b13d-0ea864a67b3e">
+					<property name="com.jaspersoft.studio.unit.width" value="cm"/>
+				</reportElement>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Tahoma" size="8" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
@@ -247,7 +261,7 @@
 				<text><![CDATA[Skrining Gizi 2]]></text>
 			</staticText>
 			<staticText>
-				<reportElement mode="Opaque" x="850" y="0" width="30" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="aa399742-480e-4f61-9ac6-d0fcb21512a2"/>
+				<reportElement mode="Opaque" x="875" y="0" width="30" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="aa399742-480e-4f61-9ac6-d0fcb21512a2"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Tahoma" size="8" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
@@ -311,7 +325,7 @@
 				<text><![CDATA[BB(Kg)]]></text>
 			</staticText>
 			<staticText>
-				<reportElement mode="Opaque" x="880" y="0" width="88" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="48c445e2-a59a-4624-8dbd-bd1859aa17a2">
+				<reportElement mode="Opaque" x="905" y="0" width="62" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="48c445e2-a59a-4624-8dbd-bd1859aa17a2">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Middle">
@@ -380,10 +394,30 @@
 					<pen lineWidth="0.5"/>
 				</graphicElement>
 			</line>
+			<staticText>
+				<reportElement mode="Opaque" x="796" y="1" width="53" height="15" forecolor="#000000" backcolor="#F0F0DC" uuid="bd53f84a-d3d1-4698-b5fc-2f338346b46c">
+					<property name="com.jaspersoft.studio.unit.width" value="cm"/>
+				</reportElement>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Skrining Gizi 3]]></text>
+			</staticText>
+			<staticText>
+				<reportElement mode="Opaque" x="849" y="1" width="25" height="15" forecolor="#000000" backcolor="#F0F0DC" uuid="20df859a-077c-4f41-b830-44b62feebea9">
+					<property name="com.jaspersoft.studio.unit.height" value="cm"/>
+				</reportElement>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Nilai 3]]></text>
+			</staticText>
 		</band>
 	</columnHeader>
 	<detail>
-		<band height="12" splitType="Stretch">
+		<band height="13" splitType="Stretch">
 			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement positionType="Float" x="0" y="0" width="78" height="10" uuid="3a03eef0-2cec-459d-9013-737e40ef1349"/>
 				<textElement>
@@ -441,7 +475,7 @@
 				<textFieldExpression><![CDATA[$F{bb}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="880" y="0" width="88" height="10" uuid="1348f5df-3a59-4b3d-8174-f01b79ce70d8">
+				<reportElement positionType="Float" x="908" y="0" width="58" height="10" uuid="1348f5df-3a59-4b3d-8174-f01b79ce70d8">
 					<property name="com.jaspersoft.studio.unit.width" value="cm"/>
 				</reportElement>
 				<textElement>
@@ -511,7 +545,7 @@
 				<textFieldExpression><![CDATA[$F{spo2}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="590" y="0" width="90" height="10" uuid="a77dc769-5cb2-4e9b-a26e-ae1a65aab466"/>
+				<reportElement positionType="Float" x="590" y="0" width="50" height="10" uuid="a77dc769-5cb2-4e9b-a26e-ae1a65aab466"/>
 				<textElement>
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
@@ -519,7 +553,7 @@
 				<textFieldExpression><![CDATA[$F{alergi}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="680" y="0" width="60" height="10" uuid="b98f8caa-fa15-4d57-ae0c-e80673ebb6f3"/>
+				<reportElement positionType="Float" x="639" y="0" width="52" height="10" uuid="b98f8caa-fa15-4d57-ae0c-e80673ebb6f3"/>
 				<textElement textAlignment="Center">
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
@@ -527,7 +561,7 @@
 				<textFieldExpression><![CDATA[$F{sg1}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="740" y="0" width="25" height="10" uuid="834fd9bb-8916-4e9d-b717-7cd054ecbb63"/>
+				<reportElement positionType="Float" x="692" y="0" width="25" height="10" uuid="834fd9bb-8916-4e9d-b717-7cd054ecbb63"/>
 				<textElement textAlignment="Center">
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
@@ -535,7 +569,7 @@
 				<textFieldExpression><![CDATA[$F{nilai1}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="825" y="0" width="25" height="10" uuid="037c4ee8-315e-4232-aa38-67d270962ba3"/>
+				<reportElement positionType="Float" x="771" y="0" width="25" height="10" uuid="037c4ee8-315e-4232-aa38-67d270962ba3"/>
 				<textElement textAlignment="Center">
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
@@ -543,7 +577,7 @@
 				<textFieldExpression><![CDATA[$F{nilai2}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="765" y="0" width="60" height="10" uuid="97e10b7c-c475-4058-96e9-ff42df78a5ed"/>
+				<reportElement positionType="Float" x="718" y="0" width="52" height="10" uuid="97e10b7c-c475-4058-96e9-ff42df78a5ed"/>
 				<textElement textAlignment="Center">
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
@@ -551,12 +585,28 @@
 				<textFieldExpression><![CDATA[$F{sg2}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
-				<reportElement positionType="Float" x="850" y="0" width="30" height="10" uuid="e6b569ba-4e53-46da-a73c-062c35bf7ad9"/>
+				<reportElement positionType="Float" x="876" y="0" width="30" height="10" uuid="e6b569ba-4e53-46da-a73c-062c35bf7ad9"/>
 				<textElement textAlignment="Center">
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{total_hasil}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true">
+				<reportElement positionType="Float" x="796" y="0" width="52" height="10" uuid="84f87c46-f52c-4f74-920d-6c7d399138fd"/>
+				<textElement textAlignment="Center">
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{sg3}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true">
+				<reportElement positionType="Float" x="850" y="0" width="25" height="10" uuid="0c407248-aa9b-46ca-bc10-ccfdfd377913"/>
+				<textElement textAlignment="Center">
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{nilai3}]]></textFieldExpression>
 			</textField>
 		</band>
 	</detail>

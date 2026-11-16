@@ -18,6 +18,7 @@ import fungsi.WarnaTable;
 import fungsi.batasInput;
 import fungsi.koneksiDB;
 import java.awt.Dimension;
+import javax.swing.SwingWorker;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -28,7 +29,11 @@ import java.awt.Cursor;
 import java.awt.event.KeyEvent;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -48,10 +53,16 @@ public final class BPJSCekReferensiPoli extends javax.swing.JDialog {
     private String URL="",link="",utc="";
     private HttpHeaders headers;
     private HttpEntity requestEntity;
-    private ObjectMapper mapper = new ObjectMapper();
+    private ObjectMapper mapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
     private JsonNode root;
     private JsonNode nameNode;
     private JsonNode response;
+    private static final int MIN_CHAR_SEARCH = 3; // minimal karakter sebelum cari
+    private static final long SEARCH_DELAY_MS = 500; // jeda minimal antar pencarian
+    private long lastSearchTime = 0;
+    private String lastPoliSearch = "";
+	private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
 
     /** Creates new form DlgKamar
      * @param parent
@@ -85,29 +96,6 @@ public final class BPJSCekReferensiPoli extends javax.swing.JDialog {
         tbKamar.setDefaultRenderer(Object.class, new WarnaTable());
         
         Poli.setDocument(new batasInput((byte)100).getKata(Poli));
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            Poli.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(Poli.getText().length()>2){
-                        tampil(Poli.getText());
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(Poli.getText().length()>2){
-                        tampil(Poli.getText());
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(Poli.getText().length()>2){
-                        tampil(Poli.getText());
-                    }
-                }
-            });
-        } 
         
         try {
             link=koneksiDB.URLAPIBPJS();
@@ -144,6 +132,11 @@ public final class BPJSCekReferensiPoli extends javax.swing.JDialog {
         setIconImages(null);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Pencarian Data Referensi Poli/Unit VClaim ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50,50,50))); // NOI18N
         internalFrame1.setName("internalFrame1"); // NOI18N
@@ -152,7 +145,7 @@ public final class BPJSCekReferensiPoli extends javax.swing.JDialog {
         Scroll.setName("Scroll"); // NOI18N
         Scroll.setOpaque(true);
 
-        tbKamar.setAutoCreateRowSorter(true);
+        tbKamar.setAutoCreateRowSorter(false);
         tbKamar.setName("tbKamar"); // NOI18N
         Scroll.setViewportView(tbKamar);
 
@@ -275,21 +268,58 @@ public final class BPJSCekReferensiPoli extends javax.swing.JDialog {
     }//GEN-LAST:event_BtnPrintActionPerformed
 
     private void PoliKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PoliKeyPressed
-        if(evt.getKeyCode()==KeyEvent.VK_ENTER){
-            tampil(Poli.getText());
-            BtnPrint.requestFocus();
-        }else if(evt.getKeyCode()==KeyEvent.VK_PAGE_DOWN){
-            tampil(Poli.getText());
-        }else if(evt.getKeyCode()==KeyEvent.VK_PAGE_UP){
+        if (evt.getKeyCode() == KeyEvent.VK_ENTER || evt.getKeyCode() == KeyEvent.VK_PAGE_DOWN) {
+            searchPoliAsync(); // ✅ pakai fungsi gabungan
+            if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+                BtnPrint.requestFocus();
+            }
+        } else if (evt.getKeyCode() == KeyEvent.VK_PAGE_UP) {
             BtnKeluar.requestFocus();
-        }else if(evt.getKeyCode()==KeyEvent.VK_UP){
+        } else if (evt.getKeyCode() == KeyEvent.VK_UP) {
             BtnCariActionPerformed(null);
         }
     }//GEN-LAST:event_PoliKeyPressed
 
+    // 🔹 Fungsi pencarian async (bisa dipakai Enter & Tombol Cari)
+    private void searchPoliAsync() {
+        String poli = Poli.getText().trim();
+        if (poli.isEmpty()) {
+            JOptionPane.showMessageDialog(null, "Silakan masukkan kode atau nama poli.");
+            return;
+        }
+
+        // Cegah pencarian berulang terlalu cepat
+        long now = System.currentTimeMillis();
+        if (poli.length() < MIN_CHAR_SEARCH || now - lastSearchTime < SEARCH_DELAY_MS) {
+            return;
+        }
+        lastSearchTime = now;
+
+        // Skip kalau sama dengan pencarian terakhir
+        if (poli.equalsIgnoreCase(lastPoliSearch)) {
+            return;
+        }
+        lastPoliSearch = poli;
+
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                tampil(poli); 
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                setCursor(Cursor.getDefaultCursor());
+            }
+        }.execute();
+    }
+    
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        tampil(Poli.getText());
+        searchPoliAsync();
         this.setCursor(Cursor.getDefaultCursor());
     }//GEN-LAST:event_BtnCariActionPerformed
 
@@ -300,6 +330,31 @@ public final class BPJSCekReferensiPoli extends javax.swing.JDialog {
             Valid.pindah(evt,Poli,BtnPrint);
         }
     }//GEN-LAST:event_BtnCariKeyPressed
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            Poli.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(Poli.getText().length()>2){
+                        runBackground(() ->tampil(Poli.getText()));
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(Poli.getText().length()>2){
+                        runBackground(() ->tampil(Poli.getText()));
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(Poli.getText().length()>2){
+                        runBackground(() ->tampil(Poli.getText()));
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
 
     /**
     * @param args the command line arguments
@@ -332,43 +387,82 @@ public final class BPJSCekReferensiPoli extends javax.swing.JDialog {
 
     public void tampil(String poli) {
         try {
-            headers = new HttpHeaders();
+            HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
-	    headers.add("X-Cons-ID",koneksiDB.CONSIDAPIBPJS());
-	    utc=String.valueOf(api.GetUTCdatetimeAsString());
-	    headers.add("X-Timestamp",utc);
-	    headers.add("X-Signature",api.getHmac(utc));
-            headers.add("user_key",koneksiDB.USERKEYAPIBPJS());
-            requestEntity = new HttpEntity(headers);
-            URL = link+"/referensi/poli/"+poli;	
-            //System.out.println(api.getRest().exchange(URL, HttpMethod.GET, requestEntity, String.class).getBody());
-            root = mapper.readTree(api.getRest().exchange(URL, HttpMethod.GET, requestEntity, String.class).getBody());
-            nameNode = root.path("metaData");
-            if(nameNode.path("code").asText().equals("200")){
-                Valid.tabelKosong(tabMode);
-                response = mapper.readTree(api.Decrypt(root.path("response").asText(),utc));
-                //response = root.path("response");
-                if(response.path("poli").isArray()){
-                    i=1;
-                    for(JsonNode list:response.path("poli")){
+            headers.add("X-Cons-ID", koneksiDB.CONSIDAPIBPJS());
+
+            String utc = String.valueOf(api.GetUTCdatetimeAsString()); // konversi long → String
+            headers.add("X-Timestamp", utc);
+            headers.add("X-Signature", api.getHmac(utc));
+            headers.add("user_key", koneksiDB.USERKEYAPIBPJS());
+
+            HttpEntity requestEntity = new HttpEntity(headers);
+            String URL = link + "/referensi/poli/" + poli;
+
+            String rawResponse = api.getRest().exchange(URL, HttpMethod.GET, requestEntity, String.class).getBody();
+            JsonNode root = mapper.readTree(rawResponse);
+            JsonNode nameNode = root.path("metaData");
+
+            if ("200".equals(nameNode.path("code").asText())) {
+                String decrypted = api.Decrypt(root.path("response").asText(), utc);
+                JsonNode response = mapper.readTree(decrypted);
+
+                if (response.has("poli") && response.path("poli").isArray()) {
+                    Valid.tabelKosong(tabMode);
+                    int idx = 1;
+                    for (JsonNode list : response.path("poli")) {
                         tabMode.addRow(new Object[]{
-                            i+".",list.path("kode").asText(),list.path("nama").asText()
+                            idx + ".", 
+                            list.path("kode").asText(), 
+                            list.path("nama").asText()
                         });
-                        i++;
+                        idx++;
                     }
                 }
-            }else {
-                JOptionPane.showMessageDialog(null,nameNode.path("message").asText());                
-            }   
+            } else {
+                JOptionPane.showMessageDialog(null, nameNode.path("message").asText());
+            }
         } catch (Exception ex) {
-            System.out.println("Notifikasi : "+ex);
-            if(ex.toString().contains("UnknownHostException")){
-                JOptionPane.showMessageDialog(rootPane,"Koneksi ke server BPJS terputus...!");
+            System.out.println("Notifikasi : " + ex);
+            if (ex.toString().contains("UnknownHostException")) {
+                JOptionPane.showMessageDialog(rootPane, "Koneksi ke server BPJS terputus...!");
             }
         }
     }    
 
     public JTable getTable(){
         return tbKamar;
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

@@ -18,6 +18,7 @@ import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.io.BufferedWriter;
@@ -30,9 +31,14 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -54,10 +60,12 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
     private PreparedStatement ps;
     private ResultSet rs;
     private int i=0;    
-    private DlgCariPetugas petugas=new DlgCariPetugas(null,false);
+    private DlgCariPetugas petugas;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
     private String finger="";
     private StringBuilder htmlContent;
-    private String TANGGALMUNDUR="yes";
+    private String TANGGALMUNDUR="yes",pilihan="";
     /** Creates new form DlgRujuk
      * @param parent
      * @param modal */
@@ -72,8 +80,17 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
             "Perlu Penerjemah","Keterangan Penerjemah","Bahasa Isyarat","Cara Belajar","Hambatan Belajar","Keterangan Hambatan Belajar","Kemampuan Belajar", 
             "Keterangan Kemampuan Belajar","Pendidikan Pasien","Penyakitnya Merupakan","Keterangan Penyakitnya Merupakan","Keputusan Memilih Layanan", 
             "Keterangan Keputusan Memilih Layanan","Keyakinan Terhadap Terapi","Keterangan Keyakinan Terhadap Terapi","Aspek Keyakinan Dipertimbangkan", 
-            "Keterangan Aspek Keyakinan Dipertimbangkan","Kesediaan Menerima Informasi","Topik Edukasi Penyakit Diderita","Topik Edukasi Rencana Tindakan/Terapi", 
-            "Topik Edukasi Pengobatan/Prosedur Diperlukan","Topik Edukasi Hasil Pelayanan","NIP","Petugas"
+            "Keterangan Aspek Keyakinan Dipertimbangkan","Kesediaan Menerima Informasi",
+            "Penjelasan Penyakit","Hasil Pemeriksaan","Tindakan Medis","Perkiraan Hari Rawat","Penjelasan Komplikasi","Medis Lain",
+            "Nama Obat","Aturan Pakai","Jumlah Obat","Cara Penyimpanan","Efek Samping","Kontraindikasi","Interaksi Obat dan Makanan","Pengobatan Lain",
+            "Farmakologi","Non-Farmakologi","Nyeri Lain",
+            "Fisioterapi","Rehabilitasi Lain",
+            "Informasi Hak dan Kewajiban","Perawatan Luka","Penggunaan Alat Medis","Keamanan Lingkungan Bermain","Penanganan Lanjutan","Keamanan Lingkungan dirumah","Peralatan dirumah","Cuci Tangan","Kesehatan Ibu dan Anak","Keperawatan Lain",
+            "Bimbingan Rohani","Konseling Rohani","Rohaniawan Lain",
+            "Diet","Diet Lain",
+            "Diskusi","Demonstrasi","Praktek","Observasi","Ceramah","Media","Waktu",
+            "Nama PJ","Umur","No KTP","JK","No Telp","Hubungan",
+            "NIP","Petugas"
         }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -83,7 +100,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 34; i++) {
+        for (i = 0; i < 77; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(105);
@@ -153,12 +170,99 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
                 column.setPreferredWidth(90);
             }else if(i==33){
                 column.setPreferredWidth(150);
+            }else if(i==34){
+                column.setPreferredWidth(125);
+            }else if(i==35){
+                column.setPreferredWidth(100);
+            }else if(i==36){
+                column.setPreferredWidth(140);
+            }else if(i==37){
+                column.setPreferredWidth(120);
+            }else if(i==38){
+                column.setPreferredWidth(130);
+            }else if(i==39){
+                column.setPreferredWidth(105);
+            }else if(i==40){
+                column.setPreferredWidth(90);
+            }else if(i==41){
+                column.setPreferredWidth(110);
+            }else if(i==42){
+                column.setPreferredWidth(80);
+            }else if(i==43){
+                column.setPreferredWidth(100);
+            }else if(i==44){
+                column.setPreferredWidth(160);
+            }else if(i==45){
+                column.setPreferredWidth(140);
+            }else if(i==46){
+                column.setPreferredWidth(120);
+            }else if(i==47){
+                column.setPreferredWidth(100);
+            }else if(i==48){
+                column.setPreferredWidth(150);
+            }else if(i==49){
+                column.setPreferredWidth(130);
+            }else if(i==50){
+                column.setPreferredWidth(125);
+            }else if(i==51){
+                column.setPreferredWidth(140);
+            }else if(i==52){
+                column.setPreferredWidth(135);
+            }else if(i==53){
+                column.setPreferredWidth(95);
+            }else if(i==54){
+                column.setPreferredWidth(85);
+            }else if(i==55){
+                column.setPreferredWidth(105);
+            }else if(i==56){
+                column.setPreferredWidth(100);
+            }else if(i==57){
+                column.setPreferredWidth(160);
+            }else if(i==58){
+                column.setPreferredWidth(150);
+            }else if(i==59){
+                column.setPreferredWidth(140);
+            }else if(i==60){
+                column.setPreferredWidth(135);
+            }else if(i==61){
+                column.setPreferredWidth(110);
+            }else if(i==62){
+                column.setPreferredWidth(120);
+            }else if(i==63){
+                column.setPreferredWidth(125);
+            }else if(i==64){
+                column.setPreferredWidth(155);
+            }else if(i==65){
+                column.setPreferredWidth(145);
+            }else if(i==66){
+                column.setPreferredWidth(150);
+            }else if(i==67){
+                column.setPreferredWidth(130);
+            }else if(i==68){
+                column.setPreferredWidth(120);
+            }else if(i==69){
+                column.setPreferredWidth(160);
+            }else if(i==70){
+                column.setPreferredWidth(145);
+            }else if(i==71){
+                column.setPreferredWidth(135);
+            }else if(i==72){
+                column.setPreferredWidth(140);
+            }else if(i==73){
+                column.setPreferredWidth(135);
+            }else if(i==74){
+                column.setPreferredWidth(100);
+            }else if(i==75){
+                column.setPreferredWidth(100);
+            }else if(i==76){
+                column.setPreferredWidth(100);
             }
+            
         }
         tbObat.setDefaultRenderer(Object.class, new WarnaTable());
 
         TNoRw.setDocument(new batasInput((byte)17).getKata(TNoRw));
-        NIP.setDocument(new batasInput((byte)20).getKata(NIP));
+        KdPetugas.setDocument(new batasInput((byte)20).getKata(KdPetugas));
         KeteranganBicara.setDocument(new batasInput((byte)50).getKata(KeteranganBicara));
         KeteranganPenerjemah.setDocument(new batasInput((byte)50).getKata(KeteranganPenerjemah));
         KeteranganBahasa.setDocument(new batasInput((byte)50).getKata(KeteranganBahasa));
@@ -169,53 +273,19 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         KeteranganKeyakinanTerhadapHasil.setDocument(new batasInput((byte)50).getKata(KeteranganKeyakinanTerhadapHasil));
         KeteranganAspekKeyakinan.setDocument(new batasInput((byte)50).getKata(KeteranganAspekKeyakinan));
         TCari.setDocument(new batasInput((int)100).getKata(TCari));
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        petugas.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(petugas.getTable().getSelectedRow()!= -1){                   
-                    NIP.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
-                    NamaPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
-                }  
-                NIP.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
-        
+        MedisLain.setDocument(new batasInput((int)100).getKata(MedisLain));
+        ObatLain.setDocument(new batasInput((int)100).getKata(ObatLain));
+        NyeriLain.setDocument(new batasInput((int)100).getKata(NyeriLain));
+        RehabLain.setDocument(new batasInput((int)100).getKata(RehabLain));
+        KeperawatanLain.setDocument(new batasInput((int)100).getKata(KeperawatanLain));
+        RohaniLain.setDocument(new batasInput((int)100).getKata(RohaniLain));
+        DietLain.setDocument(new batasInput((int)100).getKata(MedisLain));
+        Waktu.setDocument(new batasInput((int)3).getKata(Waktu));
+        NamaPJ.setDocument(new batasInput((byte)50).getKata(NamaPJ));
+        NoKTP.setDocument(new batasInput((byte)20).getKata(NoKTP)); 
+        UmurPJ.setDocument(new batasInput((byte)3).getKata(UmurPJ));  
+        NoTelp.setDocument(new batasInput((byte)30).getKata(NoTelp));            
+                
         ChkInput.setSelected(false);
         isForm();
         jam();
@@ -297,8 +367,8 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         Detik = new widget.ComboBox();
         ChkKejadian = new widget.CekBox();
         jLabel18 = new widget.Label();
-        NIP = new widget.TextBox();
-        NamaPetugas = new widget.TextBox();
+        KdPetugas = new widget.TextBox();
+        NmPetugas = new widget.TextBox();
         btnPetugas = new widget.Button();
         jLabel8 = new widget.Label();
         TglLahir = new widget.TextBox();
@@ -353,15 +423,120 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         jLabel67 = new widget.Label();
         jLabel66 = new widget.Label();
         jLabel68 = new widget.Label();
-        PenyakitYangDiderita = new widget.ComboBox();
-        RencanaTindakan = new widget.ComboBox();
-        jLabel69 = new widget.Label();
-        jLabel70 = new widget.Label();
-        PengobatanProsedur = new widget.ComboBox();
-        jLabel71 = new widget.Label();
-        HasilLayanan = new widget.ComboBox();
+        Diet = new widget.ComboBox();
+        jLabel74 = new widget.Label();
+        jLabel75 = new widget.Label();
+        jLabel76 = new widget.Label();
+        jLabel77 = new widget.Label();
+        jLabel78 = new widget.Label();
+        jLabel79 = new widget.Label();
+        jLabel80 = new widget.Label();
+        jLabel81 = new widget.Label();
+        jLabel82 = new widget.Label();
+        MedisLain = new widget.TextBox();
         jLabel72 = new widget.Label();
-        jLabel73 = new widget.Label();
+        jLabel84 = new widget.Label();
+        jLabel85 = new widget.Label();
+        jLabel86 = new widget.Label();
+        Komplikasi = new widget.ComboBox();
+        Prognosa = new widget.ComboBox();
+        Hasil = new widget.ComboBox();
+        Tindakan = new widget.ComboBox();
+        Hari = new widget.ComboBox();
+        jLabel87 = new widget.Label();
+        Farmakologi = new widget.ComboBox();
+        jLabel88 = new widget.Label();
+        Nonfarma = new widget.ComboBox();
+        jLabel89 = new widget.Label();
+        DietLain = new widget.TextBox();
+        jLabel90 = new widget.Label();
+        NamaObat = new widget.ComboBox();
+        jLabel91 = new widget.Label();
+        Aturan = new widget.ComboBox();
+        jLabel92 = new widget.Label();
+        Jumlah = new widget.ComboBox();
+        jLabel93 = new widget.Label();
+        Penyimpanan = new widget.ComboBox();
+        jLabel94 = new widget.Label();
+        Efek = new widget.ComboBox();
+        jLabel95 = new widget.Label();
+        Kontraindikasi = new widget.ComboBox();
+        jLabel96 = new widget.Label();
+        ObatLain = new widget.TextBox();
+        jLabel83 = new widget.Label();
+        NyeriLain = new widget.TextBox();
+        jLabel97 = new widget.Label();
+        Fisio = new widget.ComboBox();
+        jLabel98 = new widget.Label();
+        Bimbingan = new widget.ComboBox();
+        jLabel101 = new widget.Label();
+        Konseling = new widget.ComboBox();
+        jLabel102 = new widget.Label();
+        RohaniLain = new widget.TextBox();
+        jLabel103 = new widget.Label();
+        RehabLain = new widget.TextBox();
+        jLabel104 = new widget.Label();
+        jLabel105 = new widget.Label();
+        HakKewajiban = new widget.ComboBox();
+        jLabel106 = new widget.Label();
+        jLabel107 = new widget.Label();
+        Luka = new widget.ComboBox();
+        jLabel108 = new widget.Label();
+        AlatMedis = new widget.ComboBox();
+        jLabel109 = new widget.Label();
+        Bermain = new widget.ComboBox();
+        jLabel110 = new widget.Label();
+        Penanganan = new widget.ComboBox();
+        jLabel111 = new widget.Label();
+        Keamanan = new widget.ComboBox();
+        jLabel112 = new widget.Label();
+        Alat = new widget.ComboBox();
+        jLabel113 = new widget.Label();
+        CuciTangan = new widget.ComboBox();
+        jLabel114 = new widget.Label();
+        KeperawatanLain = new widget.TextBox();
+        jSeparator4 = new javax.swing.JSeparator();
+        jLabel115 = new widget.Label();
+        jLabel116 = new widget.Label();
+        Diskusi = new widget.ComboBox();
+        jLabel117 = new widget.Label();
+        Waktu = new widget.TextBox();
+        jLabel118 = new widget.Label();
+        Demonstrasi = new widget.ComboBox();
+        jLabel119 = new widget.Label();
+        Praktek = new widget.ComboBox();
+        jLabel120 = new widget.Label();
+        Observasi = new widget.ComboBox();
+        jLabel121 = new widget.Label();
+        jLabel14 = new widget.Label();
+        jLabel10 = new widget.Label();
+        NamaPJ = new widget.TextBox();
+        jLabel11 = new widget.Label();
+        JKPJ = new widget.ComboBox();
+        NoTelp = new widget.TextBox();
+        jLabel20 = new widget.Label();
+        jLabel44 = new widget.Label();
+        UmurPJ = new widget.TextBox();
+        jLabel15 = new widget.Label();
+        NoKTP = new widget.TextBox();
+        jLabel13 = new widget.Label();
+        BertindakAtas = new widget.ComboBox();
+        jSeparator5 = new javax.swing.JSeparator();
+        ambildata = new javax.swing.JCheckBox();
+        jLabel122 = new widget.Label();
+        Media = new widget.ComboBox();
+        jLabel123 = new widget.Label();
+        KIA = new widget.ComboBox();
+        jLabel124 = new widget.Label();
+        jLabel125 = new widget.Label();
+        jLabel126 = new widget.Label();
+        jLabel127 = new widget.Label();
+        jLabel128 = new widget.Label();
+        jLabel129 = new widget.Label();
+        Interaksi = new widget.ComboBox();
+        jLabel130 = new widget.Label();
+        Ceramah = new widget.ComboBox();
+        jLabel131 = new widget.Label();
 
         jPopupMenu1.setName("jPopupMenu1"); // NOI18N
 
@@ -391,8 +566,13 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
-        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Edukasi Pasien & Keluarga Terintegrasi Rawat Jalan ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
+        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Edukasi Pasien & Keluarga Terintegrasi ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
         internalFrame1.setName("internalFrame1"); // NOI18N
         internalFrame1.setLayout(new java.awt.BorderLayout(1, 1));
@@ -558,7 +738,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "26-03-2023" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "15-03-2025" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -572,7 +752,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "26-03-2023" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "15-03-2025" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -633,7 +813,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
 
         PanelInput.setName("PanelInput"); // NOI18N
         PanelInput.setOpaque(false);
-        PanelInput.setPreferredSize(new java.awt.Dimension(192, 506));
+        PanelInput.setPreferredSize(new java.awt.Dimension(192, 350));
         PanelInput.setLayout(new java.awt.BorderLayout(1, 1));
 
         ChkInput.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/143.png"))); // NOI18N
@@ -663,7 +843,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         FormInput.setBackground(new java.awt.Color(250, 255, 245));
         FormInput.setBorder(null);
         FormInput.setName("FormInput"); // NOI18N
-        FormInput.setPreferredSize(new java.awt.Dimension(100, 483));
+        FormInput.setPreferredSize(new java.awt.Dimension(850, 1500));
         FormInput.setLayout(null);
 
         jLabel4.setText("No.Rawat :");
@@ -693,7 +873,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         TPasien.setBounds(336, 10, 285, 23);
 
         Tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "26-03-2023" }));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "15-03-2025" }));
         Tanggal.setDisplayFormat("dd-MM-yyyy");
         Tanggal.setName("Tanggal"); // NOI18N
         Tanggal.setOpaque(false);
@@ -766,21 +946,21 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         FormInput.add(jLabel18);
         jLabel18.setBounds(400, 40, 70, 23);
 
-        NIP.setEditable(false);
-        NIP.setHighlighter(null);
-        NIP.setName("NIP"); // NOI18N
-        NIP.addKeyListener(new java.awt.event.KeyAdapter() {
+        KdPetugas.setEditable(false);
+        KdPetugas.setHighlighter(null);
+        KdPetugas.setName("KdPetugas"); // NOI18N
+        KdPetugas.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
-                NIPKeyPressed(evt);
+                KdPetugasKeyPressed(evt);
             }
         });
-        FormInput.add(NIP);
-        NIP.setBounds(474, 40, 94, 23);
+        FormInput.add(KdPetugas);
+        KdPetugas.setBounds(474, 40, 94, 23);
 
-        NamaPetugas.setEditable(false);
-        NamaPetugas.setName("NamaPetugas"); // NOI18N
-        FormInput.add(NamaPetugas);
-        NamaPetugas.setBounds(570, 40, 187, 23);
+        NmPetugas.setEditable(false);
+        NmPetugas.setName("NmPetugas"); // NOI18N
+        FormInput.add(NmPetugas);
+        NmPetugas.setBounds(570, 40, 187, 23);
 
         btnPetugas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         btnPetugas.setMnemonic('2');
@@ -843,6 +1023,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
 
         jLabel99.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel99.setText("A. PENGKAJIAN KEBUTUHAN EDUKASI");
+        jLabel99.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
         jLabel99.setName("jLabel99"); // NOI18N
         FormInput.add(jLabel99);
         jLabel99.setBounds(10, 70, 290, 23);
@@ -1036,7 +1217,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         jLabel58.setText(":");
         jLabel58.setName("jLabel58"); // NOI18N
         FormInput.add(jLabel58);
-        jLabel58.setBounds(0, 260, 275, 23);
+        jLabel58.setBounds(225, 260, 50, 23);
 
         KeputusanMemilihLayanan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Sendiri", "Keluarga", "Lain-lain" }));
         KeputusanMemilihLayanan.setName("KeputusanMemilihLayanan"); // NOI18N
@@ -1106,7 +1287,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
             }
         });
         FormInput.add(KeteranganAspekKeyakinan);
-        KeteranganAspekKeyakinan.setBounds(517, 320, 272, 23);
+        KeteranganAspekKeyakinan.setBounds(520, 320, 272, 23);
 
         jLabel61.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel61.setText("Penyakitnya Merupakan");
@@ -1172,10 +1353,11 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         jSeparator3.setBounds(0, 380, 810, 1);
 
         jLabel100.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
-        jLabel100.setText("B. PERENCANAAN KEBUTUHAN EDUKASI");
+        jLabel100.setText("B. PERENCANAAN KEBUTUHAN DAN PELAKSANAAN EDUKASI");
+        jLabel100.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
         jLabel100.setName("jLabel100"); // NOI18N
         FormInput.add(jLabel100);
-        jLabel100.setBounds(10, 380, 290, 23);
+        jLabel100.setBounds(10, 380, 330, 23);
 
         jLabel67.setText(":");
         jLabel67.setName("jLabel67"); // NOI18N
@@ -1189,76 +1371,892 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         jLabel66.setBounds(43, 400, 410, 23);
 
         jLabel68.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
-        jLabel68.setText("Penyakit Yang Diderita Pasien");
+        jLabel68.setText("f.Lain-lain");
         jLabel68.setName("jLabel68"); // NOI18N
         FormInput.add(jLabel68);
-        jLabel68.setBounds(79, 420, 160, 23);
+        jLabel68.setBounds(50, 590, 50, 23);
 
-        PenyakitYangDiderita.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
-        PenyakitYangDiderita.setName("PenyakitYangDiderita"); // NOI18N
-        PenyakitYangDiderita.addKeyListener(new java.awt.event.KeyAdapter() {
+        Diet.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Diet.setName("Diet"); // NOI18N
+        Diet.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
-                PenyakitYangDideritaKeyPressed(evt);
+                DietKeyPressed(evt);
             }
         });
-        FormInput.add(PenyakitYangDiderita);
-        PenyakitYangDiderita.setBounds(235, 420, 80, 23);
+        FormInput.add(Diet);
+        Diet.setBounds(550, 950, 80, 23);
 
-        RencanaTindakan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
-        RencanaTindakan.setName("RencanaTindakan"); // NOI18N
-        RencanaTindakan.addKeyListener(new java.awt.event.KeyAdapter() {
+        jLabel74.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel74.setText("Lain - lain");
+        jLabel74.setName("jLabel74"); // NOI18N
+        FormInput.add(jLabel74);
+        jLabel74.setBounds(470, 980, 110, 23);
+
+        jLabel75.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel75.setText("Medis :");
+        jLabel75.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        jLabel75.setName("jLabel75"); // NOI18N
+        FormInput.add(jLabel75);
+        jLabel75.setBounds(50, 420, 40, 23);
+
+        jLabel76.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel76.setText("Pengobatan :");
+        jLabel76.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        jLabel76.setName("jLabel76"); // NOI18N
+        FormInput.add(jLabel76);
+        jLabel76.setBounds(470, 420, 110, 23);
+
+        jLabel77.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel77.setText("Manajemen Nyeri :");
+        jLabel77.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        jLabel77.setName("jLabel77"); // NOI18N
+        FormInput.add(jLabel77);
+        jLabel77.setBounds(50, 640, 110, 23);
+
+        jLabel78.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel78.setText("Rehabilitasi Medis :");
+        jLabel78.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        jLabel78.setName("jLabel78"); // NOI18N
+        FormInput.add(jLabel78);
+        jLabel78.setBounds(470, 700, 110, 23);
+
+        jLabel79.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel79.setText("Keperawatan :");
+        jLabel79.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        jLabel79.setName("jLabel79"); // NOI18N
+        FormInput.add(jLabel79);
+        jLabel79.setBounds(50, 770, 110, 23);
+
+        jLabel80.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel80.setText("Rohaniawan Care :");
+        jLabel80.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        jLabel80.setName("jLabel80"); // NOI18N
+        FormInput.add(jLabel80);
+        jLabel80.setBounds(470, 800, 110, 23);
+
+        jLabel81.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel81.setText("a.Informasi tentang :");
+        jLabel81.setName("jLabel81"); // NOI18N
+        FormInput.add(jLabel81);
+        jLabel81.setBounds(50, 800, 110, 23);
+
+        jLabel82.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel82.setText("Diet dan Nutrisi");
+        jLabel82.setName("jLabel82"); // NOI18N
+        FormInput.add(jLabel82);
+        jLabel82.setBounds(470, 950, 110, 23);
+
+        MedisLain.setFocusTraversalPolicyProvider(true);
+        MedisLain.setName("MedisLain"); // NOI18N
+        MedisLain.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
-                RencanaTindakanKeyPressed(evt);
+                MedisLainKeyPressed(evt);
             }
         });
-        FormInput.add(RencanaTindakan);
-        RencanaTindakan.setBounds(709, 450, 80, 23);
+        FormInput.add(MedisLain);
+        MedisLain.setBounds(110, 590, 330, 23);
 
-        jLabel69.setText("Rencana Tindakan/Terapi :");
-        jLabel69.setName("jLabel69"); // NOI18N
-        FormInput.add(jLabel69);
-        jLabel69.setBounds(550, 450, 155, 23);
-
-        jLabel70.setText("Pengobatan Dan Prosedur Yang Diberikan/Diperlukan :");
-        jLabel70.setName("jLabel70"); // NOI18N
-        FormInput.add(jLabel70);
-        jLabel70.setBounds(415, 420, 290, 23);
-
-        PengobatanProsedur.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
-        PengobatanProsedur.setName("PengobatanProsedur"); // NOI18N
-        PengobatanProsedur.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                PengobatanProsedurKeyPressed(evt);
-            }
-        });
-        FormInput.add(PengobatanProsedur);
-        PengobatanProsedur.setBounds(709, 420, 80, 23);
-
-        jLabel71.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
-        jLabel71.setText("Hasil Pelayanan, Termasuk Kejadian Yang Diharapkan & Tidak Diharapkan");
-        jLabel71.setName("jLabel71"); // NOI18N
-        FormInput.add(jLabel71);
-        jLabel71.setBounds(79, 450, 370, 23);
-
-        HasilLayanan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
-        HasilLayanan.setName("HasilLayanan"); // NOI18N
-        HasilLayanan.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                HasilLayananKeyPressed(evt);
-            }
-        });
-        FormInput.add(HasilLayanan);
-        HasilLayanan.setBounds(447, 450, 80, 23);
-
-        jLabel72.setText(":");
+        jLabel72.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel72.setText("a.Penjelasan penyakit, penyebab, tanda dan gejala, prognosa");
         jLabel72.setName("jLabel72"); // NOI18N
         FormInput.add(jLabel72);
-        jLabel72.setBounds(0, 420, 231, 23);
+        jLabel72.setBounds(50, 440, 320, 23);
 
-        jLabel73.setText(":");
-        jLabel73.setName("jLabel73"); // NOI18N
-        FormInput.add(jLabel73);
-        jLabel73.setBounds(0, 450, 443, 23);
+        jLabel84.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel84.setText("b.Hasil pemeriksaan");
+        jLabel84.setName("jLabel84"); // NOI18N
+        FormInput.add(jLabel84);
+        jLabel84.setBounds(50, 470, 320, 23);
+
+        jLabel85.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel85.setText("c.Tindakan  medis");
+        jLabel85.setName("jLabel85"); // NOI18N
+        FormInput.add(jLabel85);
+        jLabel85.setBounds(50, 500, 320, 23);
+
+        jLabel86.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel86.setText("d.Perkiraan hari rawat");
+        jLabel86.setName("jLabel86"); // NOI18N
+        FormInput.add(jLabel86);
+        jLabel86.setBounds(50, 530, 320, 23);
+
+        Komplikasi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Komplikasi.setName("Komplikasi"); // NOI18N
+        Komplikasi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KomplikasiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Komplikasi);
+        Komplikasi.setBounds(360, 560, 80, 23);
+
+        Prognosa.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Prognosa.setName("Prognosa"); // NOI18N
+        Prognosa.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PrognosaKeyPressed(evt);
+            }
+        });
+        FormInput.add(Prognosa);
+        Prognosa.setBounds(360, 440, 80, 23);
+
+        Hasil.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Hasil.setName("Hasil"); // NOI18N
+        Hasil.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                HasilKeyPressed(evt);
+            }
+        });
+        FormInput.add(Hasil);
+        Hasil.setBounds(360, 470, 80, 23);
+
+        Tindakan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Tindakan.setName("Tindakan"); // NOI18N
+        Tindakan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TindakanKeyPressed(evt);
+            }
+        });
+        FormInput.add(Tindakan);
+        Tindakan.setBounds(360, 500, 80, 23);
+
+        Hari.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Hari.setName("Hari"); // NOI18N
+        Hari.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                HariKeyPressed(evt);
+            }
+        });
+        FormInput.add(Hari);
+        Hari.setBounds(360, 530, 80, 23);
+
+        jLabel87.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel87.setText("a.Farmakologi");
+        jLabel87.setName("jLabel87"); // NOI18N
+        FormInput.add(jLabel87);
+        jLabel87.setBounds(50, 670, 320, 23);
+
+        Farmakologi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Farmakologi.setName("Farmakologi"); // NOI18N
+        Farmakologi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                FarmakologiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Farmakologi);
+        Farmakologi.setBounds(360, 670, 80, 23);
+
+        jLabel88.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel88.setText("b.Non-farmakologi");
+        jLabel88.setName("jLabel88"); // NOI18N
+        FormInput.add(jLabel88);
+        jLabel88.setBounds(50, 700, 320, 23);
+
+        Nonfarma.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Nonfarma.setName("Nonfarma"); // NOI18N
+        Nonfarma.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NonfarmaKeyPressed(evt);
+            }
+        });
+        FormInput.add(Nonfarma);
+        Nonfarma.setBounds(360, 700, 80, 23);
+
+        jLabel89.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel89.setText("e.Penjelasan komplikasi yang mungkin terjadi");
+        jLabel89.setName("jLabel89"); // NOI18N
+        FormInput.add(jLabel89);
+        jLabel89.setBounds(50, 560, 320, 23);
+
+        DietLain.setFocusTraversalPolicyProvider(true);
+        DietLain.setName("DietLain"); // NOI18N
+        DietLain.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                DietLainKeyPressed(evt);
+            }
+        });
+        FormInput.add(DietLain);
+        DietLain.setBounds(550, 980, 272, 23);
+
+        jLabel90.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel90.setText("a.Nama Obat dan kegunaannya");
+        jLabel90.setName("jLabel90"); // NOI18N
+        FormInput.add(jLabel90);
+        jLabel90.setBounds(470, 440, 320, 23);
+
+        NamaObat.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        NamaObat.setName("NamaObat"); // NOI18N
+        NamaObat.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NamaObatKeyPressed(evt);
+            }
+        });
+        FormInput.add(NamaObat);
+        NamaObat.setBounds(780, 440, 80, 23);
+
+        jLabel91.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel91.setText("b.Aturan pemakaian dan dosis obat");
+        jLabel91.setName("jLabel91"); // NOI18N
+        FormInput.add(jLabel91);
+        jLabel91.setBounds(470, 470, 320, 23);
+
+        Aturan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Aturan.setName("Aturan"); // NOI18N
+        Aturan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                AturanKeyPressed(evt);
+            }
+        });
+        FormInput.add(Aturan);
+        Aturan.setBounds(780, 470, 80, 23);
+
+        jLabel92.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel92.setText("c.Jumlah obat yang diberikan");
+        jLabel92.setName("jLabel92"); // NOI18N
+        FormInput.add(jLabel92);
+        jLabel92.setBounds(470, 500, 320, 23);
+
+        Jumlah.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Jumlah.setName("Jumlah"); // NOI18N
+        Jumlah.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                JumlahKeyPressed(evt);
+            }
+        });
+        FormInput.add(Jumlah);
+        Jumlah.setBounds(780, 500, 80, 23);
+
+        jLabel93.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel93.setText("d.Cara penyimpanan obat");
+        jLabel93.setName("jLabel93"); // NOI18N
+        FormInput.add(jLabel93);
+        jLabel93.setBounds(470, 530, 320, 23);
+
+        Penyimpanan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Penyimpanan.setName("Penyimpanan"); // NOI18N
+        Penyimpanan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PenyimpananKeyPressed(evt);
+            }
+        });
+        FormInput.add(Penyimpanan);
+        Penyimpanan.setBounds(780, 530, 80, 23);
+
+        jLabel94.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel94.setText("e.Efek samping obat");
+        jLabel94.setName("jLabel94"); // NOI18N
+        FormInput.add(jLabel94);
+        jLabel94.setBounds(470, 560, 320, 23);
+
+        Efek.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Efek.setName("Efek"); // NOI18N
+        Efek.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                EfekKeyPressed(evt);
+            }
+        });
+        FormInput.add(Efek);
+        Efek.setBounds(780, 560, 80, 23);
+
+        jLabel95.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel95.setText("f.Kontraindikasi obat");
+        jLabel95.setName("jLabel95"); // NOI18N
+        FormInput.add(jLabel95);
+        jLabel95.setBounds(470, 590, 320, 23);
+
+        Kontraindikasi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Kontraindikasi.setName("Kontraindikasi"); // NOI18N
+        Kontraindikasi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KontraindikasiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Kontraindikasi);
+        Kontraindikasi.setBounds(780, 590, 80, 23);
+
+        jLabel96.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel96.setText("h.Lain-lain");
+        jLabel96.setName("jLabel96"); // NOI18N
+        FormInput.add(jLabel96);
+        jLabel96.setBounds(470, 660, 50, 23);
+
+        ObatLain.setFocusTraversalPolicyProvider(true);
+        ObatLain.setName("ObatLain"); // NOI18N
+        ObatLain.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ObatLainKeyPressed(evt);
+            }
+        });
+        FormInput.add(ObatLain);
+        ObatLain.setBounds(530, 660, 330, 23);
+
+        jLabel83.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel83.setText("c.Lain-lain");
+        jLabel83.setName("jLabel83"); // NOI18N
+        FormInput.add(jLabel83);
+        jLabel83.setBounds(50, 730, 50, 23);
+
+        NyeriLain.setFocusTraversalPolicyProvider(true);
+        NyeriLain.setName("NyeriLain"); // NOI18N
+        NyeriLain.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NyeriLainKeyPressed(evt);
+            }
+        });
+        FormInput.add(NyeriLain);
+        NyeriLain.setBounds(110, 730, 330, 23);
+
+        jLabel97.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel97.setText("a.FT (Fisioterapi)");
+        jLabel97.setName("jLabel97"); // NOI18N
+        FormInput.add(jLabel97);
+        jLabel97.setBounds(470, 730, 320, 23);
+
+        Fisio.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Fisio.setName("Fisio"); // NOI18N
+        Fisio.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                FisioKeyPressed(evt);
+            }
+        });
+        FormInput.add(Fisio);
+        Fisio.setBounds(780, 730, 80, 23);
+
+        jLabel98.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel98.setText("a.Bimbingan Rohani");
+        jLabel98.setName("jLabel98"); // NOI18N
+        FormInput.add(jLabel98);
+        jLabel98.setBounds(470, 830, 320, 23);
+
+        Bimbingan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Bimbingan.setName("Bimbingan"); // NOI18N
+        Bimbingan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BimbinganKeyPressed(evt);
+            }
+        });
+        FormInput.add(Bimbingan);
+        Bimbingan.setBounds(780, 830, 80, 23);
+
+        jLabel101.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel101.setText("b.Konseling Rohani");
+        jLabel101.setName("jLabel101"); // NOI18N
+        FormInput.add(jLabel101);
+        jLabel101.setBounds(470, 860, 320, 23);
+
+        Konseling.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Konseling.setName("Konseling"); // NOI18N
+        Konseling.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KonselingKeyPressed(evt);
+            }
+        });
+        FormInput.add(Konseling);
+        Konseling.setBounds(780, 860, 80, 23);
+
+        jLabel102.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel102.setText("c.Lain-lain");
+        jLabel102.setName("jLabel102"); // NOI18N
+        FormInput.add(jLabel102);
+        jLabel102.setBounds(470, 890, 50, 23);
+
+        RohaniLain.setFocusTraversalPolicyProvider(true);
+        RohaniLain.setName("RohaniLain"); // NOI18N
+        RohaniLain.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                RohaniLainKeyPressed(evt);
+            }
+        });
+        FormInput.add(RohaniLain);
+        RohaniLain.setBounds(530, 890, 330, 23);
+
+        jLabel103.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel103.setText("b.Lain-lain");
+        jLabel103.setName("jLabel103"); // NOI18N
+        FormInput.add(jLabel103);
+        jLabel103.setBounds(470, 760, 50, 23);
+
+        RehabLain.setFocusTraversalPolicyProvider(true);
+        RehabLain.setName("RehabLain"); // NOI18N
+        RehabLain.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                RehabLainKeyPressed(evt);
+            }
+        });
+        FormInput.add(RehabLain);
+        RehabLain.setBounds(530, 760, 330, 23);
+
+        jLabel104.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel104.setText("Diet dan Nutrisi :");
+        jLabel104.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        jLabel104.setName("jLabel104"); // NOI18N
+        FormInput.add(jLabel104);
+        jLabel104.setBounds(470, 930, 110, 23);
+
+        jLabel105.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel105.setText("- Hak dan Kewajiban");
+        jLabel105.setName("jLabel105"); // NOI18N
+        FormInput.add(jLabel105);
+        jLabel105.setBounds(60, 820, 320, 23);
+
+        HakKewajiban.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        HakKewajiban.setName("HakKewajiban"); // NOI18N
+        HakKewajiban.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                HakKewajibanKeyPressed(evt);
+            }
+        });
+        FormInput.add(HakKewajiban);
+        HakKewajiban.setBounds(360, 800, 80, 23);
+
+        jLabel106.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel106.setText("- Biaya Ruangan");
+        jLabel106.setName("jLabel106"); // NOI18N
+        FormInput.add(jLabel106);
+        jLabel106.setBounds(60, 880, 320, 23);
+
+        jLabel107.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel107.setText("b.Perawatan  luka");
+        jLabel107.setName("jLabel107"); // NOI18N
+        FormInput.add(jLabel107);
+        jLabel107.setBounds(50, 900, 320, 23);
+
+        Luka.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Luka.setName("Luka"); // NOI18N
+        Luka.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                LukaKeyPressed(evt);
+            }
+        });
+        FormInput.add(Luka);
+        Luka.setBounds(360, 900, 80, 23);
+
+        jLabel108.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel108.setText("c.Penggunaan alat-alat medis secara efektif dan aman");
+        jLabel108.setName("jLabel108"); // NOI18N
+        FormInput.add(jLabel108);
+        jLabel108.setBounds(50, 930, 320, 23);
+
+        AlatMedis.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        AlatMedis.setName("AlatMedis"); // NOI18N
+        AlatMedis.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                AlatMedisKeyPressed(evt);
+            }
+        });
+        FormInput.add(AlatMedis);
+        AlatMedis.setBounds(360, 930, 80, 23);
+
+        jLabel109.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel109.setText("d.Keamanan lingkungan bermain");
+        jLabel109.setName("jLabel109"); // NOI18N
+        FormInput.add(jLabel109);
+        jLabel109.setBounds(50, 960, 320, 23);
+
+        Bermain.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Bermain.setName("Bermain"); // NOI18N
+        Bermain.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BermainKeyPressed(evt);
+            }
+        });
+        FormInput.add(Bermain);
+        Bermain.setBounds(360, 960, 80, 23);
+
+        jLabel110.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel110.setText("e.Penanganan & cara perawatan lanjutan di rumah");
+        jLabel110.setName("jLabel110"); // NOI18N
+        FormInput.add(jLabel110);
+        jLabel110.setBounds(50, 990, 320, 23);
+
+        Penanganan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Penanganan.setName("Penanganan"); // NOI18N
+        Penanganan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PenangananKeyPressed(evt);
+            }
+        });
+        FormInput.add(Penanganan);
+        Penanganan.setBounds(360, 990, 80, 23);
+
+        jLabel111.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel111.setText("f.Keamanan lingkungan perawatan di rumah");
+        jLabel111.setName("jLabel111"); // NOI18N
+        FormInput.add(jLabel111);
+        jLabel111.setBounds(50, 1020, 320, 23);
+
+        Keamanan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Keamanan.setName("Keamanan"); // NOI18N
+        Keamanan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KeamananKeyPressed(evt);
+            }
+        });
+        FormInput.add(Keamanan);
+        Keamanan.setBounds(360, 1020, 80, 23);
+
+        jLabel112.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel112.setText("g.Alat-alat yang perlu disiapkan di rumah");
+        jLabel112.setName("jLabel112"); // NOI18N
+        FormInput.add(jLabel112);
+        jLabel112.setBounds(50, 1050, 320, 23);
+
+        Alat.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Alat.setName("Alat"); // NOI18N
+        Alat.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                AlatKeyPressed(evt);
+            }
+        });
+        FormInput.add(Alat);
+        Alat.setBounds(360, 1050, 80, 23);
+
+        jLabel113.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel113.setText("h.Cuci Tangan");
+        jLabel113.setName("jLabel113"); // NOI18N
+        FormInput.add(jLabel113);
+        jLabel113.setBounds(50, 1080, 320, 23);
+
+        CuciTangan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        CuciTangan.setName("CuciTangan"); // NOI18N
+        CuciTangan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                CuciTanganKeyPressed(evt);
+            }
+        });
+        FormInput.add(CuciTangan);
+        CuciTangan.setBounds(360, 1080, 80, 23);
+
+        jLabel114.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel114.setText("j.Lain-lain");
+        jLabel114.setName("jLabel114"); // NOI18N
+        FormInput.add(jLabel114);
+        jLabel114.setBounds(40, 1200, 50, 23);
+
+        KeperawatanLain.setFocusTraversalPolicyProvider(true);
+        KeperawatanLain.setName("KeperawatanLain"); // NOI18N
+        KeperawatanLain.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KeperawatanLainKeyPressed(evt);
+            }
+        });
+        FormInput.add(KeperawatanLain);
+        KeperawatanLain.setBounds(100, 1200, 330, 23);
+
+        jSeparator4.setBackground(new java.awt.Color(239, 244, 234));
+        jSeparator4.setForeground(new java.awt.Color(239, 244, 234));
+        jSeparator4.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(239, 244, 234)));
+        jSeparator4.setName("jSeparator4"); // NOI18N
+        FormInput.add(jSeparator4);
+        jSeparator4.setBounds(0, 1250, 880, 3);
+
+        jLabel115.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel115.setText("Rencana Metode Edukasi :");
+        jLabel115.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        jLabel115.setName("jLabel115"); // NOI18N
+        FormInput.add(jLabel115);
+        jLabel115.setBounds(40, 1260, 170, 23);
+
+        jLabel116.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel116.setText("Diskusi");
+        jLabel116.setName("jLabel116"); // NOI18N
+        FormInput.add(jLabel116);
+        jLabel116.setBounds(40, 1280, 110, 23);
+
+        Diskusi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Diskusi.setName("Diskusi"); // NOI18N
+        Diskusi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                DiskusiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Diskusi);
+        Diskusi.setBounds(120, 1280, 80, 23);
+
+        jLabel117.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel117.setText("Total Waktu");
+        jLabel117.setName("jLabel117"); // NOI18N
+        FormInput.add(jLabel117);
+        jLabel117.setBounds(640, 1280, 70, 23);
+
+        Waktu.setFocusTraversalPolicyProvider(true);
+        Waktu.setName("Waktu"); // NOI18N
+        Waktu.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                WaktuKeyPressed(evt);
+            }
+        });
+        FormInput.add(Waktu);
+        Waktu.setBounds(710, 1280, 70, 23);
+
+        jLabel118.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel118.setText("Demonstrasi");
+        jLabel118.setName("jLabel118"); // NOI18N
+        FormInput.add(jLabel118);
+        jLabel118.setBounds(40, 1310, 110, 23);
+
+        Demonstrasi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Demonstrasi.setName("Demonstrasi"); // NOI18N
+        Demonstrasi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                DemonstrasiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Demonstrasi);
+        Demonstrasi.setBounds(120, 1310, 80, 23);
+
+        jLabel119.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel119.setText("Praktek Langsung");
+        jLabel119.setName("jLabel119"); // NOI18N
+        FormInput.add(jLabel119);
+        jLabel119.setBounds(260, 1280, 110, 23);
+
+        Praktek.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Praktek.setName("Praktek"); // NOI18N
+        Praktek.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PraktekKeyPressed(evt);
+            }
+        });
+        FormInput.add(Praktek);
+        Praktek.setBounds(350, 1280, 80, 23);
+
+        jLabel120.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel120.setText("Observasi");
+        jLabel120.setName("jLabel120"); // NOI18N
+        FormInput.add(jLabel120);
+        jLabel120.setBounds(260, 1310, 110, 23);
+
+        Observasi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Observasi.setName("Observasi"); // NOI18N
+        Observasi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ObservasiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Observasi);
+        Observasi.setBounds(350, 1310, 80, 23);
+
+        jLabel121.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel121.setText("Rencana Waktu Edukasi :");
+        jLabel121.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        jLabel121.setName("jLabel121"); // NOI18N
+        FormInput.add(jLabel121);
+        jLabel121.setBounds(640, 1260, 160, 23);
+
+        jLabel14.setText("Penanggung Jawab Pasien :");
+        jLabel14.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        jLabel14.setName("jLabel14"); // NOI18N
+        FormInput.add(jLabel14);
+        jLabel14.setBounds(30, 1360, 170, 23);
+
+        jLabel10.setText("Nama :");
+        jLabel10.setName("jLabel10"); // NOI18N
+        FormInput.add(jLabel10);
+        jLabel10.setBounds(30, 1380, 85, 23);
+
+        NamaPJ.setName("NamaPJ"); // NOI18N
+        NamaPJ.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NamaPJKeyPressed(evt);
+            }
+        });
+        FormInput.add(NamaPJ);
+        NamaPJ.setBounds(120, 1380, 260, 23);
+
+        jLabel11.setText("J.K. :");
+        jLabel11.setName("jLabel11"); // NOI18N
+        FormInput.add(jLabel11);
+        jLabel11.setBounds(30, 1410, 85, 23);
+
+        JKPJ.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Laki-laki", "Perempuan" }));
+        JKPJ.setName("JKPJ"); // NOI18N
+        JKPJ.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                JKPJKeyPressed(evt);
+            }
+        });
+        FormInput.add(JKPJ);
+        JKPJ.setBounds(120, 1410, 110, 23);
+
+        NoTelp.setName("NoTelp"); // NOI18N
+        NoTelp.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NoTelpKeyPressed(evt);
+            }
+        });
+        FormInput.add(NoTelp);
+        NoTelp.setBounds(330, 1410, 160, 23);
+
+        jLabel20.setText("Nomor Telp/HP :");
+        jLabel20.setName("jLabel20"); // NOI18N
+        FormInput.add(jLabel20);
+        jLabel20.setBounds(230, 1410, 96, 23);
+
+        jLabel44.setText("Umur (Tahun) :");
+        jLabel44.setName("jLabel44"); // NOI18N
+        FormInput.add(jLabel44);
+        jLabel44.setBounds(380, 1380, 90, 23);
+
+        UmurPJ.setName("UmurPJ"); // NOI18N
+        UmurPJ.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                UmurPJKeyPressed(evt);
+            }
+        });
+        FormInput.add(UmurPJ);
+        UmurPJ.setBounds(480, 1380, 47, 23);
+
+        jLabel15.setText("Nomor KTP :");
+        jLabel15.setName("jLabel15"); // NOI18N
+        FormInput.add(jLabel15);
+        jLabel15.setBounds(540, 1380, 70, 23);
+
+        NoKTP.setName("NoKTP"); // NOI18N
+        NoKTP.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NoKTPKeyPressed(evt);
+            }
+        });
+        FormInput.add(NoKTP);
+        NoKTP.setBounds(610, 1380, 150, 23);
+
+        jLabel13.setText("Hubungan dengan pasien :");
+        jLabel13.setName("jLabel13"); // NOI18N
+        FormInput.add(jLabel13);
+        jLabel13.setBounds(490, 1410, 160, 23);
+
+        BertindakAtas.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Suami", "Istri", "Anak", "Ayah", "Ibu", "Saudara", "Keponakan", "Cucu", "Kakek", "Nenek", "Kakak", "Adik", "Diri Saya" }));
+        BertindakAtas.setName("BertindakAtas"); // NOI18N
+        BertindakAtas.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BertindakAtasKeyPressed(evt);
+            }
+        });
+        FormInput.add(BertindakAtas);
+        BertindakAtas.setBounds(650, 1410, 110, 23);
+
+        jSeparator5.setBackground(new java.awt.Color(239, 244, 234));
+        jSeparator5.setForeground(new java.awt.Color(239, 244, 234));
+        jSeparator5.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(239, 244, 234)));
+        jSeparator5.setName("jSeparator5"); // NOI18N
+        FormInput.add(jSeparator5);
+        jSeparator5.setBounds(0, 1350, 870, 3);
+
+        ambildata.setText("Ambil data dari persetujuan umum");
+        ambildata.setName("ambildata"); // NOI18N
+        ambildata.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                ambildataActionPerformed(evt);
+            }
+        });
+        FormInput.add(ambildata);
+        ambildata.setBounds(40, 1450, 300, 20);
+
+        jLabel122.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel122.setText("Media");
+        jLabel122.setName("jLabel122"); // NOI18N
+        FormInput.add(jLabel122);
+        jLabel122.setBounds(460, 1310, 40, 23);
+
+        Media.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Leaflet", "Lembar Balik", "Audio Visual" }));
+        Media.setName("Media"); // NOI18N
+        Media.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                MediaActionPerformed(evt);
+            }
+        });
+        Media.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                MediaKeyPressed(evt);
+            }
+        });
+        FormInput.add(Media);
+        Media.setBounds(510, 1310, 80, 23);
+
+        jLabel123.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel123.setText("i. Kesehatan Ibu dan Anak");
+        jLabel123.setName("jLabel123"); // NOI18N
+        FormInput.add(jLabel123);
+        jLabel123.setBounds(50, 1110, 320, 23);
+
+        KIA.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        KIA.setName("KIA"); // NOI18N
+        KIA.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KIAKeyPressed(evt);
+            }
+        });
+        FormInput.add(KIA);
+        KIA.setBounds(360, 1110, 80, 23);
+
+        jLabel124.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel124.setText("- IMD ( Inisiasi menyusui dini )");
+        jLabel124.setName("jLabel124"); // NOI18N
+        FormInput.add(jLabel124);
+        jLabel124.setBounds(60, 1130, 320, 23);
+
+        jLabel125.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel125.setText("- Perawatan Metode Kangguru");
+        jLabel125.setName("jLabel125"); // NOI18N
+        FormInput.add(jLabel125);
+        jLabel125.setBounds(60, 1170, 320, 20);
+
+        jLabel126.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel126.setText("- ASI Ekslusif");
+        jLabel126.setName("jLabel126"); // NOI18N
+        FormInput.add(jLabel126);
+        jLabel126.setBounds(60, 1150, 320, 20);
+
+        jLabel127.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel127.setText("- Tata tertib berkunjung");
+        jLabel127.setName("jLabel127"); // NOI18N
+        FormInput.add(jLabel127);
+        jLabel127.setBounds(60, 840, 320, 23);
+
+        jLabel128.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel128.setText("- Orientasi Ruangan");
+        jLabel128.setName("jLabel128"); // NOI18N
+        FormInput.add(jLabel128);
+        jLabel128.setBounds(60, 860, 320, 23);
+
+        jLabel129.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel129.setText("g.Interaksi obat dan makanan");
+        jLabel129.setName("jLabel129"); // NOI18N
+        FormInput.add(jLabel129);
+        jLabel129.setBounds(470, 620, 320, 23);
+
+        Interaksi.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Interaksi.setName("Interaksi"); // NOI18N
+        Interaksi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                InteraksiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Interaksi);
+        Interaksi.setBounds(780, 620, 80, 23);
+
+        jLabel130.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel130.setText("Ceramah");
+        jLabel130.setName("jLabel130"); // NOI18N
+        FormInput.add(jLabel130);
+        jLabel130.setBounds(460, 1280, 50, 23);
+
+        Ceramah.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "Ya", "Tidak" }));
+        Ceramah.setName("Ceramah"); // NOI18N
+        Ceramah.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                CeramahKeyPressed(evt);
+            }
+        });
+        FormInput.add(Ceramah);
+        Ceramah.setBounds(510, 1280, 80, 23);
+
+        jLabel131.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel131.setText("Menit");
+        jLabel131.setName("jLabel131"); // NOI18N
+        FormInput.add(jLabel131);
+        jLabel131.setBounds(790, 1280, 40, 23);
 
         scrollInput.setViewportView(FormInput);
 
@@ -1286,8 +2284,12 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
         if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"pasien");
-        }else if(NIP.getText().trim().equals("")||NamaPetugas.getText().trim().equals("")){
-            Valid.textKosong(NIP,"Petugas");
+        }else if(KdPetugas.getText().trim().equals("")||NmPetugas.getText().trim().equals("")){
+            Valid.textKosong(KdPetugas,"Petugas");
+        }else if(JKPJ.getSelectedItem() == null || JKPJ.getSelectedItem().toString().trim().equals("-")) {
+                Valid.textKosong(JKPJ, "Jenis Kelamin");
+        }else if(BertindakAtas.getSelectedItem() == null || BertindakAtas.getSelectedItem().toString().trim().equals("-")) {
+                Valid.textKosong(BertindakAtas, "Memberikan Persetujuan Terhadap");
         }else{
             if(akses.getkode().equals("Admin Utama")){
                 simpan();
@@ -1306,7 +2308,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
             BtnSimpanActionPerformed(null);
         }else{
-            Valid.pindah(evt,RencanaTindakan,BtnBatal);
+            Valid.pindah(evt,Waktu,BtnBatal);
         }
 }//GEN-LAST:event_BtnSimpanKeyPressed
 
@@ -1327,7 +2329,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
             if(akses.getkode().equals("Admin Utama")){
                 hapus();
             }else{
-                if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),32).toString())){
+                if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),75).toString())){
                     if(Sequel.cekTanggal48jam(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString(),Sequel.ambiltanggalsekarang())==true){
                         hapus();
                     }
@@ -1349,30 +2351,15 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
 }//GEN-LAST:event_BtnHapusKeyPressed
 
     private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnEditActionPerformed
-        if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
-            Valid.textKosong(TNoRw,"pasien");
-        }else if(NIP.getText().trim().equals("")||NamaPetugas.getText().trim().equals("")){
-            Valid.textKosong(NIP,"Petugas");
-        }else{
-            if(tbObat.getSelectedRow()>-1){
-                if(akses.getkode().equals("Admin Utama")){
-                    ganti();
-                }else{
-                    if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),32).toString())){
-                        if(Sequel.cekTanggal48jam(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString(),Sequel.ambiltanggalsekarang())==true){
-                            if(TanggalRegistrasi.getText().equals("")){
-                                TanggalRegistrasi.setText(Sequel.cariIsi("select concat(reg_periksa.tgl_registrasi,' ',reg_periksa.jam_reg) from reg_periksa where reg_periksa.no_rawat=?",TNoRw.getText()));
-                            }
-                            if(Sequel.cekTanggalRegistrasi(TanggalRegistrasi.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem())==true){
-                                ganti();
-                            }
-                        }
-                    }else{
-                        JOptionPane.showMessageDialog(null,"Hanya bisa diganti oleh petugas yang bersangkutan..!!");
-                    }
-                }
-            }else{
-                JOptionPane.showMessageDialog(rootPane,"Silahkan anda pilih data terlebih dahulu..!!");
+        if (TNoRw.getText().trim().equals("") || TPasien.getText().trim().equals("")) {
+            Valid.textKosong(TNoRw, "pasien");
+        }else if(KdPetugas.getText().trim().equals("")||NmPetugas.getText().trim().equals("")){
+            Valid.textKosong(KdPetugas,"Petugas");
+        } else {
+            if (tbObat.getSelectedRow() > -1) {
+                ganti();
+            } else {
+                JOptionPane.showMessageDialog(rootPane, "Silahkan pilih data terlebih dahulu..!!");
             }
         }
 }//GEN-LAST:event_BtnEditActionPerformed
@@ -1386,7 +2373,6 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
 }//GEN-LAST:event_BtnEditKeyPressed
 
     private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
-        petugas.dispose();
         dispose();
 }//GEN-LAST:event_BtnKeluarActionPerformed
 
@@ -1548,7 +2534,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -1561,13 +2547,13 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            tampil();
             TCari.setText("");
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -1617,9 +2603,9 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         Valid.pindah(evt,Menit,btnPetugas);
     }//GEN-LAST:event_DetikKeyPressed
 
-    private void NIPKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NIPKeyPressed
+    private void KdPetugasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KdPetugasKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_PAGE_DOWN){
-            NamaPetugas.setText(petugas.tampil3(NIP.getText()));
+            NmPetugas.setText(Sequel.CariPetugas(KdPetugas.getText()));
         }else if(evt.getKeyCode()==KeyEvent.VK_PAGE_UP){
             Detik.requestFocus();
         }else if(evt.getKeyCode()==KeyEvent.VK_ENTER){
@@ -1627,13 +2613,37 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         }else if(evt.getKeyCode()==KeyEvent.VK_UP){
             btnPetugasActionPerformed(null);
         }
-    }//GEN-LAST:event_NIPKeyPressed
+    }//GEN-LAST:event_KdPetugasKeyPressed
 
     private void btnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPetugasActionPerformed
-        petugas.emptTeks();
-        petugas.isCek();
-        petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        petugas.setLocationRelativeTo(internalFrame1);
+        if (petugas == null || !petugas.isDisplayable()) {
+            petugas=new DlgCariPetugas(null,false);
+            petugas.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            petugas.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(petugas.getTable().getSelectedRow()!= -1){
+                        KdPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
+                        NmPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
+                    }   
+                    KdPetugas.requestFocus(); 
+                    petugas=null;
+                }
+            });
+
+            petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            petugas.setLocationRelativeTo(internalFrame1);
+        }
+            
+        if (petugas == null) return;
+        if (!petugas.isVisible()) {
+            petugas.isCek();    
+            petugas.emptTeks();
+        }  
+        if (petugas.isVisible()) {
+            petugas.toFront();
+            return;
+        }    
         petugas.setVisible(true);
     }//GEN-LAST:event_btnPetugasActionPerformed
 
@@ -1654,7 +2664,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
             finger=Sequel.cariIsi("select sha1(sidikjari.sidikjari) from sidikjari inner join pegawai on pegawai.id=sidikjari.id where pegawai.nik=?",tbObat.getValueAt(tbObat.getSelectedRow(),32).toString());
             param.put("finger","Dikeluarkan di "+akses.getnamars()+", Kabupaten/Kota "+akses.getkabupatenrs()+"\nDitandatangani secara elektronik oleh "+tbObat.getValueAt(tbObat.getSelectedRow(),33).toString()+"\nID "+(finger.equals("")?tbObat.getValueAt(tbObat.getSelectedRow(),32).toString():finger)+"\n"+Tanggal.getSelectedItem());
             Valid.MyReportqry("rptFormulirEdukasiPasienRJ.jasper","report","::[ Formulir Edukasi Pasien & Keluarga Terintegrasi Rawat Jalan ]::",
-                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,edukasi_pasien_keluarga_rj.tanggal,"+
+                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.tgl_lahir,pasien.tmp_lahir,concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat,edukasi_pasien_keluarga_rj.tanggal,"+
                     "edukasi_pasien_keluarga_rj.bicara,edukasi_pasien_keluarga_rj.keterangan_bicara,bahasa_pasien.nama_bahasa,edukasi_pasien_keluarga_rj.bahasa_sehari,"+
                     "edukasi_pasien_keluarga_rj.perlu_penerjemah,edukasi_pasien_keluarga_rj.keterangan_penerjemah,edukasi_pasien_keluarga_rj.bahasa_isyarat,"+
                     "edukasi_pasien_keluarga_rj.cara_belajar,edukasi_pasien_keluarga_rj.hambatan_belajar,edukasi_pasien_keluarga_rj.keterangan_hambatan_belajar,"+
@@ -1663,11 +2673,25 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
                     "edukasi_pasien_keluarga_rj.keterangan_keputusan_memilih_layanan,edukasi_pasien_keluarga_rj.keyakinan_terhadap_terapi,"+
                     "edukasi_pasien_keluarga_rj.keterangan_keyakinan_terhadap_terapi,edukasi_pasien_keluarga_rj.aspek_keyakinan_dipertimbangkan,"+
                     "edukasi_pasien_keluarga_rj.keterangan_aspek_keyakinan_dipertimbangkan,edukasi_pasien_keluarga_rj.kesediaan_menerima_informasi,"+
-                    "edukasi_pasien_keluarga_rj.topik_edukasi_penyakit,edukasi_pasien_keluarga_rj.topik_edukasi_rencana_tindakan,edukasi_pasien_keluarga_rj.topik_edukasi_pengobatan,"+
-                    "edukasi_pasien_keluarga_rj.topik_edukasi_hasil_layanan,edukasi_pasien_keluarga_rj.nip,petugas.nama "+
+                    "edukasi_pasien_keluarga_rj.penjelasan_penyakit, " +
+                    "edukasi_pasien_keluarga_rj.hasil_pemeriksaan, edukasi_pasien_keluarga_rj.tindakan_medis, edukasi_pasien_keluarga_rj.perkiraan_hari_rawat, " +
+                    "edukasi_pasien_keluarga_rj.penjelasan_komplikasi, edukasi_pasien_keluarga_rj.medis_lain, edukasi_pasien_keluarga_rj.nama_obat, " +
+                    "edukasi_pasien_keluarga_rj.aturan_pakai, edukasi_pasien_keluarga_rj.jumlah_obat, edukasi_pasien_keluarga_rj.cara_penyimpanan, " +
+                    "edukasi_pasien_keluarga_rj.efek_samping, edukasi_pasien_keluarga_rj.kontraindikasi, edukasi_pasien_keluarga_rj.interaksi, edukasi_pasien_keluarga_rj.pengobatan_lain, " +
+                    "edukasi_pasien_keluarga_rj.farmakologi, edukasi_pasien_keluarga_rj.non_farmakologi, edukasi_pasien_keluarga_rj.nyeri_lain, " +
+                    "edukasi_pasien_keluarga_rj.fisioterapi, edukasi_pasien_keluarga_rj.rehabilitasi_lain, edukasi_pasien_keluarga_rj.informasi_hak_kewajiban, " +
+                    "edukasi_pasien_keluarga_rj.perawatan_luka, edukasi_pasien_keluarga_rj.penggunaan_alat_medis, edukasi_pasien_keluarga_rj.keamanan_lingkungan_bermain, " +
+                    "edukasi_pasien_keluarga_rj.penanganan_lanjutan, edukasi_pasien_keluarga_rj.keamanan_lingkungan_dirumah, edukasi_pasien_keluarga_rj.peralatan_dirumah, " +
+                    "edukasi_pasien_keluarga_rj.cuci_tangan, edukasi_pasien_keluarga_rj.keperawatan_lain, edukasi_pasien_keluarga_rj.bimbingan_rohani, " +
+                    "edukasi_pasien_keluarga_rj.konseling_rohani, edukasi_pasien_keluarga_rj.rohaniawan_lain, edukasi_pasien_keluarga_rj.diet, " +
+                    "edukasi_pasien_keluarga_rj.diet_lain, edukasi_pasien_keluarga_rj.diskusi, edukasi_pasien_keluarga_rj.demonstrasi, edukasi_pasien_keluarga_rj.praktek, " +
+                    "edukasi_pasien_keluarga_rj.observasi, edukasi_pasien_keluarga_rj.ceramah, edukasi_pasien_keluarga_rj.waktu, edukasi_pasien_keluarga_rj.nama_pj, edukasi_pasien_keluarga_rj.umur, " +
+                    "edukasi_pasien_keluarga_rj.no_ktp, edukasi_pasien_keluarga_rj.jk, edukasi_pasien_keluarga_rj.no_telp, edukasi_pasien_keluarga_rj.hubungan,edukasi_pasien_keluarga_rj.kia, " +
+                    "edukasi_pasien_keluarga_rj.media,edukasi_pasien_keluarga_rj.nip,petugas.nama "+
                     "from edukasi_pasien_keluarga_rj inner join reg_periksa on edukasi_pasien_keluarga_rj.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                     "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien "+
+                    "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
                     "inner join petugas on edukasi_pasien_keluarga_rj.nip=petugas.nip where reg_periksa.no_rawat='"+tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()+"'",param);
         }
     }//GEN-LAST:event_MnEdukasiPasienKeluargaActionPerformed
@@ -1757,24 +2781,263 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
     }//GEN-LAST:event_PendidikanKeyPressed
 
     private void KesediaanInformasiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KesediaanInformasiKeyPressed
-        Valid.pindah(evt,KeteranganAspekKeyakinan,PenyakitYangDiderita);
+        Valid.pindah(evt,KeteranganAspekKeyakinan,Diet);
     }//GEN-LAST:event_KesediaanInformasiKeyPressed
 
-    private void PenyakitYangDideritaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PenyakitYangDideritaKeyPressed
-        Valid.pindah(evt,KesediaanInformasi,PengobatanProsedur);
-    }//GEN-LAST:event_PenyakitYangDideritaKeyPressed
+    private void DietKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DietKeyPressed
+        Valid.pindah(evt,KesediaanInformasi,Prognosa);
+    }//GEN-LAST:event_DietKeyPressed
 
-    private void RencanaTindakanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_RencanaTindakanKeyPressed
-        Valid.pindah(evt,HasilLayanan,BtnSimpan);
-    }//GEN-LAST:event_RencanaTindakanKeyPressed
+    private void MedisLainKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_MedisLainKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_MedisLainKeyPressed
 
-    private void PengobatanProsedurKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PengobatanProsedurKeyPressed
-        Valid.pindah(evt,PenyakitYangDiderita,HasilLayanan);
-    }//GEN-LAST:event_PengobatanProsedurKeyPressed
+    private void KomplikasiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KomplikasiKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KomplikasiKeyPressed
 
-    private void HasilLayananKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_HasilLayananKeyPressed
-        Valid.pindah(evt,PengobatanProsedur,RencanaTindakan);
-    }//GEN-LAST:event_HasilLayananKeyPressed
+    private void PrognosaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PrognosaKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_PrognosaKeyPressed
+
+    private void HasilKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_HasilKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_HasilKeyPressed
+
+    private void TindakanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TindakanKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_TindakanKeyPressed
+
+    private void HariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_HariKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_HariKeyPressed
+
+    private void FarmakologiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_FarmakologiKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_FarmakologiKeyPressed
+
+    private void NonfarmaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NonfarmaKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_NonfarmaKeyPressed
+
+    private void DietLainKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DietLainKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_DietLainKeyPressed
+
+    private void NamaObatKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NamaObatKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_NamaObatKeyPressed
+
+    private void AturanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_AturanKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_AturanKeyPressed
+
+    private void JumlahKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_JumlahKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_JumlahKeyPressed
+
+    private void PenyimpananKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PenyimpananKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_PenyimpananKeyPressed
+
+    private void EfekKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_EfekKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_EfekKeyPressed
+
+    private void KontraindikasiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KontraindikasiKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KontraindikasiKeyPressed
+
+    private void ObatLainKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ObatLainKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ObatLainKeyPressed
+
+    private void NyeriLainKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NyeriLainKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_NyeriLainKeyPressed
+
+    private void FisioKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_FisioKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_FisioKeyPressed
+
+    private void BimbinganKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BimbinganKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_BimbinganKeyPressed
+
+    private void KonselingKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KonselingKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KonselingKeyPressed
+
+    private void RohaniLainKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_RohaniLainKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_RohaniLainKeyPressed
+
+    private void RehabLainKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_RehabLainKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_RehabLainKeyPressed
+
+    private void HakKewajibanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_HakKewajibanKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_HakKewajibanKeyPressed
+
+    private void LukaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_LukaKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_LukaKeyPressed
+
+    private void AlatMedisKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_AlatMedisKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_AlatMedisKeyPressed
+
+    private void BermainKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BermainKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_BermainKeyPressed
+
+    private void PenangananKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PenangananKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_PenangananKeyPressed
+
+    private void KeamananKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KeamananKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KeamananKeyPressed
+
+    private void AlatKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_AlatKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_AlatKeyPressed
+
+    private void CuciTanganKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CuciTanganKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_CuciTanganKeyPressed
+
+    private void KeperawatanLainKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KeperawatanLainKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KeperawatanLainKeyPressed
+
+    private void DiskusiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DiskusiKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_DiskusiKeyPressed
+
+    private void WaktuKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_WaktuKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_WaktuKeyPressed
+
+    private void DemonstrasiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DemonstrasiKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_DemonstrasiKeyPressed
+
+    private void PraktekKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PraktekKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_PraktekKeyPressed
+
+    private void ObservasiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ObservasiKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ObservasiKeyPressed
+
+    private void NamaPJKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NamaPJKeyPressed
+        Valid.pindah(evt,Waktu,UmurPJ);
+    }//GEN-LAST:event_NamaPJKeyPressed
+
+    private void JKPJKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_JKPJKeyPressed
+        Valid.pindah(evt,NoKTP,NoTelp);
+    }//GEN-LAST:event_JKPJKeyPressed
+
+    private void NoTelpKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NoTelpKeyPressed
+        Valid.pindah(evt,JKPJ,BertindakAtas);
+    }//GEN-LAST:event_NoTelpKeyPressed
+
+    private void UmurPJKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_UmurPJKeyPressed
+        Valid.pindah(evt,NamaPJ,NoKTP);
+    }//GEN-LAST:event_UmurPJKeyPressed
+
+    private void NoKTPKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NoKTPKeyPressed
+        Valid.pindah(evt,UmurPJ,JKPJ);
+    }//GEN-LAST:event_NoKTPKeyPressed
+
+    private void BertindakAtasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BertindakAtasKeyPressed
+        Valid.pindah(evt,NoTelp,BtnSimpan);
+    }//GEN-LAST:event_BertindakAtasKeyPressed
+
+    private void ambildataActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ambildataActionPerformed
+        if (ambildata.isSelected()) {
+            // Ambil data dari database
+            try {
+                String sql = "SELECT * FROM surat_persetujuan_umum WHERE no_rawat = ?";
+                PreparedStatement ps = koneksi.prepareStatement(sql);
+                ps.setString(1, TNoRw.getText()); // Ambil nomor rawat dari textbox
+                ResultSet rs = ps.executeQuery();
+
+                if (rs.next()) {
+                    // Ambil data dari hasil query
+                    BertindakAtas.setSelectedItem(rs.getString("pengobatan_kepada"));
+                    NamaPJ.setText(rs.getString("nama_pj"));
+                    UmurPJ.setText(rs.getString("umur_pj"));
+                    NoKTP.setText(rs.getString("no_ktppj"));
+                    JKPJ.setSelectedItem(rs.getString("jkpj").replaceAll("L","Laki-laki").replaceAll("P","Perempuan"));
+                    NoTelp.setText(rs.getString("no_telp"));
+                } else {
+                    JOptionPane.showMessageDialog(null, "Data tidak ditemukan!");
+                    ambildata.setSelected(false);
+                }
+
+                rs.close();
+                ps.close();
+            } catch(Exception e){
+                System.out.println("Notifikasi : "+e);
+            }
+        } else {
+            // Bersihkan data jika checkbox tidak dicentang
+            NamaPJ.setText("");
+            NoKTP.setText("");
+            NoTelp.setText("");
+            BertindakAtas.setSelectedIndex(0);
+            BertindakAtas.setSelectedIndex(0);
+            JKPJ.setSelectedIndex(0);
+        }
+    }//GEN-LAST:event_ambildataActionPerformed
+
+    private void MediaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_MediaKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_MediaKeyPressed
+
+    private void MediaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MediaActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_MediaActionPerformed
+
+    private void KIAKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KIAKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KIAKeyPressed
+
+    private void InteraksiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_InteraksiKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_InteraksiKeyPressed
+
+    private void CeramahKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CeramahKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_CeramahKeyPressed
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
 
     /**
     * @param args the command line arguments
@@ -1793,10 +3056,16 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private widget.ComboBox Alat;
+    private widget.ComboBox AlatMedis;
     private widget.ComboBox AspekKeyakinan;
+    private widget.ComboBox Aturan;
     private widget.TextBox Bahasa;
     private widget.ComboBox BahasaIsyarat;
+    private widget.ComboBox Bermain;
+    private widget.ComboBox BertindakAtas;
     private widget.ComboBox Bicara;
+    private widget.ComboBox Bimbingan;
     private widget.Button BtnAll;
     private widget.Button BtnBatal;
     private widget.Button BtnCari;
@@ -1806,17 +3075,34 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
     private widget.Button BtnPrint;
     private widget.Button BtnSimpan;
     private widget.ComboBox CaraBelajar;
+    private widget.ComboBox Ceramah;
     private widget.CekBox ChkInput;
     private widget.CekBox ChkKejadian;
+    private widget.ComboBox CuciTangan;
     private widget.Tanggal DTPCari1;
     private widget.Tanggal DTPCari2;
+    private widget.ComboBox Demonstrasi;
     private widget.ComboBox Detik;
+    private widget.ComboBox Diet;
+    private widget.TextBox DietLain;
+    private widget.ComboBox Diskusi;
+    private widget.ComboBox Efek;
+    private widget.ComboBox Farmakologi;
+    private widget.ComboBox Fisio;
     private widget.PanelBiasa FormInput;
+    private widget.ComboBox HakKewajiban;
     private widget.ComboBox HambatanBelajar;
-    private widget.ComboBox HasilLayanan;
+    private widget.ComboBox Hari;
+    private widget.ComboBox Hasil;
+    private widget.ComboBox Interaksi;
     private widget.TextBox JK;
+    private widget.ComboBox JKPJ;
     private widget.ComboBox Jam;
+    private widget.ComboBox Jumlah;
+    private widget.ComboBox KIA;
+    private widget.ComboBox Keamanan;
     private widget.ComboBox KemampuanBelajar;
+    private widget.TextBox KeperawatanLain;
     private widget.ComboBox KeputusanMemilihLayanan;
     private widget.ComboBox KesediaanInformasi;
     private widget.TextBox KeteranganAspekKeyakinan;
@@ -1829,19 +3115,36 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
     private widget.TextBox KeteranganPenerjemah;
     private widget.TextBox KeteranganPenyakitnyaMerupakan;
     private widget.ComboBox KeyakinanTerhadapHasil;
+    private widget.ComboBox Komplikasi;
+    private widget.ComboBox Konseling;
+    private widget.ComboBox Kontraindikasi;
     private widget.Label LCount;
     private widget.editorpane LoadHTML;
+    private widget.ComboBox Luka;
+    private widget.ComboBox Media;
+    private widget.TextBox MedisLain;
     private widget.ComboBox Menit;
     private javax.swing.JMenuItem MnEdukasiPasienKeluarga;
-    private widget.TextBox NIP;
-    private widget.TextBox NamaPetugas;
+    private widget.TextBox KdPetugas;
+    private widget.ComboBox NamaObat;
+    private widget.TextBox NamaPJ;
+    private widget.TextBox NmPetugas;
+    private widget.TextBox NoKTP;
+    private widget.TextBox NoTelp;
+    private widget.ComboBox Nonfarma;
+    private widget.TextBox NyeriLain;
+    private widget.TextBox ObatLain;
+    private widget.ComboBox Observasi;
     private javax.swing.JPanel PanelInput;
+    private widget.ComboBox Penanganan;
     private widget.TextBox Pendidikan;
     private widget.ComboBox Penerjemah;
-    private widget.ComboBox PengobatanProsedur;
-    private widget.ComboBox PenyakitYangDiderita;
     private widget.ComboBox PenyakitnyaMerupakan;
-    private widget.ComboBox RencanaTindakan;
+    private widget.ComboBox Penyimpanan;
+    private widget.ComboBox Praktek;
+    private widget.ComboBox Prognosa;
+    private widget.TextBox RehabLain;
+    private widget.TextBox RohaniLain;
     private widget.ScrollPane Scroll;
     private widget.TextBox TCari;
     private widget.TextBox TNoRM;
@@ -1850,14 +3153,56 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
     private widget.Tanggal Tanggal;
     private widget.TextBox TanggalRegistrasi;
     private widget.TextBox TglLahir;
+    private widget.ComboBox Tindakan;
+    private widget.TextBox UmurPJ;
+    private widget.TextBox Waktu;
+    private javax.swing.JCheckBox ambildata;
     private widget.Button btnPetugas;
     private widget.InternalFrame internalFrame1;
+    private widget.Label jLabel10;
     private widget.Label jLabel100;
+    private widget.Label jLabel101;
+    private widget.Label jLabel102;
+    private widget.Label jLabel103;
+    private widget.Label jLabel104;
+    private widget.Label jLabel105;
+    private widget.Label jLabel106;
+    private widget.Label jLabel107;
+    private widget.Label jLabel108;
+    private widget.Label jLabel109;
+    private widget.Label jLabel11;
+    private widget.Label jLabel110;
+    private widget.Label jLabel111;
+    private widget.Label jLabel112;
+    private widget.Label jLabel113;
+    private widget.Label jLabel114;
+    private widget.Label jLabel115;
+    private widget.Label jLabel116;
+    private widget.Label jLabel117;
+    private widget.Label jLabel118;
+    private widget.Label jLabel119;
+    private widget.Label jLabel120;
+    private widget.Label jLabel121;
+    private widget.Label jLabel122;
+    private widget.Label jLabel123;
+    private widget.Label jLabel124;
+    private widget.Label jLabel125;
+    private widget.Label jLabel126;
+    private widget.Label jLabel127;
+    private widget.Label jLabel128;
+    private widget.Label jLabel129;
+    private widget.Label jLabel13;
+    private widget.Label jLabel130;
+    private widget.Label jLabel131;
+    private widget.Label jLabel14;
+    private widget.Label jLabel15;
     private widget.Label jLabel16;
     private widget.Label jLabel18;
     private widget.Label jLabel19;
+    private widget.Label jLabel20;
     private widget.Label jLabel21;
     private widget.Label jLabel4;
+    private widget.Label jLabel44;
     private widget.Label jLabel45;
     private widget.Label jLabel46;
     private widget.Label jLabel47;
@@ -1883,26 +3228,49 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
     private widget.Label jLabel66;
     private widget.Label jLabel67;
     private widget.Label jLabel68;
-    private widget.Label jLabel69;
     private widget.Label jLabel7;
-    private widget.Label jLabel70;
-    private widget.Label jLabel71;
     private widget.Label jLabel72;
-    private widget.Label jLabel73;
+    private widget.Label jLabel74;
+    private widget.Label jLabel75;
+    private widget.Label jLabel76;
+    private widget.Label jLabel77;
+    private widget.Label jLabel78;
+    private widget.Label jLabel79;
     private widget.Label jLabel8;
+    private widget.Label jLabel80;
+    private widget.Label jLabel81;
+    private widget.Label jLabel82;
+    private widget.Label jLabel83;
+    private widget.Label jLabel84;
+    private widget.Label jLabel85;
+    private widget.Label jLabel86;
+    private widget.Label jLabel87;
+    private widget.Label jLabel88;
+    private widget.Label jLabel89;
     private widget.Label jLabel9;
+    private widget.Label jLabel90;
+    private widget.Label jLabel91;
+    private widget.Label jLabel92;
+    private widget.Label jLabel93;
+    private widget.Label jLabel94;
+    private widget.Label jLabel95;
+    private widget.Label jLabel96;
+    private widget.Label jLabel97;
+    private widget.Label jLabel98;
     private widget.Label jLabel99;
     private javax.swing.JPanel jPanel3;
     private javax.swing.JPopupMenu jPopupMenu1;
     private javax.swing.JSeparator jSeparator2;
     private javax.swing.JSeparator jSeparator3;
+    private javax.swing.JSeparator jSeparator4;
+    private javax.swing.JSeparator jSeparator5;
     private widget.panelisi panelGlass8;
     private widget.panelisi panelGlass9;
     private widget.ScrollPane scrollInput;
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
     
-    public void tampil() {
+    private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
             if(TCari.getText().toString().trim().equals("")){
@@ -1916,8 +3284,21 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
                     "edukasi_pasien_keluarga_rj.keterangan_keputusan_memilih_layanan,edukasi_pasien_keluarga_rj.keyakinan_terhadap_terapi,"+
                     "edukasi_pasien_keluarga_rj.keterangan_keyakinan_terhadap_terapi,edukasi_pasien_keluarga_rj.aspek_keyakinan_dipertimbangkan,"+
                     "edukasi_pasien_keluarga_rj.keterangan_aspek_keyakinan_dipertimbangkan,edukasi_pasien_keluarga_rj.kesediaan_menerima_informasi,"+
-                    "edukasi_pasien_keluarga_rj.topik_edukasi_penyakit,edukasi_pasien_keluarga_rj.topik_edukasi_rencana_tindakan,edukasi_pasien_keluarga_rj.topik_edukasi_pengobatan,"+
-                    "edukasi_pasien_keluarga_rj.topik_edukasi_hasil_layanan,edukasi_pasien_keluarga_rj.nip,petugas.nama "+
+                    "edukasi_pasien_keluarga_rj.penjelasan_penyakit, " +
+                    "edukasi_pasien_keluarga_rj.hasil_pemeriksaan, edukasi_pasien_keluarga_rj.tindakan_medis, edukasi_pasien_keluarga_rj.perkiraan_hari_rawat, " +
+                    "edukasi_pasien_keluarga_rj.penjelasan_komplikasi, edukasi_pasien_keluarga_rj.medis_lain, edukasi_pasien_keluarga_rj.nama_obat, " +
+                    "edukasi_pasien_keluarga_rj.aturan_pakai, edukasi_pasien_keluarga_rj.jumlah_obat, edukasi_pasien_keluarga_rj.cara_penyimpanan, " +
+                    "edukasi_pasien_keluarga_rj.efek_samping, edukasi_pasien_keluarga_rj.kontraindikasi, edukasi_pasien_keluarga_rj.interaksi, edukasi_pasien_keluarga_rj.pengobatan_lain, " +
+                    "edukasi_pasien_keluarga_rj.farmakologi, edukasi_pasien_keluarga_rj.non_farmakologi, edukasi_pasien_keluarga_rj.nyeri_lain, " +
+                    "edukasi_pasien_keluarga_rj.fisioterapi, edukasi_pasien_keluarga_rj.rehabilitasi_lain, edukasi_pasien_keluarga_rj.informasi_hak_kewajiban, " +
+                    "edukasi_pasien_keluarga_rj.perawatan_luka, edukasi_pasien_keluarga_rj.penggunaan_alat_medis, edukasi_pasien_keluarga_rj.keamanan_lingkungan_bermain, " +
+                    "edukasi_pasien_keluarga_rj.penanganan_lanjutan, edukasi_pasien_keluarga_rj.keamanan_lingkungan_dirumah, edukasi_pasien_keluarga_rj.peralatan_dirumah, " +
+                    "edukasi_pasien_keluarga_rj.cuci_tangan, edukasi_pasien_keluarga_rj.keperawatan_lain, edukasi_pasien_keluarga_rj.bimbingan_rohani, " +
+                    "edukasi_pasien_keluarga_rj.konseling_rohani, edukasi_pasien_keluarga_rj.rohaniawan_lain, edukasi_pasien_keluarga_rj.diet, " +
+                    "edukasi_pasien_keluarga_rj.diet_lain, edukasi_pasien_keluarga_rj.diskusi, edukasi_pasien_keluarga_rj.demonstrasi, edukasi_pasien_keluarga_rj.praktek, " +
+                    "edukasi_pasien_keluarga_rj.observasi, edukasi_pasien_keluarga_rj.ceramah, edukasi_pasien_keluarga_rj.waktu, edukasi_pasien_keluarga_rj.nama_pj, edukasi_pasien_keluarga_rj.umur, " +
+                    "edukasi_pasien_keluarga_rj.no_ktp, edukasi_pasien_keluarga_rj.jk, edukasi_pasien_keluarga_rj.no_telp, edukasi_pasien_keluarga_rj.hubungan, edukasi_pasien_keluarga_rj.kia, " +
+                    "edukasi_pasien_keluarga_rj.media,edukasi_pasien_keluarga_rj.nip,petugas.nama "+ 
                     "from edukasi_pasien_keluarga_rj inner join reg_periksa on edukasi_pasien_keluarga_rj.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                     "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien "+
@@ -1934,8 +3315,21 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
                     "edukasi_pasien_keluarga_rj.keterangan_keputusan_memilih_layanan,edukasi_pasien_keluarga_rj.keyakinan_terhadap_terapi,"+
                     "edukasi_pasien_keluarga_rj.keterangan_keyakinan_terhadap_terapi,edukasi_pasien_keluarga_rj.aspek_keyakinan_dipertimbangkan,"+
                     "edukasi_pasien_keluarga_rj.keterangan_aspek_keyakinan_dipertimbangkan,edukasi_pasien_keluarga_rj.kesediaan_menerima_informasi,"+
-                    "edukasi_pasien_keluarga_rj.topik_edukasi_penyakit,edukasi_pasien_keluarga_rj.topik_edukasi_rencana_tindakan,edukasi_pasien_keluarga_rj.topik_edukasi_pengobatan,"+
-                    "edukasi_pasien_keluarga_rj.topik_edukasi_hasil_layanan,edukasi_pasien_keluarga_rj.nip,petugas.nama "+
+                    "edukasi_pasien_keluarga_rj.penjelasan_penyakit, " +
+                    "edukasi_pasien_keluarga_rj.hasil_pemeriksaan, edukasi_pasien_keluarga_rj.tindakan_medis, edukasi_pasien_keluarga_rj.perkiraan_hari_rawat, " +
+                    "edukasi_pasien_keluarga_rj.penjelasan_komplikasi, edukasi_pasien_keluarga_rj.medis_lain, edukasi_pasien_keluarga_rj.nama_obat, " +
+                    "edukasi_pasien_keluarga_rj.aturan_pakai, edukasi_pasien_keluarga_rj.jumlah_obat, edukasi_pasien_keluarga_rj.cara_penyimpanan, " +
+                    "edukasi_pasien_keluarga_rj.efek_samping, edukasi_pasien_keluarga_rj.kontraindikasi, edukasi_pasien_keluarga_rj.interaksi, edukasi_pasien_keluarga_rj.pengobatan_lain, " +
+                    "edukasi_pasien_keluarga_rj.farmakologi, edukasi_pasien_keluarga_rj.non_farmakologi, edukasi_pasien_keluarga_rj.nyeri_lain, " +
+                    "edukasi_pasien_keluarga_rj.fisioterapi, edukasi_pasien_keluarga_rj.rehabilitasi_lain, edukasi_pasien_keluarga_rj.informasi_hak_kewajiban, " +
+                    "edukasi_pasien_keluarga_rj.perawatan_luka, edukasi_pasien_keluarga_rj.penggunaan_alat_medis, edukasi_pasien_keluarga_rj.keamanan_lingkungan_bermain, " +
+                    "edukasi_pasien_keluarga_rj.penanganan_lanjutan, edukasi_pasien_keluarga_rj.keamanan_lingkungan_dirumah, edukasi_pasien_keluarga_rj.peralatan_dirumah, " +
+                    "edukasi_pasien_keluarga_rj.cuci_tangan, edukasi_pasien_keluarga_rj.keperawatan_lain, edukasi_pasien_keluarga_rj.bimbingan_rohani, " +
+                    "edukasi_pasien_keluarga_rj.konseling_rohani, edukasi_pasien_keluarga_rj.rohaniawan_lain, edukasi_pasien_keluarga_rj.diet, " +
+                    "edukasi_pasien_keluarga_rj.diet_lain, edukasi_pasien_keluarga_rj.diskusi, edukasi_pasien_keluarga_rj.demonstrasi, edukasi_pasien_keluarga_rj.praktek, " +
+                    "edukasi_pasien_keluarga_rj.observasi, edukasi_pasien_keluarga_rj.ceramah, edukasi_pasien_keluarga_rj.waktu, edukasi_pasien_keluarga_rj.nama_pj, edukasi_pasien_keluarga_rj.umur, " +
+                    "edukasi_pasien_keluarga_rj.no_ktp, edukasi_pasien_keluarga_rj.jk, edukasi_pasien_keluarga_rj.no_telp, edukasi_pasien_keluarga_rj.hubungan, edukasi_pasien_keluarga_rj.kia, " +
+                    "edukasi_pasien_keluarga_rj.media,edukasi_pasien_keluarga_rj.nip,petugas.nama "+      
                     "from edukasi_pasien_keluarga_rj inner join reg_periksa on edukasi_pasien_keluarga_rj.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                     "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien "+
@@ -1961,15 +3355,29 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
                 rs=ps.executeQuery();
                 while(rs.next()){
                     tabMode.addRow(new String[]{
-                        rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("tgl_lahir"),rs.getString("jk"),rs.getString("tanggal"),
-                        rs.getString("bicara"),rs.getString("keterangan_bicara"),rs.getString("nama_bahasa"),rs.getString("bahasa_sehari"),rs.getString("perlu_penerjemah"),
-                        rs.getString("keterangan_penerjemah"),rs.getString("bahasa_isyarat"),rs.getString("cara_belajar"),rs.getString("hambatan_belajar"),
-                        rs.getString("keterangan_hambatan_belajar"),rs.getString("kemampuan_belajar"),rs.getString("keterangan_kemampuan_belajar"),rs.getString("pnd"),
-                        rs.getString("penyakitnya_merupakan"),rs.getString("keterangan_penyakitnya_merupakan"),rs.getString("keputusan_memilih_layanan"),
-                        rs.getString("keterangan_keputusan_memilih_layanan"),rs.getString("keyakinan_terhadap_terapi"),rs.getString("keterangan_keyakinan_terhadap_terapi"),
-                        rs.getString("aspek_keyakinan_dipertimbangkan"),rs.getString("keterangan_aspek_keyakinan_dipertimbangkan"),rs.getString("kesediaan_menerima_informasi"),
-                        rs.getString("topik_edukasi_penyakit"),rs.getString("topik_edukasi_rencana_tindakan"),rs.getString("topik_edukasi_pengobatan"),
-                        rs.getString("topik_edukasi_hasil_layanan"),rs.getString("nip"),rs.getString("nama")
+                        rs.getString("no_rawat"), rs.getString("no_rkm_medis"), rs.getString("nm_pasien"), rs.getString("tgl_lahir"), 
+                        rs.getString("jk"), rs.getString("tanggal"), rs.getString("bicara"), rs.getString("keterangan_bicara"), 
+                        rs.getString("nama_bahasa"), rs.getString("bahasa_sehari"), rs.getString("perlu_penerjemah"), 
+                        rs.getString("keterangan_penerjemah"), rs.getString("bahasa_isyarat"), rs.getString("cara_belajar"), 
+                        rs.getString("hambatan_belajar"), rs.getString("keterangan_hambatan_belajar"), rs.getString("kemampuan_belajar"), 
+                        rs.getString("keterangan_kemampuan_belajar"), rs.getString("pnd"), rs.getString("penyakitnya_merupakan"), 
+                        rs.getString("keterangan_penyakitnya_merupakan"), rs.getString("keputusan_memilih_layanan"), 
+                        rs.getString("keterangan_keputusan_memilih_layanan"), rs.getString("keyakinan_terhadap_terapi"), 
+                        rs.getString("keterangan_keyakinan_terhadap_terapi"), rs.getString("aspek_keyakinan_dipertimbangkan"), 
+                        rs.getString("keterangan_aspek_keyakinan_dipertimbangkan"), rs.getString("kesediaan_menerima_informasi"), 
+                        rs.getString("penjelasan_penyakit"), rs.getString("hasil_pemeriksaan"), rs.getString("tindakan_medis"), 
+                        rs.getString("perkiraan_hari_rawat"), rs.getString("penjelasan_komplikasi"), rs.getString("medis_lain"), 
+                        rs.getString("nama_obat"), rs.getString("aturan_pakai"), rs.getString("jumlah_obat"), rs.getString("cara_penyimpanan"), 
+                        rs.getString("efek_samping"), rs.getString("kontraindikasi"), rs.getString("interaksi"), rs.getString("pengobatan_lain"), 
+                        rs.getString("farmakologi"), rs.getString("non_farmakologi"), rs.getString("nyeri_lain"), rs.getString("fisioterapi"), 
+                        rs.getString("rehabilitasi_lain"), rs.getString("informasi_hak_kewajiban"), rs.getString("perawatan_luka"), 
+                        rs.getString("penggunaan_alat_medis"), rs.getString("keamanan_lingkungan_bermain"), rs.getString("penanganan_lanjutan"), 
+                        rs.getString("keamanan_lingkungan_dirumah"), rs.getString("peralatan_dirumah"), rs.getString("cuci_tangan"), rs.getString("kia"),
+                        rs.getString("keperawatan_lain"), rs.getString("bimbingan_rohani"), rs.getString("konseling_rohani"), 
+                        rs.getString("rohaniawan_lain"), rs.getString("diet"), rs.getString("diet_lain"), rs.getString("diskusi"), 
+                        rs.getString("demonstrasi"), rs.getString("praktek"), rs.getString("observasi"), rs.getString("ceramah"), rs.getString("media"), rs.getString("waktu"), 
+                        rs.getString("nama_pj"), rs.getString("umur"), rs.getString("no_ktp"), rs.getString("jk"), rs.getString("no_telp"), 
+                        rs.getString("hubungan"),rs.getString("nip"),rs.getString("nama")
                     });
                 }
             } catch (Exception e) {
@@ -1988,34 +3396,81 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         LCount.setText(""+tabMode.getRowCount());
     }
     
-    public void emptTeks() {
-        Tanggal.setDate(new Date());
-        Bicara.setSelectedIndex(0);
-        KeteranganBicara.setText("");
-        Penerjemah.setSelectedIndex(0);
-        KeteranganPenerjemah.setText("");
-        BahasaIsyarat.setSelectedIndex(0);
-        KeteranganBahasa.setText("");
-        CaraBelajar.setSelectedItem(0);
-        HambatanBelajar.setSelectedIndex(0);
-        KeteranganHambatanBelajar.setText("");
-        KemampuanBelajar.setSelectedIndex(0);
-        KeteranganKemampuanBelajar.setText("");
-        PenyakitnyaMerupakan.setSelectedIndex(0);
-        KeteranganPenyakitnyaMerupakan.setText("");
-        KeputusanMemilihLayanan.setSelectedIndex(0);
-        KeteranganKeputusanMemilihLayanan.setText("");
-        KeyakinanTerhadapHasil.setSelectedIndex(0);
-        KeteranganKeyakinanTerhadapHasil.setText("");
-        AspekKeyakinan.setSelectedIndex(0);
-        KeteranganAspekKeyakinan.setText("");
-        KesediaanInformasi.setSelectedIndex(0);
-        PenyakitYangDiderita.setSelectedIndex(0);
-        PengobatanProsedur.setSelectedIndex(0);
-        HasilLayanan.setSelectedIndex(0);
-        RencanaTindakan.setSelectedIndex(0);
-        Bicara.requestFocus();
-    } 
+   public void emptTeks() {
+        Tanggal.setDate(new Date());  // Set tanggal ke hari ini
+        Bicara.setSelectedIndex(0);  // Set pilihan Bicara ke item pertama
+        KeteranganBicara.setText("");  // Kosongkan Keterangan Bicara
+        Penerjemah.setSelectedIndex(0);  // Set pilihan Penerjemah ke item pertama
+        KeteranganPenerjemah.setText("");  // Kosongkan Keterangan Penerjemah
+        BahasaIsyarat.setSelectedIndex(0);  // Set pilihan Bahasa Isyarat ke item pertama
+        KeteranganBahasa.setText("");  // Kosongkan Keterangan Bahasa
+        CaraBelajar.setSelectedIndex(0);  // Set pilihan Cara Belajar ke item pertama
+        HambatanBelajar.setSelectedIndex(0);  // Set pilihan Hambatan Belajar ke item pertama
+        KeteranganHambatanBelajar.setText("");  // Kosongkan Keterangan Hambatan Belajar
+        KemampuanBelajar.setSelectedIndex(0);  // Set pilihan Kemampuan Belajar ke item pertama
+        KeteranganKemampuanBelajar.setText("");  // Kosongkan Keterangan Kemampuan Belajar
+        Pendidikan.setText("");  // Kosongkan Pendidikan
+        PenyakitnyaMerupakan.setSelectedIndex(0);  // Set pilihan Penyakitnya Merupakan ke item pertama
+        KeteranganPenyakitnyaMerupakan.setText("");  // Kosongkan Keterangan Penyakitnya Merupakan
+        KeputusanMemilihLayanan.setSelectedIndex(0);  // Set pilihan Keputusan Memilih Layanan ke item pertama
+        KeteranganKeputusanMemilihLayanan.setText("");  // Kosongkan Keterangan Keputusan Memilih Layanan
+        KeyakinanTerhadapHasil.setSelectedIndex(0);  // Set pilihan Keyakinan Terhadap Hasil ke item pertama
+        KeteranganKeyakinanTerhadapHasil.setText("");  // Kosongkan Keterangan Keyakinan Terhadap Hasil
+        AspekKeyakinan.setSelectedIndex(0);  // Set pilihan Aspek Keyakinan ke item pertama
+        KeteranganAspekKeyakinan.setText("");  // Kosongkan Keterangan Aspek Keyakinan
+        KesediaanInformasi.setSelectedIndex(0);  // Set pilihan Kesediaan Informasi ke item pertama
+        Diet.setSelectedIndex(0);  // Set pilihan Diet ke item pertama
+        DietLain.setText("");  // Kosongkan Diet Lain
+        Diskusi.setSelectedIndex(0);  // Set pilihan Diskusi ke item pertama
+        Demonstrasi.setSelectedIndex(0);  // Set pilihan Demonstrasi ke item pertama
+        Praktek.setSelectedIndex(0);  // Set pilihan Praktek ke item pertama
+        Observasi.setSelectedIndex(0);  // Set pilihan Observasi ke item pertama
+        Ceramah.setSelectedIndex(0);
+        Media.setSelectedIndex(0);
+        Waktu.setText("");  // Kosongkan Waktu
+        NamaPJ.setText("");  // Kosongkan Nama PJ
+        UmurPJ.setText("");  // Kosongkan Umur PJ
+        NoKTP.setText("");  // Kosongkan No KTP
+        JKPJ.setSelectedIndex(0);  // Set pilihan JKPJ ke item pertama
+        NoTelp.setText("");  // Kosongkan No Telp
+        BertindakAtas.setSelectedIndex(0);  // Set Bertindak Atas ke item pertama
+       
+
+        // Reset kolom lainnya yang tidak disebutkan sebelumnya, seperti:
+        NamaObat.setSelectedIndex(0);  // Kosongkan Nama Obat
+        Aturan.setSelectedIndex(0);  // Kosongkan Aturan
+        Jumlah.setSelectedIndex(0);  // Kosongkan Jumlah
+        Penyimpanan.setSelectedIndex(0);  // Kosongkan Penyimpanan
+        Efek.setSelectedIndex(0);  // Kosongkan Efek
+        Kontraindikasi.setSelectedIndex(0);  // Kosongkan Kontraindikasi
+        Interaksi.setSelectedIndex(0);
+        ObatLain.setText("");  // Kosongkan Obat Lain
+        Farmakologi.setSelectedIndex(0);  // Kosongkan Farmakologi
+        Nonfarma.setSelectedIndex(0);  // Kosongkan Nonfarmakologi
+        NyeriLain.setText("");  // Kosongkan Nyeri Lain
+        Fisio.setSelectedIndex(0);  // Kosongkan Fisioterapi
+        RehabLain.setText("");  // Kosongkan Rehabilitasi Lain
+
+        // Kosongkan Bimbingan, Konseling, dan Rohani
+        Bimbingan.setSelectedIndex(0);  // Kosongkan Bimbingan
+        Konseling.setSelectedIndex(0);  // Kosongkan Konseling
+        RohaniLain.setText("");  // Kosongkan Rohani Lain
+        AlatMedis.setSelectedIndex(0);  // Kosongkan Alat Medis
+        Keamanan.setSelectedIndex(0);  // Kosongkan Keamanan Lingkungan
+        Alat.setSelectedIndex(0);  // Kosongkan Alat
+        CuciTangan.setSelectedIndex(0);  // Kosongkan Cuci Tangan
+        KIA.setSelectedIndex(0);
+        KeperawatanLain.setText("");  // Kosongkan Keperawatan Lain
+
+        // Kosongkan hak dan kewajiban
+        HakKewajiban.setSelectedIndex(0);  // Kosongkan Hak & Kewajiban
+        Luka.setSelectedIndex(0);  // Kosongkan Perawatan Luka
+
+        // Jika Anda perlu reset lebih lanjut untuk komponen lain yang terhubung, Anda bisa melanjutkan dengan cara yang sama
+        Bicara.requestFocus();  // Fokuskan ke Bicara jika diperlukan
+    }
+
+
 
     private void getData() {
         if(tbObat.getSelectedRow()!= -1){
@@ -2046,12 +3501,65 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
             AspekKeyakinan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),25).toString());
             KeteranganAspekKeyakinan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),26).toString());
             KesediaanInformasi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),27).toString());
-            PenyakitYangDiderita.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),28).toString());
-            RencanaTindakan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),29).toString());
-            PengobatanProsedur.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),30).toString());
-            HasilLayanan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),31).toString());
-            NIP.setText(tbObat.getValueAt(tbObat.getSelectedRow(),32).toString());
-            NamaPetugas.setText(tbObat.getValueAt(tbObat.getSelectedRow(),33).toString());
+            
+            Prognosa.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),28).toString());
+            Hasil.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),29).toString());
+            Tindakan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),30).toString());
+            Hari.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),31).toString());
+            Komplikasi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),32).toString());
+            MedisLain.setText(tbObat.getValueAt(tbObat.getSelectedRow(),33).toString());
+
+            NamaObat.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),34).toString());
+            Aturan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),35).toString());
+            Jumlah.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),36).toString());
+            Penyimpanan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),37).toString());
+            Efek.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),38).toString());
+            Kontraindikasi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),39).toString());
+            Interaksi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),40).toString());
+            ObatLain.setText(tbObat.getValueAt(tbObat.getSelectedRow(),41).toString());
+
+            Farmakologi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),42).toString());
+            Nonfarma.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),43).toString());
+            NyeriLain.setText(tbObat.getValueAt(tbObat.getSelectedRow(),44).toString());
+
+            Fisio.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),45).toString());
+            RehabLain.setText(tbObat.getValueAt(tbObat.getSelectedRow(),46).toString());
+
+            HakKewajiban.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),47).toString());
+            Luka.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),48).toString());
+            AlatMedis.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),49).toString());
+            Bermain.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),50).toString());
+            Penanganan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),51).toString());
+            Keamanan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),52).toString());
+            Alat.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),53).toString());
+            CuciTangan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),54).toString());
+            KIA.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),55).toString());
+            KeperawatanLain.setText(tbObat.getValueAt(tbObat.getSelectedRow(),56).toString());
+
+            Bimbingan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),57).toString());
+            Konseling.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),58).toString());
+            RohaniLain.setText(tbObat.getValueAt(tbObat.getSelectedRow(),59).toString());
+
+            Diet.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),60).toString());
+            DietLain.setText(tbObat.getValueAt(tbObat.getSelectedRow(),61).toString());
+
+            Diskusi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),62).toString());
+            Demonstrasi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),63).toString());
+            Praktek.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),64).toString());
+            Observasi.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),65).toString());
+            Ceramah.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),66).toString());
+            Media.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),67).toString());
+            Waktu.setText(tbObat.getValueAt(tbObat.getSelectedRow(),68).toString());
+
+            NamaPJ.setText(tbObat.getValueAt(tbObat.getSelectedRow(),69).toString());
+            UmurPJ.setText(tbObat.getValueAt(tbObat.getSelectedRow(),70).toString());
+            NoKTP.setText(tbObat.getValueAt(tbObat.getSelectedRow(),71).toString());
+            JKPJ.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),72).toString().replaceAll("L","Laki-laki").replaceAll("P","Perempuan")); 
+            NoTelp.setText(tbObat.getValueAt(tbObat.getSelectedRow(),73).toString());
+            BertindakAtas.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),74).toString());
+
+            //NIP.setText(tbObat.getValueAt(tbObat.getSelectedRow(),75).toString());
+            //NamaPetugas.setText(tbObat.getValueAt(tbObat.getSelectedRow(),76).toString());
             Jam.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString().substring(11,13));
             Menit.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString().substring(14,16));
             Detik.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString().substring(17,19));
@@ -2102,21 +3610,15 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         isRawat();
         ChkInput.setSelected(true);
         isForm();
+        runBackground(() ->tampil());
     }
     
     private void isForm(){
         if(ChkInput.isSelected()==true){
-            if(internalFrame1.getHeight()>678){
-                ChkInput.setVisible(false);
-                PanelInput.setPreferredSize(new Dimension(WIDTH,506));
-                FormInput.setVisible(true);      
-                ChkInput.setVisible(true);
-            }else{
-                ChkInput.setVisible(false);
-                PanelInput.setPreferredSize(new Dimension(WIDTH,internalFrame1.getHeight()-172));
-                FormInput.setVisible(true);      
-                ChkInput.setVisible(true);
-            }
+            ChkInput.setVisible(false);
+            PanelInput.setPreferredSize(new Dimension(WIDTH,350));
+            FormInput.setVisible(true);      
+            ChkInput.setVisible(true);
         }else if(ChkInput.isSelected()==false){           
             ChkInput.setVisible(false);            
             PanelInput.setPreferredSize(new Dimension(WIDTH,20));
@@ -2131,12 +3633,12 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
         BtnEdit.setEnabled(akses.getedukasi_pasien_keluarga_rj());
         BtnPrint.setEnabled(akses.getedukasi_pasien_keluarga_rj()); 
         if(akses.getjml2()>=1){
-            NIP.setEditable(false);
+            KdPetugas.setEditable(false);
             btnPetugas.setEnabled(false);
-            NIP.setText(akses.getkode());
-            NamaPetugas.setText(petugas.tampil3(NIP.getText()));
-            if(NamaPetugas.getText().equals("")){
-                NIP.setText("");
+            KdPetugas.setText(akses.getkode());
+            NmPetugas.setText(Sequel.CariPetugas(KdPetugas.getText()));
+            if(NmPetugas.getText().equals("")){
+                KdPetugas.setText("");
                 JOptionPane.showMessageDialog(null,"User login bukan petugas...!!");
             }
         } 
@@ -2208,19 +3710,42 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
 
     private void ganti() {
         if(Sequel.mengedittf("edukasi_pasien_keluarga_rj","no_rawat=?","no_rawat=?,tanggal=?,nip=?,bicara=?,keterangan_bicara=?,bahasa_sehari=?,perlu_penerjemah=?,"+
-            "keterangan_penerjemah=?,bahasa_isyarat=?,cara_belajar=?,hambatan_belajar=?,keterangan_hambatan_belajar=?,kemampuan_belajar=?,keterangan_kemampuan_belajar=?,"+
-            "penyakitnya_merupakan=?,keterangan_penyakitnya_merupakan=?,keputusan_memilih_layanan=?,keterangan_keputusan_memilih_layanan=?,keyakinan_terhadap_terapi=?,"+
-            "keterangan_keyakinan_terhadap_terapi=?,aspek_keyakinan_dipertimbangkan=?,keterangan_aspek_keyakinan_dipertimbangkan=?,kesediaan_menerima_informasi=?,"+
-            "topik_edukasi_penyakit=?,topik_edukasi_rencana_tindakan=?,topik_edukasi_pengobatan=?,topik_edukasi_hasil_layanan=?",28,new String[]{
+            "keterangan_penerjemah=?,bahasa_isyarat=?,cara_belajar=?,hambatan_belajar=?,keterangan_hambatan_belajar=?,"+
+            "kemampuan_belajar=?,keterangan_kemampuan_belajar=?,penyakitnya_merupakan=?,keterangan_penyakitnya_merupakan=?,"+
+            "keputusan_memilih_layanan=?,keterangan_keputusan_memilih_layanan=?,keyakinan_terhadap_terapi=?,"+
+            "keterangan_keyakinan_terhadap_terapi=?,aspek_keyakinan_dipertimbangkan=?,keterangan_aspek_keyakinan_dipertimbangkan=?,"+
+            "kesediaan_menerima_informasi=?,penjelasan_penyakit=?,hasil_pemeriksaan=?,tindakan_medis=?,perkiraan_hari_rawat=?,"+
+            "penjelasan_komplikasi=?,medis_lain=?,nama_obat=?,aturan_pakai=?,jumlah_obat=?,cara_penyimpanan=?,efek_samping=?,"+
+            "kontraindikasi=?,interaksi=?,pengobatan_lain=?,farmakologi=?,non_farmakologi=?,nyeri_lain=?,fisioterapi=?,rehabilitasi_lain=?,"+
+            "informasi_hak_kewajiban=?,perawatan_luka=?,penggunaan_alat_medis=?,keamanan_lingkungan_bermain=?,penanganan_lanjutan=?,"+
+            "keamanan_lingkungan_dirumah=?,peralatan_dirumah=?,cuci_tangan=?,keperawatan_lain=?,bimbingan_rohani=?,"+
+            "konseling_rohani=?,rohaniawan_lain=?,diet=?,diet_lain=?,diskusi=?,demonstrasi=?,praktek=?,observasi=?,"+
+            "waktu=?,nama_pj=?,umur=?,no_ktp=?,jk=?,no_telp=?,hubungan=?,kia=?,media=?,ceramah=?",71,new String[]{ // total number of parameter
+                
             TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
-            NIP.getText(),Bicara.getSelectedItem().toString(),KeteranganBicara.getText(),KeteranganBahasa.getText(),Penerjemah.getSelectedItem().toString(),
+            KdPetugas.getText(),Bicara.getSelectedItem().toString(),KeteranganBicara.getText(),KeteranganBahasa.getText(),Penerjemah.getSelectedItem().toString(),
             KeteranganPenerjemah.getText(),BahasaIsyarat.getSelectedItem().toString(),CaraBelajar.getSelectedItem().toString(),HambatanBelajar.getSelectedItem().toString(),
             KeteranganHambatanBelajar.getText(),KemampuanBelajar.getSelectedItem().toString(),KeteranganKemampuanBelajar.getText(),
             PenyakitnyaMerupakan.getSelectedItem().toString(),KeteranganPenyakitnyaMerupakan.getText(),KeputusanMemilihLayanan.getSelectedItem().toString(),
             KeteranganKeputusanMemilihLayanan.getText(),KeyakinanTerhadapHasil.getSelectedItem().toString(),KeteranganKeyakinanTerhadapHasil.getText(),
             AspekKeyakinan.getSelectedItem().toString(),KeteranganAspekKeyakinan.getText(),KesediaanInformasi.getSelectedItem().toString(),
-            PenyakitYangDiderita.getSelectedItem().toString(),RencanaTindakan.getSelectedItem().toString(),PengobatanProsedur.getSelectedItem().toString(),
-            HasilLayanan.getSelectedItem().toString(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
+            Prognosa.getSelectedItem().toString(),Hasil.getSelectedItem().toString(),Tindakan.getSelectedItem().toString(),Hari.getSelectedItem().toString(),
+            Komplikasi.getSelectedItem().toString(),MedisLain.getText(),
+            NamaObat.getSelectedItem().toString(),Aturan.getSelectedItem().toString(),Jumlah.getSelectedItem().toString(),Penyimpanan.getSelectedItem().toString(),
+            Efek.getSelectedItem().toString(),Kontraindikasi.getSelectedItem().toString(),Interaksi.getSelectedItem().toString(),ObatLain.getText(),
+            Farmakologi.getSelectedItem().toString(),Nonfarma.getSelectedItem().toString(),NyeriLain.getText(),
+            Fisio.getSelectedItem().toString(),RehabLain.getText(),
+            HakKewajiban.getSelectedItem().toString(),Luka.getSelectedItem().toString(),AlatMedis.getSelectedItem().toString(),Bermain.getSelectedItem().toString(),
+            Penanganan.getSelectedItem().toString(),Keamanan.getSelectedItem().toString(),Alat.getSelectedItem().toString(),CuciTangan.getSelectedItem().toString(),
+            KeperawatanLain.getText(),
+            Bimbingan.getSelectedItem().toString(),Konseling.getSelectedItem().toString(),RohaniLain.getText(),
+            Diet.getSelectedItem().toString(),DietLain.getText(),
+            Diskusi.getSelectedItem().toString(),Demonstrasi.getSelectedItem().toString(),Praktek.getSelectedItem().toString(),Observasi.getSelectedItem().toString(),
+            Waktu.getText(),
+            NamaPJ.getText(),UmurPJ.getText(),NoKTP.getText(),
+            JKPJ.getSelectedItem().toString().substring(0,1),NoTelp.getText(),BertindakAtas.getSelectedItem().toString(),KIA.getSelectedItem().toString(),Media.getSelectedItem().toString(),Ceramah.getSelectedItem().toString(),
+            tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
+            
         })==true){
             tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),0);
             tbObat.setValueAt(TNoRM.getText(),tbObat.getSelectedRow(),1);
@@ -2250,12 +3775,66 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
             tbObat.setValueAt(AspekKeyakinan.getSelectedItem().toString(),tbObat.getSelectedRow(),25);
             tbObat.setValueAt(KeteranganAspekKeyakinan.getText(),tbObat.getSelectedRow(),26);
             tbObat.setValueAt(KesediaanInformasi.getSelectedItem().toString(),tbObat.getSelectedRow(),27);
-            tbObat.setValueAt(PenyakitYangDiderita.getSelectedItem().toString(),tbObat.getSelectedRow(),28);
-            tbObat.setValueAt(RencanaTindakan.getSelectedItem().toString(),tbObat.getSelectedRow(),29);
-            tbObat.setValueAt(PengobatanProsedur.getSelectedItem().toString(),tbObat.getSelectedRow(),30);
-            tbObat.setValueAt(HasilLayanan.getSelectedItem().toString(),tbObat.getSelectedRow(),31);
-            tbObat.setValueAt(NIP.getText(),tbObat.getSelectedRow(),32);
-            tbObat.setValueAt(NamaPetugas.getText(),tbObat.getSelectedRow(),33);
+            
+            tbObat.setValueAt(Prognosa.getSelectedItem().toString(),tbObat.getSelectedRow(),28);
+            tbObat.setValueAt(Hasil.getSelectedItem().toString(),tbObat.getSelectedRow(),29);
+            tbObat.setValueAt(Tindakan.getSelectedItem().toString(),tbObat.getSelectedRow(),30);
+            tbObat.setValueAt(Hari.getSelectedItem().toString(),tbObat.getSelectedRow(),31);
+            tbObat.setValueAt(Komplikasi.getSelectedItem().toString(),tbObat.getSelectedRow(),32);
+            tbObat.setValueAt(MedisLain.getText(),tbObat.getSelectedRow(),33);
+            
+            tbObat.setValueAt(NamaObat.getSelectedItem().toString(),tbObat.getSelectedRow(),34);
+            tbObat.setValueAt(Aturan.getSelectedItem().toString(),tbObat.getSelectedRow(),35);
+            tbObat.setValueAt(Jumlah.getSelectedItem().toString(),tbObat.getSelectedRow(),36);
+            tbObat.setValueAt(Penyimpanan.getSelectedItem().toString(),tbObat.getSelectedRow(),37);
+            tbObat.setValueAt(Efek.getSelectedItem().toString(),tbObat.getSelectedRow(),38);
+            tbObat.setValueAt(Kontraindikasi.getSelectedItem().toString(),tbObat.getSelectedRow(),39);
+            tbObat.setValueAt(Interaksi.getSelectedItem().toString(),tbObat.getSelectedRow(),40);
+            tbObat.setValueAt(ObatLain.getText(),tbObat.getSelectedRow(),41);
+            
+            tbObat.setValueAt(Farmakologi.getSelectedItem().toString(),tbObat.getSelectedRow(),42);
+            tbObat.setValueAt(Nonfarma.getSelectedItem().toString(),tbObat.getSelectedRow(),43);
+            tbObat.setValueAt(NyeriLain.getText(),tbObat.getSelectedRow(),44);
+            
+            tbObat.setValueAt(Fisio.getSelectedItem().toString(),tbObat.getSelectedRow(),45);
+            tbObat.setValueAt(RehabLain.getText(),tbObat.getSelectedRow(),46);
+            
+            tbObat.setValueAt(HakKewajiban.getSelectedItem().toString(),tbObat.getSelectedRow(),47);
+            tbObat.setValueAt(Luka.getSelectedItem().toString(),tbObat.getSelectedRow(),48);
+            tbObat.setValueAt(AlatMedis.getSelectedItem().toString(),tbObat.getSelectedRow(),49);
+            tbObat.setValueAt(Bermain.getSelectedItem().toString(),tbObat.getSelectedRow(),50);
+            tbObat.setValueAt(Penanganan.getSelectedItem().toString(),tbObat.getSelectedRow(),51);
+            tbObat.setValueAt(Keamanan.getSelectedItem().toString(),tbObat.getSelectedRow(),52);
+            tbObat.setValueAt(Alat.getSelectedItem().toString(),tbObat.getSelectedRow(),53);
+            tbObat.setValueAt(CuciTangan.getSelectedItem().toString(),tbObat.getSelectedRow(),54);
+            tbObat.setValueAt(KIA.getSelectedItem().toString(),tbObat.getSelectedRow(),55);
+            tbObat.setValueAt(KeperawatanLain.getText(),tbObat.getSelectedRow(),56);
+            
+            tbObat.setValueAt(Bimbingan.getSelectedItem().toString(),tbObat.getSelectedRow(),57);
+            tbObat.setValueAt(Konseling.getSelectedItem().toString(),tbObat.getSelectedRow(),58);
+            tbObat.setValueAt(RohaniLain.getText(),tbObat.getSelectedRow(),59);
+            
+            tbObat.setValueAt(Diet.getSelectedItem().toString(),tbObat.getSelectedRow(),60);
+            tbObat.setValueAt(DietLain.getText(),tbObat.getSelectedRow(),61);
+            
+            tbObat.setValueAt(Diskusi.getSelectedItem().toString(),tbObat.getSelectedRow(),62);
+            tbObat.setValueAt(Demonstrasi.getSelectedItem().toString(),tbObat.getSelectedRow(),63);
+            tbObat.setValueAt(Praktek.getSelectedItem().toString(),tbObat.getSelectedRow(),64);
+            tbObat.setValueAt(Observasi.getSelectedItem().toString(),tbObat.getSelectedRow(),65);
+            tbObat.setValueAt(Ceramah.getSelectedItem().toString(),tbObat.getSelectedRow(),66);
+            tbObat.setValueAt(Media.getSelectedItem().toString(),tbObat.getSelectedRow(),67);
+            tbObat.setValueAt(Waktu.getText(),tbObat.getSelectedRow(),68);
+            
+            tbObat.setValueAt(NamaPJ.getText(),tbObat.getSelectedRow(),69);
+            tbObat.setValueAt(UmurPJ.getText(),tbObat.getSelectedRow(),70);
+            tbObat.setValueAt(NoKTP.getText(),tbObat.getSelectedRow(),71);
+            tbObat.setValueAt(JKPJ.getSelectedItem().toString().substring(0,1),tbObat.getSelectedRow(),72);
+            tbObat.setValueAt(NoTelp.getText(),tbObat.getSelectedRow(),73);
+            tbObat.setValueAt(BertindakAtas.getSelectedItem().toString(),tbObat.getSelectedRow(),74);
+            
+            tbObat.setValueAt(KdPetugas.getText(),tbObat.getSelectedRow(),75);
+            tbObat.setValueAt(NmPetugas.getText(),tbObat.getSelectedRow(),76);
+            
             emptTeks();
         }
     }
@@ -2273,16 +3852,29 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
     }
 
     private void simpan() {
-        if(Sequel.menyimpantf("edukasi_pasien_keluarga_rj","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data",27,new String[]{
+        if (Sequel.menyimpantf("edukasi_pasien_keluarga_rj","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data", 70, new String[]{
             TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
-            NIP.getText(),Bicara.getSelectedItem().toString(),KeteranganBicara.getText(),KeteranganBahasa.getText(),Penerjemah.getSelectedItem().toString(),
+            KdPetugas.getText(),Bicara.getSelectedItem().toString(),KeteranganBicara.getText(),KeteranganBahasa.getText(),Penerjemah.getSelectedItem().toString(),
             KeteranganPenerjemah.getText(),BahasaIsyarat.getSelectedItem().toString(),CaraBelajar.getSelectedItem().toString(),HambatanBelajar.getSelectedItem().toString(),
             KeteranganHambatanBelajar.getText(),KemampuanBelajar.getSelectedItem().toString(),KeteranganKemampuanBelajar.getText(),
             PenyakitnyaMerupakan.getSelectedItem().toString(),KeteranganPenyakitnyaMerupakan.getText(),KeputusanMemilihLayanan.getSelectedItem().toString(),
             KeteranganKeputusanMemilihLayanan.getText(),KeyakinanTerhadapHasil.getSelectedItem().toString(),KeteranganKeyakinanTerhadapHasil.getText(),
             AspekKeyakinan.getSelectedItem().toString(),KeteranganAspekKeyakinan.getText(),KesediaanInformasi.getSelectedItem().toString(),
-            PenyakitYangDiderita.getSelectedItem().toString(),RencanaTindakan.getSelectedItem().toString(),PengobatanProsedur.getSelectedItem().toString(),
-            HasilLayanan.getSelectedItem().toString()
+            Prognosa.getSelectedItem().toString(),Hasil.getSelectedItem().toString(),Tindakan.getSelectedItem().toString(),Hari.getSelectedItem().toString(),
+            Komplikasi.getSelectedItem().toString(),MedisLain.getText(),
+            NamaObat.getSelectedItem().toString(),Aturan.getSelectedItem().toString(),Jumlah.getSelectedItem().toString(),Penyimpanan.getSelectedItem().toString(),
+            Efek.getSelectedItem().toString(),Kontraindikasi.getSelectedItem().toString(),Interaksi.getSelectedItem().toString(),ObatLain.getText(),
+            Farmakologi.getSelectedItem().toString(),Nonfarma.getSelectedItem().toString(),NyeriLain.getText(),
+            Fisio.getSelectedItem().toString(),RehabLain.getText(),
+            HakKewajiban.getSelectedItem().toString(),Luka.getSelectedItem().toString(),AlatMedis.getSelectedItem().toString(),Bermain.getSelectedItem().toString(),
+            Penanganan.getSelectedItem().toString(),Keamanan.getSelectedItem().toString(),Alat.getSelectedItem().toString(),CuciTangan.getSelectedItem().toString(),
+            KeperawatanLain.getText(),
+            Bimbingan.getSelectedItem().toString(),Konseling.getSelectedItem().toString(),RohaniLain.getText(),
+            Diet.getSelectedItem().toString(),DietLain.getText(),
+            Diskusi.getSelectedItem().toString(),Demonstrasi.getSelectedItem().toString(),Praktek.getSelectedItem().toString(),Observasi.getSelectedItem().toString(),
+            Waktu.getText(),
+            NamaPJ.getText(),UmurPJ.getText(),NoKTP.getText(),
+            JKPJ.getSelectedItem().toString().substring(0,1),NoTelp.getText(),BertindakAtas.getSelectedItem().toString(),KIA.getSelectedItem().toString(),Media.getSelectedItem().toString(),Ceramah.getSelectedItem().toString() 
         })==true){
             tabMode.addRow(new String[]{
                 TNoRw.getText(),TNoRM.getText(),TPasien.getText(),TglLahir.getText(),JK.getText().substring(0,1),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
@@ -2290,11 +3882,141 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
                 CaraBelajar.getSelectedItem().toString(),HambatanBelajar.getSelectedItem().toString(),KeteranganHambatanBelajar.getText(),KemampuanBelajar.getSelectedItem().toString(),KeteranganKemampuanBelajar.getText(),
                 Pendidikan.getText(),PenyakitnyaMerupakan.getSelectedItem().toString(),KeteranganPenyakitnyaMerupakan.getText(),KeputusanMemilihLayanan.getSelectedItem().toString(),KeteranganKeputusanMemilihLayanan.getText(),
                 KeyakinanTerhadapHasil.getSelectedItem().toString(),KeteranganKeyakinanTerhadapHasil.getText(),AspekKeyakinan.getSelectedItem().toString(),KeteranganAspekKeyakinan.getText(),KesediaanInformasi.getSelectedItem().toString(),
-                PenyakitYangDiderita.getSelectedItem().toString(),RencanaTindakan.getSelectedItem().toString(),PengobatanProsedur.getSelectedItem().toString(),HasilLayanan.getSelectedItem().toString(),NIP.getText(),NamaPetugas.getText()
+                Prognosa.getSelectedItem().toString(),Hasil.getSelectedItem().toString(),Tindakan.getSelectedItem().toString(),Hari.getSelectedItem().toString(),
+                Komplikasi.getSelectedItem().toString(),MedisLain.getText(),
+                NamaObat.getSelectedItem().toString(),Aturan.getSelectedItem().toString(),Jumlah.getSelectedItem().toString(),Penyimpanan.getSelectedItem().toString(),
+                Efek.getSelectedItem().toString(),Kontraindikasi.getSelectedItem().toString(),Interaksi.getSelectedItem().toString(),ObatLain.getText(),
+                Farmakologi.getSelectedItem().toString(),Nonfarma.getSelectedItem().toString(),NyeriLain.getText(),
+                Fisio.getSelectedItem().toString(),RehabLain.getText(),
+                HakKewajiban.getSelectedItem().toString(),Luka.getSelectedItem().toString(),AlatMedis.getSelectedItem().toString(),Bermain.getSelectedItem().toString(),
+                Penanganan.getSelectedItem().toString(),Keamanan.getSelectedItem().toString(),Alat.getSelectedItem().toString(),CuciTangan.getSelectedItem().toString(),
+                KIA.getSelectedItem().toString(),KeperawatanLain.getText(),
+                Bimbingan.getSelectedItem().toString(),Konseling.getSelectedItem().toString(),RohaniLain.getText(),
+                Diet.getSelectedItem().toString(),DietLain.getText(),
+                Diskusi.getSelectedItem().toString(),Demonstrasi.getSelectedItem().toString(),Praktek.getSelectedItem().toString(),Observasi.getSelectedItem().toString(),Ceramah.getSelectedItem().toString(),
+                Media.getSelectedItem().toString(),Waktu.getText(),
+                NamaPJ.getText(),UmurPJ.getText(),NoKTP.getText(),
+                JKPJ.getSelectedItem().toString().substring(0,1),NoTelp.getText(),BertindakAtas.getSelectedItem().toString(),
+                KdPetugas.getText(),NmPetugas.getText()
             });
             LCount.setText(""+tabMode.getRowCount());
             emptTeks();
         } 
     }
     
+    public void cekDanUpdateMetodeEdukasi(String noRawat) {
+        if (noRawat == null || noRawat.isEmpty()) {
+            System.out.println("No Rawat kosong, update dibatalkan.");
+            return;
+        }
+
+        System.out.println("Memulai cekDanUpdateMetodeEdukasi untuk No Rawat: " + noRawat);
+
+        // Default nilai jika tidak ditemukan
+        String ceramah = "-";
+        String diskusi = "-";
+        String demonstrasi = "-";
+        String praktek = "-";
+        String observasi = "-";
+        String mediaTerbanyak = "-";
+        int totalWaktu = 0;
+
+        // Query untuk mendapatkan metode edukasi, lama edukasi, dan media
+        String metodeQuery = "SELECT metode_edukasi, lama_edukasi, media FROM pelaksanaan_informasi_edukasi WHERE no_rawat=?";
+
+        try (PreparedStatement ps = koneksi.prepareStatement(metodeQuery)) {
+            ps.setString(1, noRawat);
+            try (ResultSet rs = ps.executeQuery()) {
+                // HashMap untuk menghitung media terbanyak
+                Map<String, Integer> mediaCounter = new HashMap<>();
+
+                while (rs.next()) {
+                    String metode = rs.getString("metode_edukasi");
+                    int lamaEdukasi = rs.getInt("lama_edukasi");
+                    String media = rs.getString("media");
+
+                    System.out.println("Metode: " + metode + ", Lama Edukasi: " + lamaEdukasi + ", Media: " + media);
+
+                    if (metode != null) {
+                        if (metode.toLowerCase().contains("ceramah")) ceramah = "Ya";
+                        if (metode.toLowerCase().contains("diskusi")) diskusi = "Ya";
+                        if (metode.toLowerCase().contains("demonstrasi")) demonstrasi = "Ya";
+                        if (metode.toLowerCase().contains("praktek")) praktek = "Ya";
+                        if (metode.toLowerCase().contains("observasi")) observasi = "Ya";
+                    }
+
+                    // Menjumlahkan total waktu edukasi
+                    totalWaktu += lamaEdukasi;
+
+                    // Menghitung jumlah kemunculan media edukasi
+                    if (media != null) {
+                        mediaCounter.put(media, mediaCounter.getOrDefault(media, 0) + 1);
+                    }
+                }
+
+                // Menentukan media yang paling sering muncul
+                mediaTerbanyak = mediaCounter.entrySet().stream()
+                    .max(Map.Entry.comparingByValue())
+                    .map(Map.Entry::getKey)
+                    .orElse("-");
+
+                System.out.println("Total Waktu Edukasi: " + totalWaktu);
+                System.out.println("Media Terbanyak: " + mediaTerbanyak);
+            }
+        } catch (Exception e) {
+            System.out.println("Error saat mengambil data metode edukasi: " + e);
+        }
+
+        // Query UPDATE ke tabel edukasi_pasien_keluarga_rj
+        String updateQuery = "UPDATE edukasi_pasien_keluarga_rj SET ceramah=?, diskusi=?, demonstrasi=?, praktek=?, observasi=?, media=?, waktu=? WHERE no_rawat=?";
+
+        try (PreparedStatement ps = koneksi.prepareStatement(updateQuery)) {
+            ps.setString(1, ceramah);
+            ps.setString(2, diskusi);
+            ps.setString(3, demonstrasi);
+            ps.setString(4, praktek);
+            ps.setString(5, observasi);
+            ps.setString(6, mediaTerbanyak);
+            ps.setInt(7, totalWaktu);
+            ps.setString(8, noRawat);
+
+            int rowsUpdated = ps.executeUpdate();
+            System.out.println("Update sukses untuk No Rawat: " + noRawat + ", Baris diperbarui: " + rowsUpdated);
+        } catch (Exception e) {
+            System.out.println("Error saat update edukasi: " + e);
+        }
+    }
+	
+	private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
+    }
+	    
 }

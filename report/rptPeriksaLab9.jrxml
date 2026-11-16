@@ -26,6 +26,7 @@
 	<parameter name="logo" class="java.io.InputStream"/>
 	<parameter name="kesan" class="java.lang.String"/>
 	<parameter name="saran" class="java.lang.String"/>
+	<parameter name="kritis" class="java.lang.String"/>
 	<parameter name="finger" class="java.lang.String"/>
 	<parameter name="finger2" class="java.lang.String"/>
 	<queryString>
@@ -602,7 +603,7 @@
 		<band splitType="Stretch"/>
 	</columnFooter>
 	<summary>
-		<band height="128">
+		<band height="139">
 			<staticText>
 				<reportElement mode="Transparent" x="3" y="40" width="138" height="15" forecolor="#000000" backcolor="#F0F0DC" uuid="51fc6db9-e916-4f67-aa6a-2aa8f7fa0e97"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
@@ -715,6 +716,14 @@
 					<jr:codeExpression><![CDATA[$P{finger2}]]></jr:codeExpression>
 				</jr:QRCode>
 			</componentElement>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="0" y="128" width="522" height="9" uuid="a013bcd8-1b02-4f2a-a9aa-b9bcc7e01b58"><printWhenExpression><![CDATA[$P{kritis} != null && !$P{kritis}.trim().isEmpty()]]></printWhenExpression></reportElement><box topPadding="3" leftPadding="5" bottomPadding="3" rightPadding="5"><pen lineWidth="1.25" lineStyle="Solid" lineColor="#CC0000"/></box>
+				<textElement textAlignment="Left" verticalAlignment="Top" markup="none">
+					<font fontName="Tahoma" size="7" isBold="false"/>
+					<paragraph lineSpacing="Single"><tabStop position="16"/><tabStop position="82"/></paragraph>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{kritis}]]></textFieldExpression>
+			</textField>
 		</band>
 	</summary>
 </jasperReport>

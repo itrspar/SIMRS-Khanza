@@ -1,4 +1,3 @@
-
 package widget;
 
 import java.awt.Color;
@@ -13,22 +12,33 @@ import javax.swing.JProgressBar;
 import javax.swing.Timer;
 
 /**
- *
- * @author usu
+ * Kelas ProgressBar yang menampilkan status kemajuan dengan efek gradien.
  */
 public class ProgressBar extends JProgressBar {
 
     private static final long serialVersionUID = 1L;
     private Timer timer;
     private int percent;
-    private final Color light = new Color(1F, 1F, 1F, 0.4F);
-    private final Color dark = new Color(1F, 1F, 1F, 0.4F);
-    private final Color black = Color.darkGray;
-    private final Color warna = Color.magenta;
+    private final Color lightColor = new Color(1F, 1F, 1F, 0.4F);
+    private final Color darkColor = new Color(1F, 1F, 1F, 0.4F);
+    private final Color blackColor = Color.DARK_GRAY;
+    private final Color accentColor = Color.MAGENTA;
 
     /**
+     * Menginisialisasi ProgressBar.
+     */
+    public ProgressBar() {
+        super();
+        setPercent(0);
+        setOpaque(false);
+        setBorderPainted(false);
+        super.setIndeterminate(false);
+    }
+
+    /**
+     * Mengambil timer yang digunakan untuk animasi.
      * 
-     * @return
+     * @return Timer yang sedang berjalan.
      */
     private Timer getTimer() {
         if (timer == null) {
@@ -44,31 +54,22 @@ public class ProgressBar extends JProgressBar {
     }
 
     /**
+     * Mengambil nilai persentase saat ini.
      * 
-     * @return
+     * @return Persentase kemajuan saat ini.
      */
     private int getPercent() {
         return percent;
     }
 
     /**
+     * Mengatur nilai persentase kemajuan.
      * 
-     * @param percent
+     * @param percent Persentase kemajuan baru.
      */
     private void setPercent(int percent) {
         this.percent = percent;
         repaint();
-    }
-
-    /**
-     * 
-     */
-    public ProgressBar() {
-        super();
-        setPercent(0);
-        setOpaque(false);
-        setBorderPainted(false);
-        super.setIndeterminate(false);
     }
 
     @Override
@@ -93,42 +94,44 @@ public class ProgressBar extends JProgressBar {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        GradientPaint paint = new GradientPaint(0, 0, black, 0, getHeight(), warna);
-        g2.setPaint(paint);
+        // Menggambar latar belakang
+        GradientPaint backgroundPaint = new GradientPaint(0, 0, blackColor, 0, getHeight(), accentColor);
+        g2.setPaint(backgroundPaint);
         g2.fillRect(0, 0, getWidth(), getHeight());
 
+        // Menggambar kemajuan berdasarkan persentase
         if (getPercent() > 0) {
-            paint = new GradientPaint(0, 0, warna, 0, getHeight(), black);
-            g2.setPaint(paint);
+            GradientPaint progressPaint = new GradientPaint(0, 0, accentColor, 0, getHeight(), blackColor);
+            g2.setPaint(progressPaint);
 
-            int space = getPercent() * getWidth() / 100;
-            int width = getWidth() * 10 / 100;
-            Shape s = new Rectangle2D.Double(space, 0, width, getHeight());
-            g2.fill(s);
+            int filledWidth = getPercent() * getWidth() / 100;
+            int barWidth = getWidth() * 10 / 100;
+            Shape progressShape = new Rectangle2D.Double(filledWidth, 0, barWidth, getHeight());
+            g2.fill(progressShape);
         }
 
+        // Menggambar nilai saat ini
         if (getValue() > 0 && getValue() < getMaximum()) {
-
             int total = getMaximum() - getMinimum();
             double rate = (getWidth() * 1.0) / (total * 1.0);
-            int now = getValue() - getMinimum();
+            int currentValue = getValue() - getMinimum();
 
-            paint = new GradientPaint(0, 0, warna, 0, getHeight(), black);
-            g2.setPaint(paint);
+            GradientPaint currentPaint = new GradientPaint(0, 0, accentColor, 0, getHeight(), blackColor);
+            g2.setPaint(currentPaint);
 
-            Shape s = new Rectangle2D.Double(0, 0, now * rate, getHeight());
-            g2.fill(s);
+            Shape currentShape = new Rectangle2D.Double(0, 0, currentValue * rate, getHeight());
+            g2.fill(currentShape);
         }
 
-
-        paint = new GradientPaint(0, 0, light, 0, getHeight() * 3 / 4, dark);
-        g2.setPaint(paint);
+        // Menggambar lapisan cahaya
+        GradientPaint lightPaint = new GradientPaint(0, 0, lightColor, 0, getHeight() * 3 / 4, darkColor);
+        g2.setPaint(lightPaint);
         g2.fillRect(3, 3, getWidth(), getHeight() * 3 / 4);
 
-        g2.setColor(black);
+        // Menggambar border
+        g2.setColor(blackColor);
         g2.drawRect(3, 3, getWidth(), getHeight());
 
         g2.dispose();
-
     }
 }

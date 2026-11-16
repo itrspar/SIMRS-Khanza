@@ -1,0 +1,12 @@
+# Perlindungan saat `git merge` dengan upstream (mas-elkhanza). Aktifkan sekali di repo ini:
+#   git config merge.ours.driver true
+# Artinya: bila kedua sisi mengubah file ini, versi KITA selalu dipertahankan (tanpa konflik).
+# Pengaturan akhir baris (text/eol) SENGAJA tidak diatur di sini agar tidak mengubah perilaku git sekarang.
+
+setting/database*.xml merge=ours
+**/setting/database*.xml merge=ours
+nbproject/private/** merge=ours
+**/nbproject/private/** merge=ours
+sik.sql merge=ours
+src/widget/TemaKhanza.java merge=ours
+src/fungsi/PopupMenuHelper.java merge=ours

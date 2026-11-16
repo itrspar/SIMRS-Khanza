@@ -35,13 +35,13 @@ public class DUKCAPILCekNIK {
     private HttpHeaders headers;
     private HttpEntity requestEntity;
     private RestTemplate rest = new RestTemplate();	            
-    private ObjectMapper mapper = new ObjectMapper();
+    private ObjectMapper mapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
     private JsonNode root;
     private JsonNode nameNode;
     public DUKCAPILCekNIK(){
         super();
         try {
-            prop.loadFromXML(new FileInputStream("setting/database.xml"));
+            prop.putAll(fungsi.koneksiDB.setting());
             URL = prop.getProperty("URLDUKCAPIL");
         } catch (Exception e) {
             System.out.println("Notif : "+e);

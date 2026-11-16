@@ -23,6 +23,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.sql.Connection;
@@ -32,8 +33,13 @@ import java.sql.SQLException;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -54,13 +60,9 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;
     private int i=0;    
-    private DlgCariDokter dokter=new DlgCariDokter(null,false);
-    private RMCariKeluhan carikeluhan=new RMCariKeluhan(null,false);
-    private RMCariPemeriksaan caripemeriksaan=new RMCariPemeriksaan(null,false);
-    private RMCariHasilRadiologi cariradiologi=new RMCariHasilRadiologi(null,false);
-    private RMCariHasilLaborat carilaborat=new RMCariHasilLaborat(null,false);
-    private RMCariJumlahObat cariobat=new RMCariJumlahObat(null,false);
-    private DlgDiagnosaPenyakit penyakit=new DlgDiagnosaPenyakit(null,false);
+    private DlgCariDokter dokter;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
     private String tanggal="",finger="",variabel="";
     
     /** Creates new form DlgRujuk
@@ -74,7 +76,13 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
             "Tgl.Rawat","No.Rawat","No.RM","Nama Pasien","Kode Dokter","Dokter Penanggung Jawab","Pulang","Keluhan utama riwayat penyakit yang postif",
             "Jalannya penyakit selama perawatan","Pemeriksaan penunjang yang positif","Hasil laboratorium yang positif","Diagnosa Utama","ICD10 Utama","Diagnosa Sekunder 1",
             "ICD10 Sek 1","Diagnosa Sekunder 2","ICD10 Sek 2","Diagnosa Sekunder 3","ICD10 Sek 3","Diagnosa Sekunder 4","ICD10 Sek 4","Prosedur Utama","ICD9 Utama",
-            "Prosedur Sekunder 1","ICD9 Sek1","Prosedur Sekunder 2","ICD9 Sek2","Prosedur Sekunder 3","ICD9 Sek3","Obat-obatan waktu pulang/nasihat"
+            "Prosedur Sekunder 1","ICD9 Sek1","Prosedur Sekunder 2","ICD9 Sek2","Prosedur Sekunder 3","ICD9 Sek3",
+            "Prosedur Sekunder 4","ICD9 Sek4","Prosedur Sekunder 5","ICD9 Sek5",
+            "Prosedur Sekunder 6","ICD9 Sek6","Prosedur Sekunder 7","ICD9 Sek7","Prosedur Sekunder 8","ICD9 Sek8","Prosedur Sekunder 9","ICD9 Sek9",
+            "Prosedur Sekunder 10","ICD9 Sek10","Prosedur Sekunder 11","ICD9 Sek11","Prosedur Sekunder 12","ICD9 Sek12","Prosedur Sekunder 13","ICD9 Sek13",
+            "Prosedur Sekunder 14","ICD9 Sek14","Prosedur Sekunder 15","ICD9 Sek15","Prosedur Sekunder 16","ICD9 Sek16","Prosedur Sekunder 17","ICD9 Sek17",
+            "Prosedur Sekunder 18","ICD9 Sek18",       
+            "Obat-obatan waktu pulang/nasihat"
         }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -84,7 +92,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 30; i++) {
+        for (i = 0; i < 60; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(65);
@@ -145,6 +153,66 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
             }else if(i==28){
                 column.setPreferredWidth(75);
             }else if(i==29){
+                column.setPreferredWidth(170);
+            }else if(i==30){
+                column.setPreferredWidth(75);
+            }else if(i==31){
+                column.setPreferredWidth(170);
+            }else if(i==32){
+                column.setPreferredWidth(75);
+            }else if(i==33){
+                column.setPreferredWidth(170);
+            }else if(i==34){
+                column.setPreferredWidth(75);
+            }else if(i==35){
+                column.setPreferredWidth(170);
+            }else if(i==36){
+                column.setPreferredWidth(75);
+            }else if(i==37){
+                column.setPreferredWidth(170);
+            }else if(i==38){
+                column.setPreferredWidth(75);
+            }else if(i==39){
+                column.setPreferredWidth(170);
+            }else if(i==40){
+                column.setPreferredWidth(75);
+            }else if(i==41){
+                column.setPreferredWidth(170);
+            }else if(i==42){
+                column.setPreferredWidth(75);
+            }else if(i==43){
+                column.setPreferredWidth(170);
+            }else if(i==44){
+                column.setPreferredWidth(75);
+            }else if(i==45){
+                column.setPreferredWidth(170);
+            }else if(i==46){
+                column.setPreferredWidth(75);
+            }else if(i==47){
+                column.setPreferredWidth(170);
+            }else if(i==48){
+                column.setPreferredWidth(75);
+            }else if(i==49){
+                column.setPreferredWidth(170);
+            }else if(i==50){
+                column.setPreferredWidth(75);
+            }else if(i==51){
+                column.setPreferredWidth(170);
+            }else if(i==52){
+                column.setPreferredWidth(75);
+            }else if(i==53){
+                column.setPreferredWidth(170);
+            }else if(i==54){
+                column.setPreferredWidth(75);
+            }else if(i==55){
+                column.setPreferredWidth(170);
+            }else if(i==56){
+                column.setPreferredWidth(75);
+            }else if(i==57){
+                column.setPreferredWidth(170);
+            }else if(i==58){
+                column.setPreferredWidth(75);
+            }else if(i==59){
                 column.setPreferredWidth(250);
             }
         }
@@ -157,14 +225,29 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         HasilLaborat.setDocument(new batasInput((int)2000).getKata(HasilLaborat));
         Obat2an.setDocument(new batasInput((int)2000).getKata(Obat2an));
         DiagnosaUtama.setDocument(new batasInput((int)80).getKata(DiagnosaUtama));
-        DiagnosaSekunder1.setDocument(new batasInput((int)80).getKata(DiagnosaSekunder1));
-        DiagnosaSekunder2.setDocument(new batasInput((int)80).getKata(DiagnosaSekunder2));
-        DiagnosaSekunder3.setDocument(new batasInput((int)80).getKata(DiagnosaSekunder3));
-        DiagnosaSekunder4.setDocument(new batasInput((int)80).getKata(DiagnosaSekunder4));
-        ProsedurUtama.setDocument(new batasInput((int)80).getKata(ProsedurUtama));
-        ProsedurSekunder1.setDocument(new batasInput((int)80).getKata(ProsedurSekunder1));
-        ProsedurSekunder2.setDocument(new batasInput((int)80).getKata(ProsedurSekunder2));
-        ProsedurSekunder3.setDocument(new batasInput((int)80).getKata(ProsedurSekunder3));
+        DiagnosaSekunder1.setDocument(new batasInput((int)250).getKata(DiagnosaSekunder1));
+        DiagnosaSekunder2.setDocument(new batasInput((int)250).getKata(DiagnosaSekunder2));
+        DiagnosaSekunder3.setDocument(new batasInput((int)250).getKata(DiagnosaSekunder3));
+        DiagnosaSekunder4.setDocument(new batasInput((int)250).getKata(DiagnosaSekunder4));
+        ProsedurUtama.setDocument(new batasInput((int)250).getKata(ProsedurUtama));
+        ProsedurSekunder1.setDocument(new batasInput((int)250).getKata(ProsedurSekunder1));
+        ProsedurSekunder2.setDocument(new batasInput((int)250).getKata(ProsedurSekunder2));
+        ProsedurSekunder3.setDocument(new batasInput((int)250).getKata(ProsedurSekunder3));
+        ProsedurSekunder4.setDocument(new batasInput((int)240).getKata(ProsedurSekunder4));
+        ProsedurSekunder5.setDocument(new batasInput((int)240).getKata(ProsedurSekunder5));
+        ProsedurSekunder6.setDocument(new batasInput((int)240).getKata(ProsedurSekunder6));
+        ProsedurSekunder7.setDocument(new batasInput((int)240).getKata(ProsedurSekunder7));
+        ProsedurSekunder8.setDocument(new batasInput((int)240).getKata(ProsedurSekunder8));
+        ProsedurSekunder9.setDocument(new batasInput((int)240).getKata(ProsedurSekunder9));
+        ProsedurSekunder10.setDocument(new batasInput((int)240).getKata(ProsedurSekunder10));
+        ProsedurSekunder11.setDocument(new batasInput((int)240).getKata(ProsedurSekunder11));
+        ProsedurSekunder12.setDocument(new batasInput((int)240).getKata(ProsedurSekunder12));
+        ProsedurSekunder13.setDocument(new batasInput((int)240).getKata(ProsedurSekunder13));
+        ProsedurSekunder14.setDocument(new batasInput((int)240).getKata(ProsedurSekunder14));
+        ProsedurSekunder15.setDocument(new batasInput((int)240).getKata(ProsedurSekunder15));
+        ProsedurSekunder16.setDocument(new batasInput((int)240).getKata(ProsedurSekunder16));
+        ProsedurSekunder17.setDocument(new batasInput((int)240).getKata(ProsedurSekunder17));
+        ProsedurSekunder18.setDocument(new batasInput((int)240).getKata(ProsedurSekunder18));
         KodeDiagnosaUtama.setDocument(new batasInput((int)10).getKata(KodeDiagnosaUtama));
         KodeDiagnosaSekunder1.setDocument(new batasInput((int)10).getKata(KodeDiagnosaSekunder1));
         KodeDiagnosaSekunder2.setDocument(new batasInput((int)10).getKata(KodeDiagnosaSekunder2));
@@ -174,194 +257,22 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         KodeProsedurSekunder1.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder1));
         KodeProsedurSekunder2.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder2));
         KodeProsedurSekunder3.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder3));
+        KodeProsedurSekunder4.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder4));
+        KodeProsedurSekunder5.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder5));
+        KodeProsedurSekunder6.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder6));
+        KodeProsedurSekunder7.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder7));
+        KodeProsedurSekunder8.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder8));
+        KodeProsedurSekunder9.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder9));
+        KodeProsedurSekunder10.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder10));
+        KodeProsedurSekunder11.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder11));
+        KodeProsedurSekunder12.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder12));
+        KodeProsedurSekunder13.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder13));
+        KodeProsedurSekunder14.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder14));
+        KodeProsedurSekunder15.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder15));
+        KodeProsedurSekunder16.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder16));
+        KodeProsedurSekunder17.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder17));
+        KodeProsedurSekunder18.setDocument(new batasInput((int)8).getKata(KodeProsedurSekunder18));
         TCari.setDocument(new batasInput((int)100).getKata(TCari));
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        dokter.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(dokter.getTable().getSelectedRow()!= -1){
-                    KodeDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
-                    NamaDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
-                    KodeDokter.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        carikeluhan.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(carikeluhan.getTable().getSelectedRow()!= -1){
-                    Keluhan.append(carikeluhan.getTable().getValueAt(carikeluhan.getTable().getSelectedRow(),2).toString()+", ");
-                    Keluhan.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        caripemeriksaan.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(caripemeriksaan.getTable().getSelectedRow()!= -1){
-                    Keluhan.append(caripemeriksaan.getTable().getValueAt(caripemeriksaan.getTable().getSelectedRow(),2).toString()+", ");
-                    Keluhan.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        cariradiologi.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(cariradiologi.getTable().getSelectedRow()!= -1){
-                    PemeriksaanPenunjang.append(cariradiologi.getTable().getValueAt(cariradiologi.getTable().getSelectedRow(),2).toString()+", ");
-                    PemeriksaanPenunjang.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        carilaborat.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                    if(carilaborat.getTable().getSelectedRow()!= -1){
-                        HasilLaborat.append(carilaborat.getTable().getValueAt(carilaborat.getTable().getSelectedRow(),3).toString()+", ");
-                        HasilLaborat.requestFocus();
-                    }
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        }); 
-        
-        carilaborat.BtnKeluar.addActionListener(new ActionListener(){
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                for (i= 0; i < carilaborat.getTable().getRowCount(); i++) {
-                    if(carilaborat.getTable().getValueAt(i,0).toString().equals("true")){
-                        HasilLaborat.append(carilaborat.getTable().getValueAt(i,3).toString()+", ");
-                    }
-                }
-                HasilLaborat.requestFocus();
-            }
-        });
-        
-        cariobat.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                    if(cariobat.getTable().getSelectedRow()!= -1){
-                        Obat2an.append(cariobat.getTable().getValueAt(cariobat.getTable().getSelectedRow(),3).toString()+", ");
-                        Obat2an.requestFocus();
-                    }
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        }); 
-        
-        cariobat.BtnKeluar.addActionListener(new ActionListener(){
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                for (i= 0; i < cariobat.getTable().getRowCount(); i++) {
-                    if(cariobat.getTable().getValueAt(i,0).toString().equals("true")){
-                        Obat2an.append(cariobat.getTable().getValueAt(i,3).toString()+", ");
-                    }
-                }
-                Obat2an.requestFocus();
-            }
-        });
-        
-        penyakit.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                tampil();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
         
         ChkInput.setSelected(false);
         isForm();
@@ -460,8 +371,8 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         ProsedurSekunder3 = new widget.TextBox();
         jLabel35 = new widget.Label();
         label14 = new widget.Label();
-        KodeDokter = new widget.TextBox();
-        NamaDokter = new widget.TextBox();
+        KdDokter = new widget.TextBox();
+        NmDokter = new widget.TextBox();
         BtnDokter = new widget.Button();
         Kondisi = new widget.ComboBox();
         jLabel12 = new widget.Label();
@@ -471,6 +382,51 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         BtnDokter4 = new widget.Button();
         BtnDokter5 = new widget.Button();
         BtnDokter6 = new widget.Button();
+        ProsedurSekunder4 = new widget.TextBox();
+        jLabel43 = new widget.Label();
+        KodeProsedurSekunder4 = new widget.TextBox();
+        jLabel44 = new widget.Label();
+        ProsedurSekunder5 = new widget.TextBox();
+        KodeProsedurSekunder5 = new widget.TextBox();
+        KodeProsedurSekunder6 = new widget.TextBox();
+        ProsedurSekunder6 = new widget.TextBox();
+        jLabel45 = new widget.Label();
+        ProsedurSekunder7 = new widget.TextBox();
+        jLabel46 = new widget.Label();
+        KodeProsedurSekunder7 = new widget.TextBox();
+        jLabel47 = new widget.Label();
+        ProsedurSekunder8 = new widget.TextBox();
+        KodeProsedurSekunder8 = new widget.TextBox();
+        KodeProsedurSekunder9 = new widget.TextBox();
+        ProsedurSekunder9 = new widget.TextBox();
+        jLabel48 = new widget.Label();
+        ProsedurSekunder10 = new widget.TextBox();
+        jLabel49 = new widget.Label();
+        KodeProsedurSekunder10 = new widget.TextBox();
+        jLabel50 = new widget.Label();
+        ProsedurSekunder11 = new widget.TextBox();
+        KodeProsedurSekunder11 = new widget.TextBox();
+        KodeProsedurSekunder12 = new widget.TextBox();
+        ProsedurSekunder12 = new widget.TextBox();
+        jLabel51 = new widget.Label();
+        ProsedurSekunder13 = new widget.TextBox();
+        jLabel52 = new widget.Label();
+        KodeProsedurSekunder13 = new widget.TextBox();
+        jLabel53 = new widget.Label();
+        ProsedurSekunder14 = new widget.TextBox();
+        KodeProsedurSekunder14 = new widget.TextBox();
+        KodeProsedurSekunder15 = new widget.TextBox();
+        ProsedurSekunder15 = new widget.TextBox();
+        jLabel54 = new widget.Label();
+        ProsedurSekunder16 = new widget.TextBox();
+        jLabel55 = new widget.Label();
+        KodeProsedurSekunder16 = new widget.TextBox();
+        jLabel56 = new widget.Label();
+        ProsedurSekunder17 = new widget.TextBox();
+        KodeProsedurSekunder17 = new widget.TextBox();
+        KodeProsedurSekunder18 = new widget.TextBox();
+        ProsedurSekunder18 = new widget.TextBox();
+        jLabel57 = new widget.Label();
 
         jPopupMenu1.setName("jPopupMenu1"); // NOI18N
 
@@ -556,6 +512,11 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Data Resume Medis Pasien Rawat Jalan ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
@@ -566,7 +527,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         Scroll.setOpaque(true);
         Scroll.setPreferredSize(new java.awt.Dimension(452, 200));
 
-        tbObat.setAutoCreateRowSorter(true);
+        tbObat.setAutoCreateRowSorter(false);
         tbObat.setToolTipText("Silahkan klik untuk memilih data yang mau diedit ataupun dihapus");
         tbObat.setComponentPopupMenu(jPopupMenu1);
         tbObat.setName("tbObat"); // NOI18N
@@ -724,7 +685,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "31-03-2024" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "14-12-2024" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -738,7 +699,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "31-03-2024" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "14-12-2024" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -828,7 +789,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         FormInput.setBackground(new java.awt.Color(250, 255, 245));
         FormInput.setBorder(null);
         FormInput.setName("FormInput"); // NOI18N
-        FormInput.setPreferredSize(new java.awt.Dimension(100, 651));
+        FormInput.setPreferredSize(new java.awt.Dimension(100, 1125));
         FormInput.setLayout(null);
 
         jLabel4.setText("Keluhan Utama Riwayat Penyakit Yang Positif :");
@@ -1019,7 +980,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         jLabel11.setText("Obat-obatan Waktu Pulang/Nasihat :");
         jLabel11.setName("jLabel11"); // NOI18N
         FormInput.add(jLabel11);
-        jLabel11.setBounds(0, 590, 240, 23);
+        jLabel11.setBounds(10, 1050, 240, 23);
 
         scrollPane6.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         scrollPane6.setName("scrollPane6"); // NOI18N
@@ -1036,7 +997,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         scrollPane6.setViewportView(Obat2an);
 
         FormInput.add(scrollPane6);
-        scrollPane6.setBounds(244, 590, 541, 50);
+        scrollPane6.setBounds(250, 1050, 541, 50);
 
         jLabel29.setText("Diagnosa Akhir :");
         jLabel29.setName("jLabel29"); // NOI18N
@@ -1219,22 +1180,22 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         FormInput.add(label14);
         label14.setBounds(0, 40, 100, 23);
 
-        KodeDokter.setEditable(false);
-        KodeDokter.setName("KodeDokter"); // NOI18N
-        KodeDokter.setPreferredSize(new java.awt.Dimension(80, 23));
-        KodeDokter.addKeyListener(new java.awt.event.KeyAdapter() {
+        KdDokter.setEditable(false);
+        KdDokter.setName("KdDokter"); // NOI18N
+        KdDokter.setPreferredSize(new java.awt.Dimension(80, 23));
+        KdDokter.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
-                KodeDokterKeyPressed(evt);
+                KdDokterKeyPressed(evt);
             }
         });
-        FormInput.add(KodeDokter);
-        KodeDokter.setBounds(104, 40, 141, 23);
+        FormInput.add(KdDokter);
+        KdDokter.setBounds(104, 40, 141, 23);
 
-        NamaDokter.setEditable(false);
-        NamaDokter.setName("NamaDokter"); // NOI18N
-        NamaDokter.setPreferredSize(new java.awt.Dimension(207, 23));
-        FormInput.add(NamaDokter);
-        NamaDokter.setBounds(247, 40, 270, 23);
+        NmDokter.setEditable(false);
+        NmDokter.setName("NmDokter"); // NOI18N
+        NmDokter.setPreferredSize(new java.awt.Dimension(207, 23));
+        FormInput.add(NmDokter);
+        NmDokter.setBounds(247, 40, 270, 23);
 
         BtnDokter.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnDokter.setMnemonic('2');
@@ -1319,7 +1280,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnDokter4);
-        BtnDokter4.setBounds(212, 616, 28, 23);
+        BtnDokter4.setBounds(220, 1080, 28, 23);
 
         BtnDokter5.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnDokter5.setMnemonic('2');
@@ -1347,6 +1308,381 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         FormInput.add(BtnDokter6);
         BtnDokter6.setBounds(212, 153, 28, 23);
 
+        ProsedurSekunder4.setHighlighter(null);
+        ProsedurSekunder4.setName("ProsedurSekunder4"); // NOI18N
+        ProsedurSekunder4.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder4KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder4);
+        ProsedurSekunder4.setBounds(150, 590, 520, 23);
+
+        jLabel43.setText("Prosedur Sekunder 4 :");
+        jLabel43.setName("jLabel43"); // NOI18N
+        FormInput.add(jLabel43);
+        jLabel43.setBounds(0, 590, 145, 23);
+
+        KodeProsedurSekunder4.setHighlighter(null);
+        KodeProsedurSekunder4.setName("KodeProsedurSekunder4"); // NOI18N
+        KodeProsedurSekunder4.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder4KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder4);
+        KodeProsedurSekunder4.setBounds(710, 590, 75, 23);
+
+        jLabel44.setText("Prosedur Sekunder 5 :");
+        jLabel44.setName("jLabel44"); // NOI18N
+        FormInput.add(jLabel44);
+        jLabel44.setBounds(0, 620, 145, 23);
+
+        ProsedurSekunder5.setHighlighter(null);
+        ProsedurSekunder5.setName("ProsedurSekunder5"); // NOI18N
+        ProsedurSekunder5.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder5KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder5);
+        ProsedurSekunder5.setBounds(150, 620, 520, 23);
+
+        KodeProsedurSekunder5.setHighlighter(null);
+        KodeProsedurSekunder5.setName("KodeProsedurSekunder5"); // NOI18N
+        KodeProsedurSekunder5.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder5KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder5);
+        KodeProsedurSekunder5.setBounds(710, 620, 75, 23);
+
+        KodeProsedurSekunder6.setHighlighter(null);
+        KodeProsedurSekunder6.setName("KodeProsedurSekunder6"); // NOI18N
+        KodeProsedurSekunder6.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder6KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder6);
+        KodeProsedurSekunder6.setBounds(710, 650, 75, 23);
+
+        ProsedurSekunder6.setHighlighter(null);
+        ProsedurSekunder6.setName("ProsedurSekunder6"); // NOI18N
+        ProsedurSekunder6.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder6KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder6);
+        ProsedurSekunder6.setBounds(150, 650, 520, 23);
+
+        jLabel45.setText("Prosedur Sekunder 6 :");
+        jLabel45.setName("jLabel45"); // NOI18N
+        FormInput.add(jLabel45);
+        jLabel45.setBounds(0, 650, 145, 23);
+
+        ProsedurSekunder7.setHighlighter(null);
+        ProsedurSekunder7.setName("ProsedurSekunder7"); // NOI18N
+        ProsedurSekunder7.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder7KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder7);
+        ProsedurSekunder7.setBounds(150, 680, 520, 23);
+
+        jLabel46.setText("Prosedur Sekunder 7 :");
+        jLabel46.setName("jLabel46"); // NOI18N
+        FormInput.add(jLabel46);
+        jLabel46.setBounds(0, 680, 145, 23);
+
+        KodeProsedurSekunder7.setHighlighter(null);
+        KodeProsedurSekunder7.setName("KodeProsedurSekunder7"); // NOI18N
+        KodeProsedurSekunder7.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder7KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder7);
+        KodeProsedurSekunder7.setBounds(710, 680, 75, 23);
+
+        jLabel47.setText("Prosedur Sekunder 8 :");
+        jLabel47.setName("jLabel47"); // NOI18N
+        FormInput.add(jLabel47);
+        jLabel47.setBounds(0, 710, 145, 23);
+
+        ProsedurSekunder8.setHighlighter(null);
+        ProsedurSekunder8.setName("ProsedurSekunder8"); // NOI18N
+        ProsedurSekunder8.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder8KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder8);
+        ProsedurSekunder8.setBounds(150, 710, 520, 23);
+
+        KodeProsedurSekunder8.setHighlighter(null);
+        KodeProsedurSekunder8.setName("KodeProsedurSekunder8"); // NOI18N
+        KodeProsedurSekunder8.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder8KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder8);
+        KodeProsedurSekunder8.setBounds(710, 710, 75, 23);
+
+        KodeProsedurSekunder9.setHighlighter(null);
+        KodeProsedurSekunder9.setName("KodeProsedurSekunder9"); // NOI18N
+        KodeProsedurSekunder9.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder9KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder9);
+        KodeProsedurSekunder9.setBounds(710, 740, 75, 23);
+
+        ProsedurSekunder9.setHighlighter(null);
+        ProsedurSekunder9.setName("ProsedurSekunder9"); // NOI18N
+        ProsedurSekunder9.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder9KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder9);
+        ProsedurSekunder9.setBounds(150, 740, 520, 23);
+
+        jLabel48.setText("Prosedur Sekunder 9 :");
+        jLabel48.setName("jLabel48"); // NOI18N
+        FormInput.add(jLabel48);
+        jLabel48.setBounds(0, 740, 145, 23);
+
+        ProsedurSekunder10.setHighlighter(null);
+        ProsedurSekunder10.setName("ProsedurSekunder10"); // NOI18N
+        ProsedurSekunder10.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder10KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder10);
+        ProsedurSekunder10.setBounds(150, 770, 520, 23);
+
+        jLabel49.setText("Prosedur Sekunder 10 :");
+        jLabel49.setName("jLabel49"); // NOI18N
+        FormInput.add(jLabel49);
+        jLabel49.setBounds(0, 770, 145, 23);
+
+        KodeProsedurSekunder10.setHighlighter(null);
+        KodeProsedurSekunder10.setName("KodeProsedurSekunder10"); // NOI18N
+        KodeProsedurSekunder10.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder10KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder10);
+        KodeProsedurSekunder10.setBounds(710, 770, 75, 23);
+
+        jLabel50.setText("Prosedur Sekunder 11 :");
+        jLabel50.setName("jLabel50"); // NOI18N
+        FormInput.add(jLabel50);
+        jLabel50.setBounds(0, 800, 145, 23);
+
+        ProsedurSekunder11.setHighlighter(null);
+        ProsedurSekunder11.setName("ProsedurSekunder11"); // NOI18N
+        ProsedurSekunder11.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder11KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder11);
+        ProsedurSekunder11.setBounds(150, 800, 520, 23);
+
+        KodeProsedurSekunder11.setHighlighter(null);
+        KodeProsedurSekunder11.setName("KodeProsedurSekunder11"); // NOI18N
+        KodeProsedurSekunder11.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder11KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder11);
+        KodeProsedurSekunder11.setBounds(710, 800, 75, 23);
+
+        KodeProsedurSekunder12.setHighlighter(null);
+        KodeProsedurSekunder12.setName("KodeProsedurSekunder12"); // NOI18N
+        KodeProsedurSekunder12.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder12KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder12);
+        KodeProsedurSekunder12.setBounds(710, 830, 75, 23);
+
+        ProsedurSekunder12.setHighlighter(null);
+        ProsedurSekunder12.setName("ProsedurSekunder12"); // NOI18N
+        ProsedurSekunder12.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder12KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder12);
+        ProsedurSekunder12.setBounds(150, 830, 520, 23);
+
+        jLabel51.setText("Prosedur Sekunder 12 :");
+        jLabel51.setName("jLabel51"); // NOI18N
+        FormInput.add(jLabel51);
+        jLabel51.setBounds(0, 830, 145, 23);
+
+        ProsedurSekunder13.setHighlighter(null);
+        ProsedurSekunder13.setName("ProsedurSekunder13"); // NOI18N
+        ProsedurSekunder13.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder13KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder13);
+        ProsedurSekunder13.setBounds(150, 860, 520, 23);
+
+        jLabel52.setText("Prosedur Sekunder 13 :");
+        jLabel52.setName("jLabel52"); // NOI18N
+        FormInput.add(jLabel52);
+        jLabel52.setBounds(0, 860, 145, 23);
+
+        KodeProsedurSekunder13.setHighlighter(null);
+        KodeProsedurSekunder13.setName("KodeProsedurSekunder13"); // NOI18N
+        KodeProsedurSekunder13.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder13KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder13);
+        KodeProsedurSekunder13.setBounds(710, 860, 75, 23);
+
+        jLabel53.setText("Prosedur Sekunder 14 :");
+        jLabel53.setName("jLabel53"); // NOI18N
+        FormInput.add(jLabel53);
+        jLabel53.setBounds(0, 890, 145, 23);
+
+        ProsedurSekunder14.setHighlighter(null);
+        ProsedurSekunder14.setName("ProsedurSekunder14"); // NOI18N
+        ProsedurSekunder14.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder14KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder14);
+        ProsedurSekunder14.setBounds(150, 890, 520, 23);
+
+        KodeProsedurSekunder14.setHighlighter(null);
+        KodeProsedurSekunder14.setName("KodeProsedurSekunder14"); // NOI18N
+        KodeProsedurSekunder14.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder14KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder14);
+        KodeProsedurSekunder14.setBounds(710, 890, 75, 23);
+
+        KodeProsedurSekunder15.setHighlighter(null);
+        KodeProsedurSekunder15.setName("KodeProsedurSekunder15"); // NOI18N
+        KodeProsedurSekunder15.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder15KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder15);
+        KodeProsedurSekunder15.setBounds(710, 920, 75, 23);
+
+        ProsedurSekunder15.setHighlighter(null);
+        ProsedurSekunder15.setName("ProsedurSekunder15"); // NOI18N
+        ProsedurSekunder15.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder15KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder15);
+        ProsedurSekunder15.setBounds(150, 920, 520, 23);
+
+        jLabel54.setText("Prosedur Sekunder 15 :");
+        jLabel54.setName("jLabel54"); // NOI18N
+        FormInput.add(jLabel54);
+        jLabel54.setBounds(0, 920, 145, 23);
+
+        ProsedurSekunder16.setHighlighter(null);
+        ProsedurSekunder16.setName("ProsedurSekunder16"); // NOI18N
+        ProsedurSekunder16.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder16KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder16);
+        ProsedurSekunder16.setBounds(150, 950, 520, 23);
+
+        jLabel55.setText("Prosedur Sekunder 16 :");
+        jLabel55.setName("jLabel55"); // NOI18N
+        FormInput.add(jLabel55);
+        jLabel55.setBounds(0, 950, 145, 23);
+
+        KodeProsedurSekunder16.setHighlighter(null);
+        KodeProsedurSekunder16.setName("KodeProsedurSekunder16"); // NOI18N
+        KodeProsedurSekunder16.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder16KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder16);
+        KodeProsedurSekunder16.setBounds(710, 950, 75, 23);
+
+        jLabel56.setText("Prosedur Sekunder 17 :");
+        jLabel56.setName("jLabel56"); // NOI18N
+        FormInput.add(jLabel56);
+        jLabel56.setBounds(0, 980, 145, 23);
+
+        ProsedurSekunder17.setHighlighter(null);
+        ProsedurSekunder17.setName("ProsedurSekunder17"); // NOI18N
+        ProsedurSekunder17.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder17KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder17);
+        ProsedurSekunder17.setBounds(150, 980, 520, 23);
+
+        KodeProsedurSekunder17.setHighlighter(null);
+        KodeProsedurSekunder17.setName("KodeProsedurSekunder17"); // NOI18N
+        KodeProsedurSekunder17.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder17KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder17);
+        KodeProsedurSekunder17.setBounds(710, 980, 75, 23);
+
+        KodeProsedurSekunder18.setHighlighter(null);
+        KodeProsedurSekunder18.setName("KodeProsedurSekunder18"); // NOI18N
+        KodeProsedurSekunder18.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KodeProsedurSekunder18KeyPressed(evt);
+            }
+        });
+        FormInput.add(KodeProsedurSekunder18);
+        KodeProsedurSekunder18.setBounds(710, 1010, 75, 23);
+
+        ProsedurSekunder18.setHighlighter(null);
+        ProsedurSekunder18.setName("ProsedurSekunder18"); // NOI18N
+        ProsedurSekunder18.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                ProsedurSekunder18KeyPressed(evt);
+            }
+        });
+        FormInput.add(ProsedurSekunder18);
+        ProsedurSekunder18.setBounds(150, 1010, 520, 23);
+
+        jLabel57.setText("Prosedur Sekunder 18 :");
+        jLabel57.setName("jLabel57"); // NOI18N
+        FormInput.add(jLabel57);
+        jLabel57.setBounds(0, 1010, 145, 23);
+
         scrollInput.setViewportView(FormInput);
 
         PanelInput.add(scrollInput, java.awt.BorderLayout.CENTER);
@@ -1361,7 +1697,6 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
     private void TNoRwKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TNoRwKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_PAGE_DOWN){
             isRawat();
-            isPsien();
         }else{            
             Valid.pindah(evt,TCari,BtnDokter);
         }
@@ -1374,7 +1709,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
         if(TNoRw.getText().equals("")||TNoRM.getText().equals("")||TPasien.getText().equals("")){
             Valid.textKosong(TNoRw,"Pasien");
-        }else if(KodeDokter.getText().equals("")||NamaDokter.getText().equals("")){
+        }else if(KdDokter.getText().equals("")||NmDokter.getText().equals("")){
             Valid.textKosong(BtnDokter,"Dokter Penanggung Jawab");
         }else if(Keluhan.getText().equals("")){
             Valid.textKosong(Keluhan,"Keluhan utama riwayat penyakit yang postif");
@@ -1383,20 +1718,32 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         }else if(DiagnosaUtama.getText().equals("")){
             Valid.textKosong(DiagnosaUtama,"Diagnosa Utama");
         }else{
-            if(Sequel.menyimpantf("resume_pasien","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","No.Rawat",26,new String[]{
-                    TNoRw.getText(),KodeDokter.getText(),Keluhan.getText(),JalannyaPenyakit.getText(),PemeriksaanPenunjang.getText(),HasilLaborat.getText(), 
+            if(Sequel.menyimpantf("resume_pasien","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","No.Rawat",56,new String[]{
+                    TNoRw.getText(),KdDokter.getText(),Keluhan.getText(),JalannyaPenyakit.getText(),PemeriksaanPenunjang.getText(),HasilLaborat.getText(), 
                     DiagnosaUtama.getText(),KodeDiagnosaUtama.getText(),DiagnosaSekunder1.getText(),KodeDiagnosaSekunder1.getText(),DiagnosaSekunder2.getText(), 
                     KodeDiagnosaSekunder2.getText(),DiagnosaSekunder3.getText(),KodeDiagnosaSekunder3.getText(),DiagnosaSekunder4.getText(),KodeDiagnosaSekunder4.getText(), 
                     ProsedurUtama.getText(),KodeProsedurUtama.getText(),ProsedurSekunder1.getText(),KodeProsedurSekunder1.getText(),ProsedurSekunder2.getText(), 
-                    KodeProsedurSekunder2.getText(),ProsedurSekunder3.getText(),KodeProsedurSekunder3.getText(),Kondisi.getSelectedItem().toString(),Obat2an.getText()
+                    KodeProsedurSekunder2.getText(),ProsedurSekunder3.getText(),KodeProsedurSekunder3.getText(),
+                    ProsedurSekunder4.getText(),KodeProsedurSekunder4.getText(),ProsedurSekunder5.getText(),KodeProsedurSekunder5.getText(),
+                    ProsedurSekunder6.getText(),KodeProsedurSekunder6.getText(),ProsedurSekunder7.getText(),KodeProsedurSekunder7.getText(),ProsedurSekunder8.getText(),KodeProsedurSekunder8.getText(),
+                    ProsedurSekunder9.getText(),KodeProsedurSekunder9.getText(),ProsedurSekunder10.getText(),KodeProsedurSekunder10.getText(),ProsedurSekunder11.getText(),KodeProsedurSekunder11.getText(),
+                    ProsedurSekunder12.getText(),KodeProsedurSekunder12.getText(),ProsedurSekunder13.getText(),KodeProsedurSekunder13.getText(),ProsedurSekunder14.getText(),KodeProsedurSekunder14.getText(),
+                    ProsedurSekunder15.getText(),KodeProsedurSekunder15.getText(),ProsedurSekunder16.getText(),KodeProsedurSekunder16.getText(),
+                    ProsedurSekunder17.getText(),KodeProsedurSekunder17.getText(),ProsedurSekunder18.getText(),KodeProsedurSekunder18.getText(),
+                    Kondisi.getSelectedItem().toString(),Obat2an.getText()
                 })==true){
-                tabMode.addRow(new String[]{
-                    Tanggal.getText(),TNoRw.getText(),TNoRM.getText(),TPasien.getText(),KodeDokter.getText(),NamaDokter.getText(),Kondisi.getSelectedItem().toString(),
+                tabMode.addRow(new Object[]{
+                    Tanggal.getText(),TNoRw.getText(),TNoRM.getText(),TPasien.getText(),KdDokter.getText(),NmDokter.getText(),Kondisi.getSelectedItem().toString(),
                     Keluhan.getText(),JalannyaPenyakit.getText(),PemeriksaanPenunjang.getText(),HasilLaborat.getText(),DiagnosaUtama.getText(),KodeDiagnosaUtama.getText(),
                     DiagnosaSekunder1.getText(),KodeDiagnosaSekunder1.getText(),DiagnosaSekunder2.getText(),KodeDiagnosaSekunder2.getText(),DiagnosaSekunder3.getText(),
                     KodeDiagnosaSekunder3.getText(),DiagnosaSekunder4.getText(),KodeDiagnosaSekunder4.getText(),ProsedurUtama.getText(),KodeProsedurUtama.getText(),
                     ProsedurSekunder1.getText(),KodeProsedurSekunder1.getText(),ProsedurSekunder2.getText(),KodeProsedurSekunder2.getText(),ProsedurSekunder3.getText(),
-                    KodeProsedurSekunder3.getText(),Obat2an.getText()
+                    KodeProsedurSekunder3.getText(),ProsedurSekunder4.getText(),KodeProsedurSekunder4.getText(),ProsedurSekunder5.getText(),KodeProsedurSekunder5.getText(),
+                    ProsedurSekunder6.getText(),KodeProsedurSekunder6.getText(),ProsedurSekunder7.getText(),KodeProsedurSekunder7.getText(),ProsedurSekunder8.getText(),KodeProsedurSekunder8.getText(),
+                    ProsedurSekunder9.getText(),KodeProsedurSekunder9.getText(),ProsedurSekunder10.getText(),KodeProsedurSekunder10.getText(),ProsedurSekunder11.getText(),KodeProsedurSekunder11.getText(),
+                    ProsedurSekunder12.getText(),KodeProsedurSekunder12.getText(),ProsedurSekunder13.getText(),KodeProsedurSekunder13.getText(),ProsedurSekunder14.getText(),KodeProsedurSekunder14.getText(),
+                    ProsedurSekunder15.getText(),KodeProsedurSekunder15.getText(),ProsedurSekunder16.getText(),KodeProsedurSekunder16.getText(),
+                    ProsedurSekunder17.getText(),KodeProsedurSekunder17.getText(),ProsedurSekunder18.getText(),KodeProsedurSekunder18.getText(),Obat2an.getText()
                 });
                 LCount.setText(""+tabMode.getRowCount());
                 emptTeks();
@@ -1429,7 +1776,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
             if(akses.getkode().equals("Admin Utama")){
                 hapus();
             }else{
-                if(KodeDokter.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),4).toString())){
+                if(KdDokter.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),4).toString())){
                     hapus();
                 }else{
                     JOptionPane.showMessageDialog(null,"Hanya bisa dihapus oleh dokter yang bersangkutan..!!");
@@ -1452,7 +1799,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
     private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnEditActionPerformed
         if(TNoRw.getText().equals("")||TNoRM.getText().equals("")||TPasien.getText().equals("")){
             Valid.textKosong(TNoRw,"Pasien");
-        }else if(KodeDokter.getText().equals("")||NamaDokter.getText().equals("")){
+        }else if(KdDokter.getText().equals("")||NmDokter.getText().equals("")){
             Valid.textKosong(BtnDokter,"Dokter Penanggung Jawab");
         }else if(Keluhan.getText().equals("")){
             Valid.textKosong(Keluhan,"Keluhan utama riwayat penyakit yang postif");
@@ -1465,7 +1812,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
                 if(akses.getkode().equals("Admin Utama")){
                     ganti();
                 }else{
-                    if(KodeDokter.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),4).toString())){
+                    if(KdDokter.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),4).toString())){
                         ganti();
                     }else{
                         JOptionPane.showMessageDialog(null,"Hanya bisa diganti oleh dokter yang bersangkutan..!!");
@@ -1486,12 +1833,6 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnEditKeyPressed
 
     private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
-        dokter.dispose();
-        carikeluhan.dispose();
-        carilaborat.dispose();
-        cariobat.dispose();
-        cariradiologi.dispose();
-        penyakit.dispose();
         dispose();
 }//GEN-LAST:event_BtnKeluarActionPerformed
 
@@ -1527,6 +1868,14 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
                         "resume_pasien.diagnosa_sekunder3,resume_pasien.kd_diagnosa_sekunder3,resume_pasien.diagnosa_sekunder4,resume_pasien.kd_diagnosa_sekunder4, "+
                         "resume_pasien.prosedur_utama,resume_pasien.kd_prosedur_utama,resume_pasien.prosedur_sekunder,resume_pasien.kd_prosedur_sekunder, "+
                         "resume_pasien.prosedur_sekunder2,resume_pasien.kd_prosedur_sekunder2,resume_pasien.prosedur_sekunder3,resume_pasien.kd_prosedur_sekunder3, "+
+                        "resume_pasien.prosedur_sekunder4,resume_pasien.kd_prosedur_sekunder4,resume_pasien.prosedur_sekunder5,resume_pasien.kd_prosedur_sekunder5,"+
+                        "resume_pasien.prosedur_sekunder6,resume_pasien.kd_prosedur_sekunder6,resume_pasien.prosedur_sekunder7,resume_pasien.kd_prosedur_sekunder7,"+
+                        "resume_pasien.prosedur_sekunder8,resume_pasien.kd_prosedur_sekunder8,resume_pasien.prosedur_sekunder9,resume_pasien.kd_prosedur_sekunder9,"+
+                        "resume_pasien.prosedur_sekunder10,resume_pasien.kd_prosedur_sekunder10,resume_pasien.prosedur_sekunder11,resume_pasien.kd_prosedur_sekunder11,"+
+                        "resume_pasien.prosedur_sekunder12,resume_pasien.kd_prosedur_sekunder12,resume_pasien.prosedur_sekunder13,resume_pasien.kd_prosedur_sekunder13,"+
+                        "resume_pasien.prosedur_sekunder14,resume_pasien.kd_prosedur_sekunder14,resume_pasien.prosedur_sekunder15,resume_pasien.kd_prosedur_sekunder15,"+
+                        "resume_pasien.prosedur_sekunder16,resume_pasien.kd_prosedur_sekunder16,resume_pasien.prosedur_sekunder17,resume_pasien.kd_prosedur_sekunder17,"+
+                        "resume_pasien.prosedur_sekunder18,resume_pasien.kd_prosedur_sekunder18,"+
                         "resume_pasien.obat_pulang from resume_pasien inner join reg_periksa on resume_pasien.no_rawat=reg_periksa.no_rawat  "+
                         "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join dokter on resume_pasien.kd_dokter=dokter.kd_dokter "+
                         "where reg_periksa.tgl_registrasi between '"+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+"' and '"+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+"' "+
@@ -1540,6 +1889,14 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
                         "resume_pasien.diagnosa_sekunder3,resume_pasien.kd_diagnosa_sekunder3,resume_pasien.diagnosa_sekunder4,resume_pasien.kd_diagnosa_sekunder4, "+
                         "resume_pasien.prosedur_utama,resume_pasien.kd_prosedur_utama,resume_pasien.prosedur_sekunder,resume_pasien.kd_prosedur_sekunder, "+
                         "resume_pasien.prosedur_sekunder2,resume_pasien.kd_prosedur_sekunder2,resume_pasien.prosedur_sekunder3,resume_pasien.kd_prosedur_sekunder3, "+
+                        "resume_pasien.prosedur_sekunder4,resume_pasien.kd_prosedur_sekunder4,resume_pasien.prosedur_sekunder5,resume_pasien.kd_prosedur_sekunder5,"+
+                        "resume_pasien.prosedur_sekunder6,resume_pasien.kd_prosedur_sekunder6,resume_pasien.prosedur_sekunder7,resume_pasien.kd_prosedur_sekunder7,"+
+                        "resume_pasien.prosedur_sekunder8,resume_pasien.kd_prosedur_sekunder8,resume_pasien.prosedur_sekunder9,resume_pasien.kd_prosedur_sekunder9,"+
+                        "resume_pasien.prosedur_sekunder10,resume_pasien.kd_prosedur_sekunder10,resume_pasien.prosedur_sekunder11,resume_pasien.kd_prosedur_sekunder11,"+
+                        "resume_pasien.prosedur_sekunder12,resume_pasien.kd_prosedur_sekunder12,resume_pasien.prosedur_sekunder13,resume_pasien.kd_prosedur_sekunder13,"+
+                        "resume_pasien.prosedur_sekunder14,resume_pasien.kd_prosedur_sekunder14,resume_pasien.prosedur_sekunder15,resume_pasien.kd_prosedur_sekunder15,"+
+                        "resume_pasien.prosedur_sekunder16,resume_pasien.kd_prosedur_sekunder16,resume_pasien.prosedur_sekunder17,resume_pasien.kd_prosedur_sekunder17,"+
+                        "resume_pasien.prosedur_sekunder18,resume_pasien.kd_prosedur_sekunder18,"+
                         "resume_pasien.obat_pulang from resume_pasien inner join reg_periksa on resume_pasien.no_rawat=reg_periksa.no_rawat  "+
                         "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join dokter on resume_pasien.kd_dokter=dokter.kd_dokter "+
                         "where reg_periksa.tgl_registrasi between '"+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+"' and '"+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+"' and "+
@@ -1574,7 +1931,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -1587,12 +1944,12 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            tampil();
+            runBackground(() ->tampil());
             TCari.setText("");
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
@@ -1702,15 +2059,34 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         Valid.pindah(evt,KodeProsedurSekunder2,KodeProsedurSekunder3);
     }//GEN-LAST:event_ProsedurSekunder3KeyPressed
 
-    private void KodeDokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeDokterKeyPressed
+    private void KdDokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KdDokterKeyPressed
         Valid.pindah(evt,TCari,Kondisi);
-    }//GEN-LAST:event_KodeDokterKeyPressed
+    }//GEN-LAST:event_KdDokterKeyPressed
 
     private void BtnDokterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnDokterActionPerformed
-        dokter.emptTeks();
+        if (dokter == null || !dokter.isDisplayable()) {
+            dokter=new DlgCariDokter(null,false);
+            dokter.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            dokter.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(dokter.getTable().getSelectedRow()!= -1){        
+                         KdDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
+                         NmDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                    }  
+                    BtnDokter.requestFocus();
+                    dokter=null;
+                }
+            });
+            dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            dokter.setLocationRelativeTo(internalFrame1);
+        }   
+        if (dokter == null) return;
         dokter.isCek();
-        dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        dokter.setLocationRelativeTo(internalFrame1);
+        if (dokter.isVisible()) {
+            dokter.toFront();
+            return;
+        }
         dokter.setVisible(true);
     }//GEN-LAST:event_BtnDokterActionPerformed
 
@@ -1719,7 +2095,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
     }//GEN-LAST:event_BtnDokterKeyPressed
 
     private void KondisiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KondisiKeyPressed
-        Valid.pindah(evt, KodeDokter, Keluhan);
+        Valid.pindah(evt, KdDokter, Keluhan);
     }//GEN-LAST:event_KondisiKeyPressed
 
     private void KeluhanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KeluhanKeyPressed
@@ -1804,6 +2180,28 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         if(TNoRw.getText().equals("")&&TNoRM.getText().equals("")){
             JOptionPane.showMessageDialog(null,"Pasien masih kosong...!!!");
         }else{
+            RMCariKeluhan carikeluhan=new RMCariKeluhan(null,false);
+            carikeluhan.addWindowListener(new WindowListener() {
+                @Override
+                public void windowOpened(WindowEvent e) {}
+                @Override
+                public void windowClosing(WindowEvent e) {}
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(carikeluhan.getTable().getSelectedRow()!= -1){
+                        Keluhan.append(carikeluhan.getTable().getValueAt(carikeluhan.getTable().getSelectedRow(),2).toString()+", ");
+                        Keluhan.requestFocus();
+                    }
+                }
+                @Override
+                public void windowIconified(WindowEvent e) {}
+                @Override
+                public void windowDeiconified(WindowEvent e) {}
+                @Override
+                public void windowActivated(WindowEvent e) {}
+                @Override
+                public void windowDeactivated(WindowEvent e) {}
+            });
             carikeluhan.setNoRawat(TNoRw.getText());
             carikeluhan.tampil();
             carikeluhan.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
@@ -1816,6 +2214,28 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         if(TNoRw.getText().equals("")&&TNoRM.getText().equals("")){
             JOptionPane.showMessageDialog(null,"Pasien masih kosong...!!!");
         }else{
+            RMCariHasilRadiologi cariradiologi=new RMCariHasilRadiologi(null,false);
+            cariradiologi.addWindowListener(new WindowListener() {
+                @Override
+                public void windowOpened(WindowEvent e) {}
+                @Override
+                public void windowClosing(WindowEvent e) {}
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(cariradiologi.getTable().getSelectedRow()!= -1){
+                        PemeriksaanPenunjang.append(cariradiologi.getTable().getValueAt(cariradiologi.getTable().getSelectedRow(),2).toString()+", ");
+                        PemeriksaanPenunjang.requestFocus();
+                    }
+                }
+                @Override
+                public void windowIconified(WindowEvent e) {}
+                @Override
+                public void windowDeiconified(WindowEvent e) {}
+                @Override
+                public void windowActivated(WindowEvent e) {}
+                @Override
+                public void windowDeactivated(WindowEvent e) {}
+            });
             cariradiologi.setNoRawat(TNoRw.getText());
             cariradiologi.tampil();
             cariradiologi.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
@@ -1828,6 +2248,34 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         if(TNoRw.getText().equals("")&&TNoRM.getText().equals("")){
             JOptionPane.showMessageDialog(null,"Pasien masih kosong...!!!");
         }else{
+            RMCariHasilLaborat carilaborat=new RMCariHasilLaborat(null,false);
+            carilaborat.getTable().addKeyListener(new KeyListener() {
+                @Override
+                public void keyTyped(KeyEvent e) {}
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        if(carilaborat.getTable().getSelectedRow()!= -1){
+                            HasilLaborat.append(carilaborat.getTable().getValueAt(carilaborat.getTable().getSelectedRow(),3).toString()+", ");
+                            HasilLaborat.requestFocus();
+                        }
+                    }
+                }
+                @Override
+                public void keyReleased(KeyEvent e) {}
+            }); 
+
+            carilaborat.BtnKeluar.addActionListener(new ActionListener(){
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    for (i= 0; i < carilaborat.getTable().getRowCount(); i++) {
+                        if(carilaborat.getTable().getValueAt(i,0).toString().equals("true")){
+                            HasilLaborat.append(carilaborat.getTable().getValueAt(i,3).toString()+", ");
+                        }
+                    }
+                    HasilLaborat.requestFocus();
+                }
+            });
             carilaborat.setNoRawat(TNoRw.getText());
             carilaborat.tampil();
             carilaborat.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
@@ -1841,11 +2289,29 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
             JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu pasien...!!!");
             TCari.requestFocus();
         }else{
+            DlgDiagnosaPenyakit penyakit=new DlgDiagnosaPenyakit(null,false);
+                penyakit.addWindowListener(new WindowListener() {
+                @Override
+                public void windowOpened(WindowEvent e) {}
+                @Override
+                public void windowClosing(WindowEvent e) {}
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    runBackground(() ->tampil());
+                }
+                @Override
+                public void windowIconified(WindowEvent e) {}
+                @Override
+                public void windowDeiconified(WindowEvent e) {}
+                @Override
+                public void windowActivated(WindowEvent e) {}
+                @Override
+                public void windowDeactivated(WindowEvent e) {}
+            });
             penyakit.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
             penyakit.setLocationRelativeTo(internalFrame1);
             penyakit.isCek();
             penyakit.setNoRm(TNoRw.getText(),DTPCari1.getDate(),DTPCari2.getDate(),Sequel.cariIsi("select reg_periksa.status_lanjut from reg_periksa where reg_periksa.no_rawat=?",TNoRw.getText()));
-            penyakit.panelDiagnosa1.tampil();
             penyakit.setVisible(true);
         }
     }//GEN-LAST:event_MnInputDiagnosaActionPerformed
@@ -1854,6 +2320,34 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         if(TNoRw.getText().equals("")&&TNoRM.getText().equals("")){
             JOptionPane.showMessageDialog(null,"Pasien masih kosong...!!!");
         }else{
+            RMCariJumlahObat cariobat=new RMCariJumlahObat(null,false);
+            cariobat.getTable().addKeyListener(new KeyListener() {
+                @Override
+                public void keyTyped(KeyEvent e) {}
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        if(cariobat.getTable().getSelectedRow()!= -1){
+                            Obat2an.append(cariobat.getTable().getValueAt(cariobat.getTable().getSelectedRow(),3).toString()+", ");
+                            Obat2an.requestFocus();
+                        }
+                    }
+                }
+                @Override
+                public void keyReleased(KeyEvent e) {}
+            }); 
+
+            cariobat.BtnKeluar.addActionListener(new ActionListener(){
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    for (i= 0; i < cariobat.getTable().getRowCount(); i++) {
+                        if(cariobat.getTable().getValueAt(i,0).toString().equals("true")){
+                            Obat2an.append(cariobat.getTable().getValueAt(i,3).toString()+", ");
+                        }
+                    }
+                    Obat2an.requestFocus();
+                }
+            });
             cariobat.setNoRawat(TNoRw.getText());
             cariobat.tampil();
             cariobat.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
@@ -1966,9 +2460,9 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
             param.put("logo",Sequel.cariGambar("select setting.logo from setting"));
             Valid.MyReportqry("rptSBPK.jasper","report","::[ Surat Bukti Pelayanan Kesehatan ]::",
                 "select reg_periksa.no_reg,reg_periksa.no_rawat,reg_periksa.tgl_registrasi,"+
-                "reg_periksa.jam_reg, reg_periksa.kd_dokter,dokter.nm_dokter,reg_periksa.no_rkm_medis,pasien.nm_pasien,pasien.jk,concat(reg_periksa.umurdaftar,' ',reg_periksa.sttsumur)as umur,poliklinik.nm_poli," +
+                "reg_periksa.jam_reg, reg_periksa.kd_dokter,dokter.nm_dokter,dokter.no_ijn_praktek,reg_periksa.no_rkm_medis,pasien.nm_pasien,pasien.jk,concat(reg_periksa.umurdaftar,' ',reg_periksa.sttsumur)as umur,poliklinik.nm_poli," +
                 "reg_periksa.p_jawab,reg_periksa.almt_pj,reg_periksa.hubunganpj,reg_periksa.biaya_reg," +
-                "reg_periksa.stts_daftar,penjab.png_jawab,pasien.no_peserta,pasien.tgl_lahir " +
+                "reg_periksa.stts_daftar,penjab.png_jawab,pasien.no_peserta,pasien.tgl_lahir,pasien.tmp_lahir " +
                 "from reg_periksa inner join dokter inner join pasien inner join poliklinik inner join penjab " +
                 "on reg_periksa.kd_dokter=dokter.kd_dokter and reg_periksa.no_rkm_medis=pasien.no_rkm_medis and reg_periksa.kd_pj=penjab.kd_pj and reg_periksa.kd_poli=poliklinik.kd_poli "+
                 "where reg_periksa.no_rawat='"+TNoRw.getText()+"' ",param);
@@ -2022,6 +2516,28 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         if(TNoRw.getText().equals("")&&TNoRM.getText().equals("")){
             JOptionPane.showMessageDialog(null,"Pasien masih kosong...!!!");
         }else{
+            RMCariPemeriksaan caripemeriksaan=new RMCariPemeriksaan(null,false);
+            caripemeriksaan.addWindowListener(new WindowListener() {
+                @Override
+                public void windowOpened(WindowEvent e) {}
+                @Override
+                public void windowClosing(WindowEvent e) {}
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(caripemeriksaan.getTable().getSelectedRow()!= -1){
+                        Keluhan.append(caripemeriksaan.getTable().getValueAt(caripemeriksaan.getTable().getSelectedRow(),2).toString()+", ");
+                        Keluhan.requestFocus();
+                    }
+                }
+                @Override
+                public void windowIconified(WindowEvent e) {}
+                @Override
+                public void windowDeiconified(WindowEvent e) {}
+                @Override
+                public void windowActivated(WindowEvent e) {}
+                @Override
+                public void windowDeactivated(WindowEvent e) {}
+            });
             caripemeriksaan.setNoRawat(TNoRw.getText());
             caripemeriksaan.tampil();
             caripemeriksaan.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
@@ -2039,6 +2555,151 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         resume.setVisible(true);
         this.setCursor(Cursor.getDefaultCursor());
     }//GEN-LAST:event_BtnDokter6ActionPerformed
+
+    private void ProsedurSekunder4KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder4KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder4KeyPressed
+
+    private void KodeProsedurSekunder4KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder4KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder4KeyPressed
+
+    private void ProsedurSekunder5KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder5KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder5KeyPressed
+
+    private void KodeProsedurSekunder5KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder5KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder5KeyPressed
+
+    private void KodeProsedurSekunder6KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder6KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder6KeyPressed
+
+    private void ProsedurSekunder6KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder6KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder6KeyPressed
+
+    private void ProsedurSekunder7KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder7KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder7KeyPressed
+
+    private void KodeProsedurSekunder7KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder7KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder7KeyPressed
+
+    private void ProsedurSekunder8KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder8KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder8KeyPressed
+
+    private void KodeProsedurSekunder8KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder8KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder8KeyPressed
+
+    private void KodeProsedurSekunder9KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder9KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder9KeyPressed
+
+    private void ProsedurSekunder9KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder9KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder9KeyPressed
+
+    private void ProsedurSekunder10KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder10KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder10KeyPressed
+
+    private void KodeProsedurSekunder10KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder10KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder10KeyPressed
+
+    private void ProsedurSekunder11KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder11KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder11KeyPressed
+
+    private void KodeProsedurSekunder11KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder11KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder11KeyPressed
+
+    private void KodeProsedurSekunder12KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder12KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder12KeyPressed
+
+    private void ProsedurSekunder12KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder12KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder12KeyPressed
+
+    private void ProsedurSekunder13KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder13KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder13KeyPressed
+
+    private void KodeProsedurSekunder13KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder13KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder13KeyPressed
+
+    private void ProsedurSekunder14KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder14KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder14KeyPressed
+
+    private void KodeProsedurSekunder14KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder14KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder14KeyPressed
+
+    private void KodeProsedurSekunder15KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder15KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder15KeyPressed
+
+    private void ProsedurSekunder15KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder15KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder15KeyPressed
+
+    private void ProsedurSekunder16KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder16KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder16KeyPressed
+
+    private void KodeProsedurSekunder16KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder16KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder16KeyPressed
+
+    private void ProsedurSekunder17KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder17KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder17KeyPressed
+
+    private void KodeProsedurSekunder17KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder17KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder17KeyPressed
+
+    private void KodeProsedurSekunder18KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KodeProsedurSekunder18KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KodeProsedurSekunder18KeyPressed
+
+    private void ProsedurSekunder18KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_ProsedurSekunder18KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ProsedurSekunder18KeyPressed
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
 
     /**
     * @param args the command line arguments
@@ -2089,10 +2750,25 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
     private widget.TextBox KodeDiagnosaSekunder3;
     private widget.TextBox KodeDiagnosaSekunder4;
     private widget.TextBox KodeDiagnosaUtama;
-    private widget.TextBox KodeDokter;
+    private widget.TextBox KdDokter;
     private widget.TextBox KodeProsedurSekunder1;
+    private widget.TextBox KodeProsedurSekunder10;
+    private widget.TextBox KodeProsedurSekunder11;
+    private widget.TextBox KodeProsedurSekunder12;
+    private widget.TextBox KodeProsedurSekunder13;
+    private widget.TextBox KodeProsedurSekunder14;
+    private widget.TextBox KodeProsedurSekunder15;
+    private widget.TextBox KodeProsedurSekunder16;
+    private widget.TextBox KodeProsedurSekunder17;
+    private widget.TextBox KodeProsedurSekunder18;
     private widget.TextBox KodeProsedurSekunder2;
     private widget.TextBox KodeProsedurSekunder3;
+    private widget.TextBox KodeProsedurSekunder4;
+    private widget.TextBox KodeProsedurSekunder5;
+    private widget.TextBox KodeProsedurSekunder6;
+    private widget.TextBox KodeProsedurSekunder7;
+    private widget.TextBox KodeProsedurSekunder8;
+    private widget.TextBox KodeProsedurSekunder9;
     private widget.TextBox KodeProsedurUtama;
     private widget.ComboBox Kondisi;
     private widget.Label LCount;
@@ -2100,13 +2776,28 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
     private javax.swing.JMenuItem MnLaporanResume;
     private javax.swing.JMenuItem MnSPBK;
     private javax.swing.JMenuItem MnSPBK2;
-    private widget.TextBox NamaDokter;
+    private widget.TextBox NmDokter;
     private widget.TextArea Obat2an;
     private javax.swing.JPanel PanelInput;
     private widget.TextArea PemeriksaanPenunjang;
     private widget.TextBox ProsedurSekunder1;
+    private widget.TextBox ProsedurSekunder10;
+    private widget.TextBox ProsedurSekunder11;
+    private widget.TextBox ProsedurSekunder12;
+    private widget.TextBox ProsedurSekunder13;
+    private widget.TextBox ProsedurSekunder14;
+    private widget.TextBox ProsedurSekunder15;
+    private widget.TextBox ProsedurSekunder16;
+    private widget.TextBox ProsedurSekunder17;
+    private widget.TextBox ProsedurSekunder18;
     private widget.TextBox ProsedurSekunder2;
     private widget.TextBox ProsedurSekunder3;
+    private widget.TextBox ProsedurSekunder4;
+    private widget.TextBox ProsedurSekunder5;
+    private widget.TextBox ProsedurSekunder6;
+    private widget.TextBox ProsedurSekunder7;
+    private widget.TextBox ProsedurSekunder8;
+    private widget.TextBox ProsedurSekunder9;
     private widget.TextBox ProsedurUtama;
     private widget.ScrollPane Scroll;
     private widget.TextBox TCari;
@@ -2132,7 +2823,22 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
     private widget.Label jLabel34;
     private widget.Label jLabel35;
     private widget.Label jLabel4;
+    private widget.Label jLabel43;
+    private widget.Label jLabel44;
+    private widget.Label jLabel45;
+    private widget.Label jLabel46;
+    private widget.Label jLabel47;
+    private widget.Label jLabel48;
+    private widget.Label jLabel49;
     private widget.Label jLabel5;
+    private widget.Label jLabel50;
+    private widget.Label jLabel51;
+    private widget.Label jLabel52;
+    private widget.Label jLabel53;
+    private widget.Label jLabel54;
+    private widget.Label jLabel55;
+    private widget.Label jLabel56;
+    private widget.Label jLabel57;
     private widget.Label jLabel6;
     private widget.Label jLabel7;
     private widget.Label jLabel8;
@@ -2152,7 +2858,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
 
-    public void tampil() {
+    private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
             if(TCari.getText().equals("")){
@@ -2164,6 +2870,14 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
                     "resume_pasien.diagnosa_sekunder3,resume_pasien.kd_diagnosa_sekunder3,resume_pasien.diagnosa_sekunder4,resume_pasien.kd_diagnosa_sekunder4, "+
                     "resume_pasien.prosedur_utama,resume_pasien.kd_prosedur_utama,resume_pasien.prosedur_sekunder,resume_pasien.kd_prosedur_sekunder, "+
                     "resume_pasien.prosedur_sekunder2,resume_pasien.kd_prosedur_sekunder2,resume_pasien.prosedur_sekunder3,resume_pasien.kd_prosedur_sekunder3, "+
+                    "resume_pasien.prosedur_sekunder4,resume_pasien.kd_prosedur_sekunder4,resume_pasien.prosedur_sekunder5,resume_pasien.kd_prosedur_sekunder5,"+
+                    "resume_pasien.prosedur_sekunder6,resume_pasien.kd_prosedur_sekunder6,resume_pasien.prosedur_sekunder7,resume_pasien.kd_prosedur_sekunder7,"+
+                    "resume_pasien.prosedur_sekunder8,resume_pasien.kd_prosedur_sekunder8,resume_pasien.prosedur_sekunder9,resume_pasien.kd_prosedur_sekunder9,"+
+                    "resume_pasien.prosedur_sekunder10,resume_pasien.kd_prosedur_sekunder10,resume_pasien.prosedur_sekunder11,resume_pasien.kd_prosedur_sekunder11,"+
+                    "resume_pasien.prosedur_sekunder12,resume_pasien.kd_prosedur_sekunder12,resume_pasien.prosedur_sekunder13,resume_pasien.kd_prosedur_sekunder13,"+
+                    "resume_pasien.prosedur_sekunder14,resume_pasien.kd_prosedur_sekunder14,resume_pasien.prosedur_sekunder15,resume_pasien.kd_prosedur_sekunder15,"+
+                    "resume_pasien.prosedur_sekunder16,resume_pasien.kd_prosedur_sekunder16,resume_pasien.prosedur_sekunder17,resume_pasien.kd_prosedur_sekunder17,"+
+                    "resume_pasien.prosedur_sekunder18,resume_pasien.kd_prosedur_sekunder18,"+
                     "resume_pasien.obat_pulang from resume_pasien inner join reg_periksa on resume_pasien.no_rawat=reg_periksa.no_rawat  "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join dokter on resume_pasien.kd_dokter=dokter.kd_dokter "+
                     "where reg_periksa.tgl_registrasi between ? and ? order by reg_periksa.tgl_registrasi");
@@ -2175,7 +2889,15 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
                     "resume_pasien.diagnosa_sekunder,resume_pasien.kd_diagnosa_sekunder,resume_pasien.diagnosa_sekunder2,resume_pasien.kd_diagnosa_sekunder2, "+
                     "resume_pasien.diagnosa_sekunder3,resume_pasien.kd_diagnosa_sekunder3,resume_pasien.diagnosa_sekunder4,resume_pasien.kd_diagnosa_sekunder4, "+
                     "resume_pasien.prosedur_utama,resume_pasien.kd_prosedur_utama,resume_pasien.prosedur_sekunder,resume_pasien.kd_prosedur_sekunder, "+
-                    "resume_pasien.prosedur_sekunder2,resume_pasien.kd_prosedur_sekunder2,resume_pasien.prosedur_sekunder3,resume_pasien.kd_prosedur_sekunder3, "+
+                    "resume_pasien.prosedur_sekunder2,resume_pasien.kd_prosedur_sekunder2,resume_pasien.prosedur_sekunder3,resume_pasien.kd_prosedur_sekunder3,"+
+                    "resume_pasien.prosedur_sekunder4,resume_pasien.kd_prosedur_sekunder4,resume_pasien.prosedur_sekunder5,resume_pasien.kd_prosedur_sekunder5,"+
+                    "resume_pasien.prosedur_sekunder6,resume_pasien.kd_prosedur_sekunder6,resume_pasien.prosedur_sekunder7,resume_pasien.kd_prosedur_sekunder7,"+
+                    "resume_pasien.prosedur_sekunder8,resume_pasien.kd_prosedur_sekunder8,resume_pasien.prosedur_sekunder9,resume_pasien.kd_prosedur_sekunder9,"+
+                    "resume_pasien.prosedur_sekunder10,resume_pasien.kd_prosedur_sekunder10,resume_pasien.prosedur_sekunder11,resume_pasien.kd_prosedur_sekunder11,"+
+                    "resume_pasien.prosedur_sekunder12,resume_pasien.kd_prosedur_sekunder12,resume_pasien.prosedur_sekunder13,resume_pasien.kd_prosedur_sekunder13,"+
+                    "resume_pasien.prosedur_sekunder14,resume_pasien.kd_prosedur_sekunder14,resume_pasien.prosedur_sekunder15,resume_pasien.kd_prosedur_sekunder15,"+
+                    "resume_pasien.prosedur_sekunder16,resume_pasien.kd_prosedur_sekunder16,resume_pasien.prosedur_sekunder17,resume_pasien.kd_prosedur_sekunder17,"+
+                    "resume_pasien.prosedur_sekunder18,resume_pasien.kd_prosedur_sekunder18,"+
                     "resume_pasien.obat_pulang from resume_pasien inner join reg_periksa on resume_pasien.no_rawat=reg_periksa.no_rawat  "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join dokter on resume_pasien.kd_dokter=dokter.kd_dokter "+
                     "where reg_periksa.tgl_registrasi between ? and ? and "+
@@ -2204,7 +2926,7 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
                 }   
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode.addRow(new String[]{
+                    tabMode.addRow(new Object[]{
                         rs.getString("tgl_registrasi"),rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),
                         rs.getString("kd_dokter"),rs.getString("nm_dokter"),rs.getString("kondisi_pulang"),rs.getString("keluhan_utama"),
                         rs.getString("jalannya_penyakit"),rs.getString("pemeriksaan_penunjang"),rs.getString("hasil_laborat"),rs.getString("diagnosa_utama"),
@@ -2212,7 +2934,14 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
                         rs.getString("kd_diagnosa_sekunder2"),rs.getString("diagnosa_sekunder3"),rs.getString("kd_diagnosa_sekunder3"),rs.getString("diagnosa_sekunder4"),
                         rs.getString("kd_diagnosa_sekunder4"),rs.getString("prosedur_utama"),rs.getString("kd_prosedur_utama"),rs.getString("prosedur_sekunder"),
                         rs.getString("kd_prosedur_sekunder"),rs.getString("prosedur_sekunder2"),rs.getString("kd_prosedur_sekunder2"),rs.getString("prosedur_sekunder3"),
-                        rs.getString("kd_prosedur_sekunder3"),rs.getString("obat_pulang") 
+                        rs.getString("kd_prosedur_sekunder3"),rs.getString("prosedur_sekunder4"),rs.getString("kd_prosedur_sekunder4"),rs.getString("prosedur_sekunder5"),rs.getString("kd_prosedur_sekunder5"),
+                        rs.getString("prosedur_sekunder6"),rs.getString("kd_prosedur_sekunder6"),rs.getString("prosedur_sekunder7"),rs.getString("kd_prosedur_sekunder7"),
+                        rs.getString("prosedur_sekunder8"),rs.getString("kd_prosedur_sekunder8"),rs.getString("prosedur_sekunder9"),rs.getString("kd_prosedur_sekunder9"),
+                        rs.getString("prosedur_sekunder10"),rs.getString("kd_prosedur_sekunder10"),rs.getString("prosedur_sekunder11"),rs.getString("kd_prosedur_sekunder11"),
+                        rs.getString("prosedur_sekunder12"),rs.getString("kd_prosedur_sekunder12"),rs.getString("prosedur_sekunder13"),rs.getString("kd_prosedur_sekunder13"),
+                        rs.getString("prosedur_sekunder14"),rs.getString("kd_prosedur_sekunder14"),rs.getString("prosedur_sekunder15"),rs.getString("kd_prosedur_sekunder15"),
+                        rs.getString("prosedur_sekunder16"),rs.getString("kd_prosedur_sekunder16"),rs.getString("prosedur_sekunder17"),rs.getString("kd_prosedur_sekunder17"),
+                        rs.getString("prosedur_sekunder18"),rs.getString("kd_prosedur_sekunder18"),rs.getString("obat_pulang") 
                     });
                 }
             } catch (Exception e) {
@@ -2246,6 +2975,21 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         ProsedurSekunder1.setText("");
         ProsedurSekunder2.setText("");
         ProsedurSekunder3.setText("");
+        ProsedurSekunder4.setText("");
+        ProsedurSekunder5.setText("");
+        ProsedurSekunder6.setText("");
+        ProsedurSekunder7.setText("");
+        ProsedurSekunder8.setText("");
+        ProsedurSekunder9.setText("");
+        ProsedurSekunder10.setText("");
+        ProsedurSekunder11.setText("");
+        ProsedurSekunder12.setText("");
+        ProsedurSekunder13.setText("");
+        ProsedurSekunder14.setText("");
+        ProsedurSekunder15.setText("");
+        ProsedurSekunder16.setText("");
+        ProsedurSekunder17.setText("");
+        ProsedurSekunder18.setText("");
         KodeDiagnosaUtama.setText("");
         KodeDiagnosaSekunder1.setText("");
         KodeDiagnosaSekunder2.setText("");
@@ -2255,6 +2999,21 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         KodeProsedurSekunder1.setText("");
         KodeProsedurSekunder2.setText("");
         KodeProsedurSekunder3.setText("");
+        KodeProsedurSekunder4.setText("");
+        KodeProsedurSekunder5.setText("");
+        KodeProsedurSekunder6.setText("");
+        KodeProsedurSekunder7.setText("");
+        KodeProsedurSekunder8.setText("");
+        KodeProsedurSekunder9.setText("");
+        KodeProsedurSekunder10.setText("");
+        KodeProsedurSekunder11.setText("");
+        KodeProsedurSekunder12.setText("");
+        KodeProsedurSekunder13.setText("");
+        KodeProsedurSekunder14.setText("");
+        KodeProsedurSekunder15.setText("");
+        KodeProsedurSekunder16.setText("");
+        KodeProsedurSekunder17.setText("");
+        KodeProsedurSekunder18.setText("");
         Kondisi.requestFocus();
     } 
 
@@ -2286,27 +3045,72 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
             ProsedurSekunder2.setText(tbObat.getValueAt(tbObat.getSelectedRow(),25).toString());  
             KodeProsedurSekunder2.setText(tbObat.getValueAt(tbObat.getSelectedRow(),26).toString()); 
             ProsedurSekunder3.setText(tbObat.getValueAt(tbObat.getSelectedRow(),27).toString());  
-            KodeProsedurSekunder3.setText(tbObat.getValueAt(tbObat.getSelectedRow(),28).toString());  
-            Obat2an.setText(tbObat.getValueAt(tbObat.getSelectedRow(),29).toString());     
+            KodeProsedurSekunder3.setText(tbObat.getValueAt(tbObat.getSelectedRow(),28).toString()); 
+            ProsedurSekunder4.setText(tbObat.getValueAt(tbObat.getSelectedRow(),29).toString());  
+            KodeProsedurSekunder4.setText(tbObat.getValueAt(tbObat.getSelectedRow(),30).toString()); 
+            ProsedurSekunder5.setText(tbObat.getValueAt(tbObat.getSelectedRow(),31).toString());  
+            KodeProsedurSekunder5.setText(tbObat.getValueAt(tbObat.getSelectedRow(),32).toString());  
+            ProsedurSekunder6.setText(tbObat.getValueAt(tbObat.getSelectedRow(),33).toString());  
+            KodeProsedurSekunder6.setText(tbObat.getValueAt(tbObat.getSelectedRow(),34).toString());  
+            ProsedurSekunder7.setText(tbObat.getValueAt(tbObat.getSelectedRow(),35).toString());  
+            KodeProsedurSekunder7.setText(tbObat.getValueAt(tbObat.getSelectedRow(),36).toString());  
+            ProsedurSekunder8.setText(tbObat.getValueAt(tbObat.getSelectedRow(),37).toString());  
+            KodeProsedurSekunder8.setText(tbObat.getValueAt(tbObat.getSelectedRow(),38).toString());  
+            ProsedurSekunder9.setText(tbObat.getValueAt(tbObat.getSelectedRow(),39).toString());  
+            KodeProsedurSekunder9.setText(tbObat.getValueAt(tbObat.getSelectedRow(),40).toString());  
+            ProsedurSekunder10.setText(tbObat.getValueAt(tbObat.getSelectedRow(),41).toString());  
+            KodeProsedurSekunder10.setText(tbObat.getValueAt(tbObat.getSelectedRow(),42).toString());  
+            ProsedurSekunder11.setText(tbObat.getValueAt(tbObat.getSelectedRow(),43).toString());  
+            KodeProsedurSekunder11.setText(tbObat.getValueAt(tbObat.getSelectedRow(),44).toString());  
+            ProsedurSekunder12.setText(tbObat.getValueAt(tbObat.getSelectedRow(),45).toString());  
+            KodeProsedurSekunder13.setText(tbObat.getValueAt(tbObat.getSelectedRow(),46).toString());  
+            ProsedurSekunder14.setText(tbObat.getValueAt(tbObat.getSelectedRow(),47).toString());  
+            KodeProsedurSekunder14.setText(tbObat.getValueAt(tbObat.getSelectedRow(),48).toString()); 
+            ProsedurSekunder15.setText(tbObat.getValueAt(tbObat.getSelectedRow(),49).toString());  
+            KodeProsedurSekunder15.setText(tbObat.getValueAt(tbObat.getSelectedRow(),50).toString());  
+            ProsedurSekunder16.setText(tbObat.getValueAt(tbObat.getSelectedRow(),51).toString());  
+            KodeProsedurSekunder16.setText(tbObat.getValueAt(tbObat.getSelectedRow(),52).toString());  
+            ProsedurSekunder17.setText(tbObat.getValueAt(tbObat.getSelectedRow(),53).toString());  
+            KodeProsedurSekunder17.setText(tbObat.getValueAt(tbObat.getSelectedRow(),54).toString()); 
+            ProsedurSekunder18.setText(tbObat.getValueAt(tbObat.getSelectedRow(),55).toString());  
+            KodeProsedurSekunder18.setText(tbObat.getValueAt(tbObat.getSelectedRow(),56).toString());
+            Obat2an.setText(tbObat.getValueAt(tbObat.getSelectedRow(),57).toString());     
         }
     }
 
     private void isRawat() {
-         Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='"+TNoRw.getText()+"' ",TNoRM);
-    }
-
-    private void isPsien() {
-        Sequel.cariIsi("select pasien.nm_pasien from pasien where pasien.no_rkm_medis='"+TNoRM.getText()+"' ",TPasien);
+        try {
+            ps=koneksi.prepareStatement(
+                    "select reg_periksa.no_rkm_medis,concat(pasien.nm_pasien,' (',reg_periksa.umurdaftar,' ',reg_periksa.sttsumur,')') as pasien,reg_periksa.tgl_registrasi from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis where reg_periksa.no_rawat=?");
+            try {
+                ps.setString(1,TNoRw.getText());
+                rs=ps.executeQuery();
+                if(rs.next()){
+                    TNoRM.setText(rs.getString("no_rkm_medis"));
+                    TPasien.setText(rs.getString("pasien"));
+                    DTPCari1.setDate(rs.getDate("tgl_registrasi"));
+                }
+            } catch (Exception e) {
+                System.out.println("Notif : "+e);
+            } finally{
+                if(rs!=null){
+                    rs.close();
+                }
+                if(ps!=null){
+                    ps.close();
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notif : "+e);
+        } 
     }
     
     public void setNoRm(String norwt, Date tgl2) {
         TNoRw.setText(norwt);
         TCari.setText(norwt);
-        Sequel.cariIsi("select reg_periksa.tgl_registrasi from reg_periksa where reg_periksa.no_rawat='"+norwt+"'", DTPCari1);
+        isRawat();
         Tanggal.setText(Valid.SetTgl(DTPCari1.getSelectedItem()+""));
         DTPCari2.setDate(tgl2);    
-        isRawat();
-        isPsien();              
         ChkInput.setSelected(true);
         isForm();
         Kondisi.requestFocus();
@@ -2386,6 +3190,81 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
                         KodeProsedurSekunder3.setText(rs.getString("kode"));
                         ProsedurSekunder3.setText(rs.getString("deskripsi_panjang"));
                     }
+                    
+                    if(rs.getInt("prioritas")==5){
+                        KodeProsedurSekunder4.setText(rs.getString("kode"));
+                        ProsedurSekunder4.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==6){
+                        KodeProsedurSekunder5.setText(rs.getString("kode"));
+                        ProsedurSekunder5.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==7){
+                        KodeProsedurSekunder6.setText(rs.getString("kode"));
+                        ProsedurSekunder6.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==8){
+                        KodeProsedurSekunder7.setText(rs.getString("kode"));
+                        ProsedurSekunder7.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==9){
+                        KodeProsedurSekunder8.setText(rs.getString("kode"));
+                        ProsedurSekunder8.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==10){
+                        KodeProsedurSekunder9.setText(rs.getString("kode"));
+                        ProsedurSekunder9.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==11){
+                        KodeProsedurSekunder10.setText(rs.getString("kode"));
+                        ProsedurSekunder10.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==12){
+                        KodeProsedurSekunder11.setText(rs.getString("kode"));
+                        ProsedurSekunder11.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==13){
+                        KodeProsedurSekunder12.setText(rs.getString("kode"));
+                        ProsedurSekunder12.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==14){
+                        KodeProsedurSekunder13.setText(rs.getString("kode"));
+                        ProsedurSekunder13.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==15){
+                        KodeProsedurSekunder14.setText(rs.getString("kode"));
+                        ProsedurSekunder14.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==16){
+                        KodeProsedurSekunder15.setText(rs.getString("kode"));
+                        ProsedurSekunder15.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==17){
+                        KodeProsedurSekunder16.setText(rs.getString("kode"));
+                        ProsedurSekunder16.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==18){
+                        KodeProsedurSekunder17.setText(rs.getString("kode"));
+                        ProsedurSekunder17.setText(rs.getString("deskripsi_panjang"));
+                    }
+                    
+                    if(rs.getInt("prioritas")==19){
+                        KodeProsedurSekunder18.setText(rs.getString("kode"));
+                        ProsedurSekunder18.setText(rs.getString("deskripsi_panjang"));
+                    }
                 }
             } catch (Exception e) {
                 System.out.println("Notif : "+e);
@@ -2400,6 +3279,8 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         } catch (Exception e) {
             System.out.println("Notif : "+e);
         } 
+        
+        runBackground(() ->tampil());
     }
     
     private void isForm(){
@@ -2424,56 +3305,101 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         MnInputDiagnosa.setEnabled(akses.getdiagnosa_pasien());   
         ppBerkasDigital.setEnabled(akses.getberkas_digital_perawatan());    
         if(akses.getjml2()>=1){
-            KodeDokter.setEditable(false);
+            KdDokter.setEditable(false);
             BtnDokter.setEnabled(false);
-            KodeDokter.setText(akses.getkode());
-            NamaDokter.setText(dokter.tampil3(KodeDokter.getText()));
-            if(NamaDokter.getText().equals("")){
-                KodeDokter.setText("");
+            KdDokter.setText(akses.getkode());
+            NmDokter.setText(Sequel.CariDokter(KdDokter.getText()));
+            if(NmDokter.getText().equals("")){
+                KdDokter.setText("");
                 JOptionPane.showMessageDialog(null,"User login bukan dokter...!!");
             }
         }            
     }
 
     private void ganti() {
-        if(Sequel.mengedittf("resume_pasien","no_rawat=?","no_rawat=?,kd_dokter=?,keluhan_utama=?,jalannya_penyakit=?,pemeriksaan_penunjang=?,hasil_laborat=?,diagnosa_utama=?,kd_diagnosa_utama=?,diagnosa_sekunder=?,kd_diagnosa_sekunder=?,diagnosa_sekunder2=?,kd_diagnosa_sekunder2=?,diagnosa_sekunder3=?,kd_diagnosa_sekunder3=?,diagnosa_sekunder4=?,kd_diagnosa_sekunder4=?,prosedur_utama=?,kd_prosedur_utama=?,prosedur_sekunder=?,kd_prosedur_sekunder=?,prosedur_sekunder2=?,kd_prosedur_sekunder2=?,prosedur_sekunder3=?,kd_prosedur_sekunder3=?,kondisi_pulang=?,obat_pulang=?",27,new String[]{
-                TNoRw.getText(),KodeDokter.getText(),Keluhan.getText(),JalannyaPenyakit.getText(),PemeriksaanPenunjang.getText(),HasilLaborat.getText(), 
+        if(Sequel.mengedittf("resume_pasien","no_rawat=?","no_rawat=?,kd_dokter=?,keluhan_utama=?,jalannya_penyakit=?,pemeriksaan_penunjang=?,hasil_laborat=?,diagnosa_utama=?,kd_diagnosa_utama=?,"+
+                "diagnosa_sekunder=?,kd_diagnosa_sekunder=?,diagnosa_sekunder2=?,kd_diagnosa_sekunder2=?,diagnosa_sekunder3=?,kd_diagnosa_sekunder3=?,diagnosa_sekunder4=?,kd_diagnosa_sekunder4=?,"+
+                "prosedur_utama=?,kd_prosedur_utama=?,prosedur_sekunder=?,kd_prosedur_sekunder=?,prosedur_sekunder2=?,kd_prosedur_sekunder2=?,prosedur_sekunder3=?,kd_prosedur_sekunder3=?,"
+                + "prosedur_sekunder4=?,kd_prosedur_sekunder4=?,prosedur_sekunder5=?,kd_prosedur_sekunder5=?,prosedur_sekunder6=?,kd_prosedur_sekunder6=?,prosedur_sekunder7=?,kd_prosedur_sekunder7=?,"
+                + "prosedur_sekunder8=?,kd_prosedur_sekunder8=?,prosedur_sekunder9=?,kd_prosedur_sekunder9=?,prosedur_sekunder10=?,kd_prosedur_sekunder10=?,prosedur_sekunder11=?,kd_prosedur_sekunder11=?,"
+                + "prosedur_sekunder12=?,kd_prosedur_sekunder12=?,prosedur_sekunder13=?,kd_prosedur_sekunder13=?,prosedur_sekunder14=?,kd_prosedur_sekunder14=?,prosedur_sekunder15=?,kd_prosedur_sekunder15=?,"
+                + "prosedur_sekunder16=?,kd_prosedur_sekunder16=?,prosedur_sekunder17=?,kd_prosedur_sekunder17=?,prosedur_sekunder18=?,kd_prosedur_sekunder18=?,"+
+                "kondisi_pulang=?,obat_pulang=?",57,new String[]{
+                TNoRw.getText(),KdDokter.getText(),Keluhan.getText(),JalannyaPenyakit.getText(),PemeriksaanPenunjang.getText(),HasilLaborat.getText(), 
                 DiagnosaUtama.getText(),KodeDiagnosaUtama.getText(),DiagnosaSekunder1.getText(),KodeDiagnosaSekunder1.getText(),DiagnosaSekunder2.getText(), 
                 KodeDiagnosaSekunder2.getText(),DiagnosaSekunder3.getText(),KodeDiagnosaSekunder3.getText(),DiagnosaSekunder4.getText(),KodeDiagnosaSekunder4.getText(), 
                 ProsedurUtama.getText(),KodeProsedurUtama.getText(),ProsedurSekunder1.getText(),KodeProsedurSekunder1.getText(),ProsedurSekunder2.getText(), 
-                KodeProsedurSekunder2.getText(),ProsedurSekunder3.getText(),KodeProsedurSekunder3.getText(),Kondisi.getSelectedItem().toString(),Obat2an.getText(),
+                KodeProsedurSekunder2.getText(),ProsedurSekunder3.getText(),KodeProsedurSekunder3.getText(),
+                ProsedurSekunder4.getText(),KodeProsedurSekunder4.getText(),ProsedurSekunder5.getText(),KodeProsedurSekunder5.getText(),
+                ProsedurSekunder6.getText(),KodeProsedurSekunder6.getText(),ProsedurSekunder7.getText(),KodeProsedurSekunder7.getText(),ProsedurSekunder8.getText(),KodeProsedurSekunder8.getText(),
+                ProsedurSekunder9.getText(),KodeProsedurSekunder9.getText(),ProsedurSekunder10.getText(),KodeProsedurSekunder10.getText(),
+                ProsedurSekunder11.getText(),KodeProsedurSekunder11.getText(),ProsedurSekunder12.getText(),KodeProsedurSekunder12.getText(),
+                ProsedurSekunder13.getText(),KodeProsedurSekunder13.getText(),ProsedurSekunder14.getText(),KodeProsedurSekunder14.getText(),
+                ProsedurSekunder15.getText(),KodeProsedurSekunder15.getText(),ProsedurSekunder16.getText(),KodeProsedurSekunder16.getText(),
+                ProsedurSekunder17.getText(),KodeProsedurSekunder17.getText(),ProsedurSekunder18.getText(),KodeProsedurSekunder18.getText(),
+                Kondisi.getSelectedItem().toString(),Obat2an.getText(),
                 tbObat.getValueAt(tbObat.getSelectedRow(),1).toString()
             })==true){
-            tbObat.setValueAt(Tanggal.getText(),tbObat.getSelectedRow(),0);
-            tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),1);
-            tbObat.setValueAt(TNoRM.getText(),tbObat.getSelectedRow(),2);
-            tbObat.setValueAt(TPasien.getText(),tbObat.getSelectedRow(),3);
-            tbObat.setValueAt(KodeDokter.getText(),tbObat.getSelectedRow(),4);
-            tbObat.setValueAt(NamaDokter.getText(),tbObat.getSelectedRow(),5);
-            tbObat.setValueAt(Kondisi.getSelectedItem().toString(),tbObat.getSelectedRow(),6);
-            tbObat.setValueAt(Keluhan.getText(),tbObat.getSelectedRow(),7);
-            tbObat.setValueAt(JalannyaPenyakit.getText(),tbObat.getSelectedRow(),8);
-            tbObat.setValueAt(PemeriksaanPenunjang.getText(),tbObat.getSelectedRow(),9);
-            tbObat.setValueAt(HasilLaborat.getText(),tbObat.getSelectedRow(),10);
-            tbObat.setValueAt(DiagnosaUtama.getText(),tbObat.getSelectedRow(),11);
-            tbObat.setValueAt(KodeDiagnosaUtama.getText(),tbObat.getSelectedRow(),12);
-            tbObat.setValueAt(DiagnosaSekunder1.getText(),tbObat.getSelectedRow(),13);
-            tbObat.setValueAt(KodeDiagnosaSekunder1.getText(),tbObat.getSelectedRow(),14);
-            tbObat.setValueAt(DiagnosaSekunder2.getText(),tbObat.getSelectedRow(),15);
-            tbObat.setValueAt(KodeDiagnosaSekunder2.getText(),tbObat.getSelectedRow(),16);
-            tbObat.setValueAt(DiagnosaSekunder3.getText(),tbObat.getSelectedRow(),17);
-            tbObat.setValueAt(KodeDiagnosaSekunder3.getText(),tbObat.getSelectedRow(),18);
-            tbObat.setValueAt(DiagnosaSekunder4.getText(),tbObat.getSelectedRow(),19);
-            tbObat.setValueAt(KodeDiagnosaSekunder4.getText(),tbObat.getSelectedRow(),20);
-            tbObat.setValueAt(ProsedurUtama.getText(),tbObat.getSelectedRow(),21);
-            tbObat.setValueAt(KodeProsedurUtama.getText(),tbObat.getSelectedRow(),22);
-            tbObat.setValueAt(ProsedurSekunder1.getText(),tbObat.getSelectedRow(),23);
-            tbObat.setValueAt(KodeProsedurSekunder1.getText(),tbObat.getSelectedRow(),24);
-            tbObat.setValueAt(ProsedurSekunder2.getText(),tbObat.getSelectedRow(),25);
-            tbObat.setValueAt(KodeProsedurSekunder2.getText(),tbObat.getSelectedRow(),26);
-            tbObat.setValueAt(ProsedurSekunder3.getText(),tbObat.getSelectedRow(),27);
-            tbObat.setValueAt(KodeProsedurSekunder3.getText(),tbObat.getSelectedRow(),28);
-            tbObat.setValueAt(Obat2an.getText(),tbObat.getSelectedRow(),29);
+                    tbObat.setValueAt(Tanggal.getText(),tbObat.getSelectedRow(),0);
+                    tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),1);
+                    tbObat.setValueAt(TNoRM.getText(),tbObat.getSelectedRow(),2);
+                    tbObat.setValueAt(TPasien.getText(),tbObat.getSelectedRow(),3);
+		            tbObat.setValueAt(KdDokter.getText(),tbObat.getSelectedRow(),4);
+		            tbObat.setValueAt(NmDokter.getText(),tbObat.getSelectedRow(),5);
+                    tbObat.setValueAt(Kondisi.getSelectedItem().toString(),tbObat.getSelectedRow(),6);
+                    tbObat.setValueAt(Keluhan.getText(),tbObat.getSelectedRow(),7);
+                    tbObat.setValueAt(JalannyaPenyakit.getText(),tbObat.getSelectedRow(),8);
+                    tbObat.setValueAt(PemeriksaanPenunjang.getText(),tbObat.getSelectedRow(),9);
+                    tbObat.setValueAt(HasilLaborat.getText(),tbObat.getSelectedRow(),10);
+                    tbObat.setValueAt(DiagnosaUtama.getText(),tbObat.getSelectedRow(),11);
+                    tbObat.setValueAt(KodeDiagnosaUtama.getText(),tbObat.getSelectedRow(),12);
+                    tbObat.setValueAt(DiagnosaSekunder1.getText(),tbObat.getSelectedRow(),13);
+                    tbObat.setValueAt(KodeDiagnosaSekunder1.getText(),tbObat.getSelectedRow(),14);
+                    tbObat.setValueAt(DiagnosaSekunder2.getText(),tbObat.getSelectedRow(),15);
+                    tbObat.setValueAt(KodeDiagnosaSekunder2.getText(),tbObat.getSelectedRow(),16);
+                    tbObat.setValueAt(DiagnosaSekunder3.getText(),tbObat.getSelectedRow(),17);
+                    tbObat.setValueAt(KodeDiagnosaSekunder3.getText(),tbObat.getSelectedRow(),18);
+                    tbObat.setValueAt(DiagnosaSekunder4.getText(),tbObat.getSelectedRow(),19);
+                    tbObat.setValueAt(KodeDiagnosaSekunder4.getText(),tbObat.getSelectedRow(),20);
+                    tbObat.setValueAt(ProsedurUtama.getText(),tbObat.getSelectedRow(),21);
+                    tbObat.setValueAt(KodeProsedurUtama.getText(),tbObat.getSelectedRow(),22);
+                    tbObat.setValueAt(ProsedurSekunder1.getText(),tbObat.getSelectedRow(),23);
+                    tbObat.setValueAt(KodeProsedurSekunder1.getText(),tbObat.getSelectedRow(),24);
+                    tbObat.setValueAt(ProsedurSekunder2.getText(),tbObat.getSelectedRow(),25);
+                    tbObat.setValueAt(KodeProsedurSekunder2.getText(),tbObat.getSelectedRow(),26);
+                    tbObat.setValueAt(ProsedurSekunder3.getText(),tbObat.getSelectedRow(),27);
+                    tbObat.setValueAt(KodeProsedurSekunder3.getText(),tbObat.getSelectedRow(),28);
+                    tbObat.setValueAt(ProsedurSekunder4.getText(),tbObat.getSelectedRow(),29);
+                    tbObat.setValueAt(KodeProsedurSekunder4.getText(),tbObat.getSelectedRow(),30);
+                    tbObat.setValueAt(ProsedurSekunder5.getText(),tbObat.getSelectedRow(),31);
+                    tbObat.setValueAt(KodeProsedurSekunder5.getText(),tbObat.getSelectedRow(),32);
+                    tbObat.setValueAt(ProsedurSekunder6.getText(),tbObat.getSelectedRow(),33);
+                    tbObat.setValueAt(KodeProsedurSekunder6.getText(),tbObat.getSelectedRow(),34);
+                    tbObat.setValueAt(ProsedurSekunder7.getText(),tbObat.getSelectedRow(),35);
+                    tbObat.setValueAt(KodeProsedurSekunder7.getText(),tbObat.getSelectedRow(),36);
+                    tbObat.setValueAt(ProsedurSekunder8.getText(),tbObat.getSelectedRow(),37);
+                    tbObat.setValueAt(KodeProsedurSekunder8.getText(),tbObat.getSelectedRow(),38);
+                    tbObat.setValueAt(ProsedurSekunder9.getText(),tbObat.getSelectedRow(),39);
+                    tbObat.setValueAt(KodeProsedurSekunder9.getText(),tbObat.getSelectedRow(),40);
+                    tbObat.setValueAt(ProsedurSekunder10.getText(),tbObat.getSelectedRow(),41);
+                    tbObat.setValueAt(KodeProsedurSekunder10.getText(),tbObat.getSelectedRow(),42);
+                    tbObat.setValueAt(ProsedurSekunder11.getText(),tbObat.getSelectedRow(),43);
+                    tbObat.setValueAt(KodeProsedurSekunder11.getText(),tbObat.getSelectedRow(),44);
+                    tbObat.setValueAt(ProsedurSekunder12.getText(),tbObat.getSelectedRow(),45);
+                    tbObat.setValueAt(KodeProsedurSekunder12.getText(),tbObat.getSelectedRow(),46);
+                    tbObat.setValueAt(ProsedurSekunder13.getText(),tbObat.getSelectedRow(),47);
+                    tbObat.setValueAt(KodeProsedurSekunder13.getText(),tbObat.getSelectedRow(),48);
+                    tbObat.setValueAt(ProsedurSekunder14.getText(),tbObat.getSelectedRow(),49);
+                    tbObat.setValueAt(KodeProsedurSekunder14.getText(),tbObat.getSelectedRow(),50);
+                    tbObat.setValueAt(ProsedurSekunder15.getText(),tbObat.getSelectedRow(),51);
+                    tbObat.setValueAt(KodeProsedurSekunder15.getText(),tbObat.getSelectedRow(),52);
+                    tbObat.setValueAt(ProsedurSekunder16.getText(),tbObat.getSelectedRow(),53);
+                    tbObat.setValueAt(KodeProsedurSekunder16.getText(),tbObat.getSelectedRow(),54);
+                    tbObat.setValueAt(ProsedurSekunder17.getText(),tbObat.getSelectedRow(),55);
+                    tbObat.setValueAt(KodeProsedurSekunder17.getText(),tbObat.getSelectedRow(),56);
+                    tbObat.setValueAt(ProsedurSekunder18.getText(),tbObat.getSelectedRow(),57);
+                    tbObat.setValueAt(KodeProsedurSekunder18.getText(),tbObat.getSelectedRow(),58);
+                    tbObat.setValueAt(Obat2an.getText(),tbObat.getSelectedRow(),59);
             emptTeks();
         }
     }
@@ -2488,5 +3414,37 @@ public final class RMDataResumePasien extends javax.swing.JDialog {
         }else{
             JOptionPane.showMessageDialog(null,"Gagal menghapus..!!");
         }
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

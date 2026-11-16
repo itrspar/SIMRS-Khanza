@@ -39,8 +39,10 @@ import fungsi.akses;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.sql.Connection;
@@ -50,73 +52,23 @@ import javax.swing.JOptionPane;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import java.sql.PreparedStatement;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZoneId;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.text.Document;
 import javax.swing.text.html.HTMLEditorKit;
 import javax.swing.text.html.StyleSheet;
-import simrskhanza.DlgCariBahasa;
-import simrskhanza.DlgCariBahasa;
-import simrskhanza.DlgCariBahasa;
-import simrskhanza.DlgCariCacatFisik;
-import simrskhanza.DlgCariCacatFisik;
-import simrskhanza.DlgCariCacatFisik;
-import simrskhanza.DlgCariCaraBayar;
-import simrskhanza.DlgCariCaraBayar;
-import simrskhanza.DlgCariCaraBayar;
-import simrskhanza.DlgCariPerusahaan;
-import simrskhanza.DlgCariPerusahaan;
-import simrskhanza.DlgCariPerusahaan;
-import simrskhanza.DlgCariSuku;
-import simrskhanza.DlgCariSuku;
-import simrskhanza.DlgCariSuku;
-import simrskhanza.DlgCatatan;
-import simrskhanza.DlgCatatan;
-import simrskhanza.DlgCatatan;
-import simrskhanza.DlgGolonganPolri;
-import simrskhanza.DlgGolonganPolri;
-import simrskhanza.DlgGolonganPolri;
-import simrskhanza.DlgGolonganTNI;
-import simrskhanza.DlgGolonganTNI;
-import simrskhanza.DlgGolonganTNI;
-import simrskhanza.DlgIKBBayi;
-import simrskhanza.DlgIKBBayi;
-import simrskhanza.DlgIKBBayi;
-import simrskhanza.DlgJabatanPolri;
-import simrskhanza.DlgJabatanPolri;
-import simrskhanza.DlgJabatanPolri;
-import simrskhanza.DlgJabatanTNI;
-import simrskhanza.DlgJabatanTNI;
-import simrskhanza.DlgJabatanTNI;
-import simrskhanza.DlgKabupaten;
-import simrskhanza.DlgKabupaten;
-import simrskhanza.DlgKabupaten;
-import simrskhanza.DlgKecamatan;
-import simrskhanza.DlgKecamatan;
-import simrskhanza.DlgKecamatan;
-import simrskhanza.DlgKelurahan;
-import simrskhanza.DlgKelurahan;
-import simrskhanza.DlgKelurahan;
-import simrskhanza.DlgPangkatPolri;
-import simrskhanza.DlgPangkatPolri;
-import simrskhanza.DlgPangkatPolri;
-import simrskhanza.DlgPangkatTNI;
-import simrskhanza.DlgPangkatTNI;
-import simrskhanza.DlgPangkatTNI;
-import simrskhanza.DlgPropinsi;
-import simrskhanza.DlgPropinsi;
-import simrskhanza.DlgPropinsi;
-import simrskhanza.DlgSatuanPolri;
-import simrskhanza.DlgSatuanPolri;
-import simrskhanza.DlgSatuanPolri;
-import simrskhanza.DlgSatuanTNI;
-import simrskhanza.DlgSatuanTNI;
-import simrskhanza.DlgSatuanTNI;
+import widget.TextBox;
 
 
 /**
@@ -128,27 +80,28 @@ public class DlgPasien extends javax.swing.JDialog {
     private sekuel Sequel=new sekuel();
     private validasi Valid=new validasi();
     private Connection koneksi=koneksiDB.condb();
-    public  DlgCariCaraBayar penjab=new DlgCariCaraBayar(null,false);
-    public  DlgKabupaten kab=new DlgKabupaten(null,false);
-    public  DlgPropinsi prop=new DlgPropinsi(null,false);
-    public  DlgKecamatan kec=new DlgKecamatan(null,false);
-    public  DlgKelurahan kel=new DlgKelurahan(null,false);
-    public  DlgCariPerusahaan perusahaan=new DlgCariPerusahaan(null,false);
-    public  DlgCariBahasa bahasa=new DlgCariBahasa(null,false);
-    public  DlgCariCacatFisik cacat=new DlgCariCacatFisik(null,false);
-    public  DlgCariSuku suku=new DlgCariSuku(null,false);
-    public  DlgGolonganTNI golongantni=new DlgGolonganTNI(null,false);
-    public  DlgSatuanTNI satuantni=new DlgSatuanTNI(null,false);
-    public  DlgPangkatTNI pangkattni=new DlgPangkatTNI(null,false);
-    public  DlgJabatanTNI jabatantni=new DlgJabatanTNI(null,false);
-    public  DlgGolonganPolri golonganpolri=new DlgGolonganPolri(null,false);
-    public  DlgSatuanPolri satuanpolri=new DlgSatuanPolri(null,false);
-    public  DlgPangkatPolri pangkatpolri=new DlgPangkatPolri(null,false);
-    public  DlgJabatanPolri jabatanpolri=new DlgJabatanPolri(null,false);
-    public  YaskiReferensiPropinsi propinsiref=new YaskiReferensiPropinsi(null,false);
-    public  YaskiReferensiKabupaten kabupatenref=new YaskiReferensiKabupaten(null,false);
-    public  YaskiReferensiKecamatan kecamatanref=new YaskiReferensiKecamatan(null,false);
-    public  YaskiReferensiKelurahan kelurahanref=new YaskiReferensiKelurahan(null,false);
+    private DlgKabupaten kab;
+    private DlgPropinsi prop;
+    private DlgKecamatan kec;
+    private DlgKelurahan kel;
+    private DlgCariSuku suku;
+    private DlgCariBahasa bahasa;
+    private DlgCariCacatFisik cacat;
+    private DlgCariCaraBayar penjab;
+    private DlgCariPerusahaan perusahaan;
+    private DlgCariPerusahaan perusahaan1;
+    private DlgGolonganTNI golongantni;
+    private DlgSatuanTNI satuantni;
+    private DlgPangkatTNI pangkattni;
+    private DlgJabatanTNI jabatantni;
+    private DlgGolonganPolri golonganpolri;
+    private DlgSatuanPolri satuanpolri;
+    private DlgPangkatPolri pangkatpolri;
+    private DlgJabatanPolri jabatanpolri;
+    private YaskiReferensiPropinsi propinsiref;
+    private YaskiReferensiKabupaten kabupatenref;
+    private YaskiReferensiKecamatan kecamatanref;
+    private YaskiReferensiKelurahan kelurahanref;
     private int pilih=0,z=0,j=0,p_no_ktp=0,p_tmp_lahir=0,p_nm_ibu=0,p_alamat=0,
             p_pekerjaan=0,p_no_tlp=0,p_umur=0,p_namakeluarga=0,p_no_peserta=0,
             p_kelurahan=0,p_kecamatan=0,p_kabupaten=0,p_pekerjaanpj=0,
@@ -166,6 +119,7 @@ public class DlgPasien extends javax.swing.JDialog {
     private LocalDate today=LocalDate.now();
     private LocalDate birthday;
     private Period p;
+    private boolean ceksukses=false;
 
     /** Creates new form DlgPas
      * @param parent
@@ -180,7 +134,7 @@ public class DlgPasien extends javax.swing.JDialog {
               "Penanggung Jawab","Nama Penanggung Jawab","Asuransi/Askes","No.Peserta","Daftar","Pekerjaan P.J.","Alamat P.J.",
               "ID Suku","Suku/Bangsa","ID Bahasa","Bahasa","ID Peru","Instansi/Perusahaan","NIP/NRP","Email",
               "Id Cacat","Cacat Fisik","kd_pj","alamat","nm_kel","nm_kec","nm_kab","nm_prop","alamatpj","kelurahanpj",
-              "kecamatanpj","kabupatenpj","propinsipj"
+              "kecamatanpj","kabupatenpj","propinsipj","kode perusahaan PJ","Instansi/Perusahaan PJ","Golongan Pegawai Pasien","Golongan Pegawai PJ"
             }){
              @Override public boolean isCellEditable(int rowIndex, int colIndex){
                 boolean a = false;
@@ -201,6 +155,8 @@ public class DlgPasien extends javax.swing.JDialog {
                  java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class,
                  java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class,
                  java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class,
+                 java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class,
+                 java.lang.Object.class, java.lang.Object.class, java.lang.Object.class, java.lang.Object.class,
                  java.lang.Object.class
              };
              @Override
@@ -214,7 +170,7 @@ public class DlgPasien extends javax.swing.JDialog {
         tbPasien.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbPasien.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (z = 0; z < 45; z++) {
+        for (z = 0; z < 49; z++) {
             TableColumn column = tbPasien.getColumnModel().getColumn(z);
             if(z==0){
                 column.setPreferredWidth(20);
@@ -276,7 +232,13 @@ public class DlgPasien extends javax.swing.JDialog {
                 column.setPreferredWidth(120);
             }else if(z==33){
                 column.setPreferredWidth(120);
-            }else if((z==24)||(z==26)||(z==28)||(z==32)||(z==34)||(z==35)||(z==36)||(z==37)||(z==38)||(z==39)||(z==40)||(z==41)||(z==42)||(z==43)||(z==44)){
+            }else if(z==46){
+                column.setPreferredWidth(120);
+            }else if(z==47){
+                column.setPreferredWidth(120);
+            }else if(z==48){
+                column.setPreferredWidth(120);
+            }else if((z==24)||(z==26)||(z==28)||(z==32)||(z==34)||(z==35)||(z==36)||(z==37)||(z==38)||(z==39)||(z==40)||(z==41)||(z==42)||(z==43)||(z==44)||(z==45)){
                 column.setMinWidth(0);
                 column.setMaxWidth(0);
             }
@@ -519,7 +481,7 @@ public class DlgPasien extends javax.swing.JDialog {
         TKtp.setDocument(new batasInput((byte)20).getKata(TKtp));
         Kdpnj.setDocument(new batasInput((byte)3).getKata(Kdpnj));
         TTlp.setDocument(new batasInput((int)40).getKata(TTlp));
-        TTmp.setDocument(new batasInput((byte)15).getKata(TTmp));
+        TTmp.setDocument(new batasInput((byte)25).getKata(TTmp));
         Alamat.setDocument(new batasInput((int)200).getFilter(Alamat));
         AlamatPj.setDocument(new batasInput((int)100).getFilter(AlamatPj));
         Pekerjaan.setDocument(new batasInput((byte)15).getKata(Pekerjaan));
@@ -542,995 +504,6 @@ public class DlgPasien extends javax.swing.JDialog {
         NIP.setDocument(new batasInput((byte)30).getKata(NIP));
         TNoPeserta.setDocument(new batasInput((byte)25).getKata(TNoPeserta));
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        pilihantampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        pilihantampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        pilihantampil();
-                    }
-                }
-            });
-        } 
-        
-        penjab.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(penjab.getTable().getSelectedRow()!= -1){
-                        Kdpnj.setText(penjab.getTable().getValueAt(penjab.getTable().getSelectedRow(),1).toString());
-                        nmpnj.setText(penjab.getTable().getValueAt(penjab.getTable().getSelectedRow(),2).toString());
-                        if(tampilkantni.equals("Yes")){
-                            if(nmpnj.getText().toLowerCase().contains("tni")){
-                                chkTNI.setSelected(true);
-                            }
-                            if(nmpnj.getText().toLowerCase().contains("polri")){
-                                chkPolri.setSelected(true);
-                            }
-                        }
-                    }  
-                    Kdpnj.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        penjab.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        penjab.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        perusahaan.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(perusahaan.getTable().getSelectedRow()!= -1){
-                        kdperusahaan.setText(perusahaan.getTable().getValueAt(perusahaan.getTable().getSelectedRow(),0).toString());
-                        nmperusahaan.setText(perusahaan.getTable().getValueAt(perusahaan.getTable().getSelectedRow(),1).toString());
-                    }  
-                    kdperusahaan.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        perusahaan.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        perusahaan.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        golongantni.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(golongantni.getTable().getSelectedRow()!= -1){
-                        kdgolongantni.setText(golongantni.getTable().getValueAt(golongantni.getTable().getSelectedRow(),0).toString());
-                        nmgolongantni.setText(golongantni.getTable().getValueAt(golongantni.getTable().getSelectedRow(),1).toString());
-                    }  
-                    kdgolongantni.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        golongantni.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        golongantni.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        jabatantni.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(jabatantni.getTable().getSelectedRow()!= -1){
-                        kdjabatantni.setText(jabatantni.getTable().getValueAt(jabatantni.getTable().getSelectedRow(),0).toString());
-                        nmjabatantni.setText(jabatantni.getTable().getValueAt(jabatantni.getTable().getSelectedRow(),1).toString());
-                    }  
-                    kdjabatantni.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        jabatantni.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        jabatantni.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        satuantni.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(satuantni.getTable().getSelectedRow()!= -1){
-                        kdsatuantni.setText(satuantni.getTable().getValueAt(satuantni.getTable().getSelectedRow(),0).toString());
-                        nmsatuantni.setText(satuantni.getTable().getValueAt(satuantni.getTable().getSelectedRow(),1).toString());
-                    }  
-                    kdsatuantni.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        satuantni.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        satuantni.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        pangkattni.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(pangkattni.getTable().getSelectedRow()!= -1){
-                        kdpangkattni.setText(pangkattni.getTable().getValueAt(pangkattni.getTable().getSelectedRow(),0).toString());
-                        nmpangkattni.setText(pangkattni.getTable().getValueAt(pangkattni.getTable().getSelectedRow(),1).toString());
-                    }  
-                    kdpangkattni.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        pangkattni.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        pangkattni.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        golonganpolri.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(golonganpolri.getTable().getSelectedRow()!= -1){
-                        kdgolonganpolri.setText(golonganpolri.getTable().getValueAt(golonganpolri.getTable().getSelectedRow(),0).toString());
-                        nmgolonganpolri.setText(golonganpolri.getTable().getValueAt(golonganpolri.getTable().getSelectedRow(),1).toString());
-                    }  
-                    kdgolonganpolri.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        golonganpolri.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        golonganpolri.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        jabatanpolri.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(jabatanpolri.getTable().getSelectedRow()!= -1){
-                        kdjabatanpolri.setText(jabatanpolri.getTable().getValueAt(jabatanpolri.getTable().getSelectedRow(),0).toString());
-                        nmjabatanpolri.setText(jabatanpolri.getTable().getValueAt(jabatanpolri.getTable().getSelectedRow(),1).toString());
-                    }  
-                    kdjabatanpolri.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        jabatanpolri.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        jabatanpolri.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        satuanpolri.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(satuanpolri.getTable().getSelectedRow()!= -1){
-                        kdsatuanpolri.setText(satuanpolri.getTable().getValueAt(satuanpolri.getTable().getSelectedRow(),0).toString());
-                        nmsatuanpolri.setText(satuanpolri.getTable().getValueAt(satuanpolri.getTable().getSelectedRow(),1).toString());
-                    }  
-                    kdsatuanpolri.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        satuanpolri.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        satuanpolri.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        pangkatpolri.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(pangkatpolri.getTable().getSelectedRow()!= -1){
-                        kdpangkatpolri.setText(pangkatpolri.getTable().getValueAt(pangkatpolri.getTable().getSelectedRow(),0).toString());
-                        nmpangkatpolri.setText(pangkatpolri.getTable().getValueAt(pangkatpolri.getTable().getSelectedRow(),1).toString());
-                    }  
-                    kdpangkatpolri.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        pangkatpolri.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        pangkatpolri.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        bahasa.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(bahasa.getTable().getSelectedRow()!= -1){
-                        kdbahasa.setText(bahasa.getTable().getValueAt(bahasa.getTable().getSelectedRow(),0).toString());
-                        nmbahasa.setText(bahasa.getTable().getValueAt(bahasa.getTable().getSelectedRow(),1).toString());
-                    }  
-                    kdbahasa.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        bahasa.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        bahasa.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        suku.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(suku.getTable().getSelectedRow()!= -1){
-                        kdsuku.setText(suku.getTable().getValueAt(suku.getTable().getSelectedRow(),0).toString());
-                        nmsukubangsa.setText(suku.getTable().getValueAt(suku.getTable().getSelectedRow(),1).toString());
-                    }  
-                    kdsuku.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        suku.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        suku.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        prop.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(prop.getTable().getSelectedRow()!= -1){
-                        switch (pilih) {
-                            case 1:
-                                Propinsi.setText(prop.getTable().getValueAt(prop.getTable().getSelectedRow(),0).toString());
-                                kdprop=prop.getTable().getValueAt(prop.getTable().getSelectedRow(),1).toString();
-                                Propinsi.requestFocus();
-                                break;
-                            case 2:
-                                Propinsi2.setText(prop.getTable().getValueAt(prop.getTable().getSelectedRow(),0).toString());
-                                Propinsi2.requestFocus();
-                                break;
-                            case 3:
-                                PropinsiPj.setText(prop.getTable().getValueAt(prop.getTable().getSelectedRow(),0).toString());
-                                PropinsiPj.requestFocus();
-                                break;
-                            default:
-                                break;
-                        }
-                    }                
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        kab.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(kab.getTable().getSelectedRow()!= -1){
-                        switch (pilih) {
-                            case 1:
-                                Kabupaten.setText(kab.getTable().getValueAt(kab.getTable().getSelectedRow(),0).toString());
-                                kdkab=kab.getTable().getValueAt(kab.getTable().getSelectedRow(),1).toString();
-                                Kabupaten.requestFocus();
-                                break;
-                            case 2:
-                                Kabupaten2.setText(kab.getTable().getValueAt(kab.getTable().getSelectedRow(),0).toString());
-                                Kabupaten2.requestFocus();
-                                break;
-                            case 3:
-                                KabupatenPj.setText(kab.getTable().getValueAt(kab.getTable().getSelectedRow(),0).toString());
-                                KabupatenPj.requestFocus();
-                                break;
-                            default:
-                                break;
-                        }
-                    }               
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        kec.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(kec.getTable().getSelectedRow()!= -1){
-                        switch (pilih) {
-                            case 1:
-                                Kecamatan.setText(kec.getTable().getValueAt(kec.getTable().getSelectedRow(),0).toString());
-                                kdkec=kec.getTable().getValueAt(kec.getTable().getSelectedRow(),1).toString();
-                                Kecamatan.requestFocus();
-                                break;
-                            case 2:
-                                Kecamatan2.setText(kec.getTable().getValueAt(kec.getTable().getSelectedRow(),0).toString());
-                                Kecamatan2.requestFocus();
-                                break;
-                            case 3:
-                                KecamatanPj.setText(kec.getTable().getValueAt(kec.getTable().getSelectedRow(),0).toString());
-                                KecamatanPj.requestFocus();
-                                break;
-                            default:
-                                break;
-                        }
-                    }                
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        kel.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(kel.getTable().getSelectedRow()!= -1){
-                        switch (pilih) {
-                            case 1:
-                                Kelurahan.setText(kel.getTable().getValueAt(kel.getTable().getSelectedRow(),0).toString());
-                                kdkel=kel.getTable().getValueAt(kel.getTable().getSelectedRow(),1).toString();
-                                Kelurahan.requestFocus();
-                                break;
-                            case 2:
-                                Kelurahan2.setText(kel.getTable().getValueAt(kel.getTable().getSelectedRow(),0).toString());
-                                Kelurahan2.requestFocus();
-                                break;
-                            case 3:
-                                KelurahanPj.setText(kel.getTable().getValueAt(kel.getTable().getSelectedRow(),0).toString());
-                                KelurahanPj.requestFocus();
-                                break;
-                            default:
-                                break;
-                        }
-                    }                
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        cacat.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(cacat.getTable().getSelectedRow()!= -1){
-                        kdcacat.setText(cacat.getTable().getValueAt(cacat.getTable().getSelectedRow(),0).toString());
-                        nmcacat.setText(cacat.getTable().getValueAt(cacat.getTable().getSelectedRow(),1).toString());
-                    }  
-                    kdcacat.requestFocus();
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        cacat.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(akses.getform().equals("DlgPasien")){
-                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                        cacat.dispose();
-                    }                
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        propinsiref.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(propinsiref.getTable().getSelectedRow()!= -1){   
-                    KdProp.setText(propinsiref.getTable().getValueAt(propinsiref.getTable().getSelectedRow(),1).toString());
-                    kdprop="";
-                    switch (pilih) {
-                        case 1:
-                            Propinsi.setText(propinsiref.getTable().getValueAt(propinsiref.getTable().getSelectedRow(),2).toString().toUpperCase());
-                            break;
-                        case 2:
-                            PropinsiPj.setText(propinsiref.getTable().getValueAt(propinsiref.getTable().getSelectedRow(),2).toString().toUpperCase());
-                            break;
-                        default:
-                            break;
-                    }
-                }                  
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        propinsiref.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                    propinsiref.dispose();
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        }); 
-        
-        kabupatenref.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(kabupatenref.getTable().getSelectedRow()!= -1){   
-                    KdKab.setText(kabupatenref.getTable().getValueAt(kabupatenref.getTable().getSelectedRow(),1).toString());
-                    kdkab="";
-                    switch (pilih) {
-                        case 1:
-                            Kabupaten.setText(kabupatenref.getTable().getValueAt(kabupatenref.getTable().getSelectedRow(),2).toString().toUpperCase());
-                            break;
-                        case 2:
-                            KabupatenPj.setText(kabupatenref.getTable().getValueAt(kabupatenref.getTable().getSelectedRow(),2).toString().toUpperCase());
-                            break;
-                        default:
-                            break;
-                    }
-                }                  
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        kabupatenref.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                    kabupatenref.dispose();
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        }); 
-        
-        kecamatanref.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(kecamatanref.getTable().getSelectedRow()!= -1){   
-                    KdKec.setText(kecamatanref.getTable().getValueAt(kecamatanref.getTable().getSelectedRow(),1).toString());
-                    kdkec="";
-                    switch (pilih) {
-                        case 1:
-                            Kecamatan.setText(kecamatanref.getTable().getValueAt(kecamatanref.getTable().getSelectedRow(),2).toString().toUpperCase());
-                            break;
-                        case 2:
-                            KecamatanPj.setText(kecamatanref.getTable().getValueAt(kecamatanref.getTable().getSelectedRow(),2).toString().toUpperCase());
-                            break;
-                        default:
-                            break;
-                    }
-                }                  
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        kecamatanref.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                    kecamatanref.dispose();
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        kelurahanref.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(kelurahanref.getTable().getSelectedRow()!= -1){    
-                    KdKel.setText(kelurahanref.getTable().getValueAt(kelurahanref.getTable().getSelectedRow(),1).toString());
-                    kdkel="";
-                    switch (pilih) {
-                        case 1:
-                            Kelurahan.setText(kelurahanref.getTable().getValueAt(kelurahanref.getTable().getSelectedRow(),2).toString().toUpperCase());
-                            break;
-                        case 2:
-                            KelurahanPj.setText(kelurahanref.getTable().getValueAt(kelurahanref.getTable().getSelectedRow(),2).toString().toUpperCase());
-                            break;
-                        default:
-                            break;
-                    }
-                }                  
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        kelurahanref.getTable().addKeyListener(new KeyListener() {
-            @Override
-            public void keyTyped(KeyEvent e) {}
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if(e.getKeyCode()==KeyEvent.VK_SPACE){
-                    kelurahanref.dispose();
-                }
-            }
-            @Override
-            public void keyReleased(KeyEvent e) {}
-        });
-        
-        try {
-            ps=koneksi.prepareStatement("select * from set_alamat_pasien");
-            try {
-                rs=ps.executeQuery();
-                if(rs.next()){
-                    Kelurahan.setEditable(rs.getBoolean("kelurahan"));
-                    KelurahanPj.setEditable(rs.getBoolean("kelurahan"));
-                    Kecamatan.setEditable(rs.getBoolean("kecamatan"));
-                    KecamatanPj.setEditable(rs.getBoolean("kecamatan"));                    
-                    Kabupaten.setEditable(rs.getBoolean("kabupaten"));
-                    KabupatenPj.setEditable(rs.getBoolean("kabupaten"));                    
-                    Propinsi.setEditable(rs.getBoolean("propinsi"));
-                    PropinsiPj.setEditable(rs.getBoolean("propinsi"));
-                }
-            } catch (Exception e) {
-                System.out.println("Notifikasi : "+e);
-            } finally{
-                if(rs!=null){
-                    rs.close();
-                }
-                if(ps!=null){
-                    ps.close();
-                }
-            }
-            
-            ps=koneksi.prepareStatement("select set_urut_no_rkm_medis.urutan,set_urut_no_rkm_medis.tahun,set_urut_no_rkm_medis.bulan,set_urut_no_rkm_medis.posisi_tahun_bulan from set_urut_no_rkm_medis");
-            try {
-                rs=ps.executeQuery();
-                if(rs.next()){
-                    pengurutan=rs.getString("urutan");
-                    tahun=rs.getString("tahun");
-                    bulan=rs.getString("bulan");
-                    posisitahun=rs.getString("posisi_tahun_bulan");
-                }
-            } catch (Exception e) {
-                System.out.println("Notifikasi : "+e);
-            } finally{
-                if(rs!=null){
-                    rs.close();
-                }
-                if(ps!=null){
-                    ps.close();
-                }
-            }
-
-            
-            ps=koneksi.prepareStatement("select * from set_kelengkapan_data_pasien");
-            try {
-                rs=ps.executeQuery();
-                if(rs.next()){
-                    no_ktp=rs.getString("no_ktp");
-                    p_no_ktp=rs.getInt("p_no_ktp");
-                    tmp_lahir=rs.getString("tmp_lahir");
-                    p_tmp_lahir=rs.getInt("p_tmp_lahir");
-                    nm_ibu=rs.getString("nm_ibu");
-                    p_nm_ibu=rs.getInt("p_nm_ibu");
-                    alamat=rs.getString("alamat");
-                    p_alamat=rs.getInt("p_alamat");
-                    pekerjaan=rs.getString("pekerjaan");
-                    p_pekerjaan=rs.getInt("p_pekerjaan");
-                    no_tlp=rs.getString("no_tlp");
-                    p_no_tlp=rs.getInt("p_no_tlp");
-                    umur=rs.getString("umur");
-                    p_umur=rs.getInt("p_umur");
-                    namakeluarga=rs.getString("namakeluarga");
-                    p_namakeluarga=rs.getInt("p_namakeluarga");
-                    no_peserta=rs.getString("no_peserta");
-                    p_no_peserta=rs.getInt("p_no_peserta");
-                    kelurahan=rs.getString("kelurahan");
-                    p_kelurahan=rs.getInt("p_kelurahan");
-                    kecamatan=rs.getString("kecamatan");
-                    p_kecamatan=rs.getInt("p_kecamatan");
-                    kabupaten=rs.getString("kabupaten");
-                    p_kabupaten=rs.getInt("p_kabupaten");
-                    pekerjaanpj=rs.getString("pekerjaanpj");
-                    p_pekerjaanpj=rs.getInt("p_pekerjaanpj");
-                    alamatpj=rs.getString("alamatpj");
-                    p_alamatpj=rs.getInt("p_alamatpj");
-                    kelurahanpj=rs.getString("kelurahanpj");
-                    p_kelurahanpj=rs.getInt("p_kelurahanpj");
-                    kecamatanpj=rs.getString("kecamatanpj");
-                    p_kecamatanpj=rs.getInt("p_kecamatanpj");
-                    kabupatenpj=rs.getString("kabupatenpj");
-                    p_kabupatenpj=rs.getInt("p_kabupatenpj");
-                    propinsi=rs.getString("propinsi");
-                    p_propinsi=rs.getInt("p_propinsi");
-                    propinsipj=rs.getString("propinsipj");
-                    p_propinsipj=rs.getInt("p_propinsipj");
-                }
-            } catch (Exception e) {
-                System.out.println("Notifikasi : "+e);
-            } finally{
-                if(rs!=null){
-                    rs.close();
-                }
-                if(ps!=null){
-                    ps.close();
-                }
-            }
-        } catch (Exception e) {
-            System.out.println("Notifikasi : "+e);
-        } 
         
         if(tampilkantni.equals("Yes")){
             chkPolri.setVisible(true);
@@ -1588,6 +561,30 @@ public class DlgPasien extends javax.swing.JDialog {
             LabelJabatanTNI.setVisible(false);
             TabRawat.remove(internalFrame5);
             TabRawat.remove(internalFrame6);
+        }
+        
+        try {
+            ps=koneksi.prepareStatement("select set_urut_no_rkm_medis.urutan,set_urut_no_rkm_medis.tahun,set_urut_no_rkm_medis.bulan,set_urut_no_rkm_medis.posisi_tahun_bulan from set_urut_no_rkm_medis");
+            try {
+                rs=ps.executeQuery();
+                if(rs.next()){
+                    pengurutan=rs.getString("urutan");
+                    tahun=rs.getString("tahun");
+                    bulan=rs.getString("bulan");
+                    posisitahun=rs.getString("posisi_tahun_bulan");
+                }
+            } catch (Exception e) {
+                System.out.println("Notifikasi : "+e);
+            } finally{
+                if(rs!=null){
+                    rs.close();
+                }
+                if(ps!=null){
+                    ps.close();
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notif : "+e);
         }
         
         PanelAccor.setVisible(false);
@@ -1783,6 +780,7 @@ public class DlgPasien extends javax.swing.JDialog {
         TNo = new widget.TextBox();
         jLabel15 = new widget.Label();
         TKtp = new widget.TextBox();
+        CekIHS = new widget.Button();
         DTPDaftar = new widget.Tanggal();
         jLabel22 = new widget.Label();
         jLabel17 = new widget.Label();
@@ -1871,6 +869,18 @@ public class DlgPasien extends javax.swing.JDialog {
         NIP = new widget.TextBox();
         ChkAlamatPJ = new widget.CekBox();
         CmbKeluarga = new widget.ComboBox();
+        jLabel43 = new widget.Label();
+        kdperusahaan2 = new widget.TextBox();
+        nmperusahaan1 = new widget.TextBox();
+        BtnPerusahaan1 = new widget.Button();
+        jLabel2 = new javax.swing.JLabel();
+        CmbStts2 = new widget.ComboBox();
+        jLabel44 = new widget.Label();
+        jLabel45 = new widget.Label();
+        CmbStts1 = new widget.ComboBox();
+        jLabel1 = new javax.swing.JLabel();
+        btnAlamat = new widget.Button();
+        btnAlamatPj = new widget.Button();
         internalFrame4 = new widget.InternalFrame();
         Scroll = new widget.ScrollPane();
         tbPasien = new widget.Table();
@@ -3121,6 +2131,9 @@ public class DlgPasien extends javax.swing.JDialog {
             public void windowActivated(java.awt.event.WindowEvent evt) {
                 formWindowActivated(evt);
             }
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
         });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Data Pasien ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
@@ -3434,7 +2447,7 @@ public class DlgPasien extends javax.swing.JDialog {
         FormInput.add(jLabel13);
         jLabel13.setBounds(4, 102, 95, 23);
 
-        DTPLahir.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "28-09-2024" }));
+        DTPLahir.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "16-04-2026" }));
         DTPLahir.setDisplayFormat("dd-MM-yyyy");
         DTPLahir.setName("DTPLahir"); // NOI18N
         DTPLahir.setOpaque(false);
@@ -3465,7 +2478,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(cmbAgama);
-        cmbAgama.setBounds(496, 12, 130, 23);
+        cmbAgama.setBounds(500, 12, 130, 23);
 
         jLabel19.setText("Stts. Nikah :");
         jLabel19.setName("jLabel19"); // NOI18N
@@ -3486,7 +2499,7 @@ public class DlgPasien extends javax.swing.JDialog {
         jLabel20.setText("Alamat Pasien :");
         jLabel20.setName("jLabel20"); // NOI18N
         FormInput.add(jLabel20);
-        jLabel20.setBounds(402, 162, 90, 23);
+        jLabel20.setBounds(400, 220, 90, 23);
 
         jLabel21.setText("No.Telp :");
         jLabel21.setName("jLabel21"); // NOI18N
@@ -3500,7 +2513,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(Pekerjaan);
-        Pekerjaan.setBounds(496, 132, 150, 23);
+        Pekerjaan.setBounds(500, 132, 150, 23);
 
         jLabel12.setText("Pekerjaan :");
         jLabel12.setName("jLabel12"); // NOI18N
@@ -3526,7 +2539,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(Alamat);
-        Alamat.setBounds(496, 162, 377, 23);
+        Alamat.setBounds(500, 220, 377, 23);
 
         TTlp.setHighlighter(null);
         TTlp.setName("TTlp"); // NOI18N
@@ -3536,7 +2549,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(TTlp);
-        TTlp.setBounds(496, 102, 150, 23);
+        TTlp.setBounds(500, 102, 150, 23);
 
         TNo.setEditable(false);
         TNo.setBackground(new java.awt.Color(245, 250, 240));
@@ -3554,7 +2567,7 @@ public class DlgPasien extends javax.swing.JDialog {
         jLabel15.setText("No.KTP/SIM :");
         jLabel15.setName("jLabel15"); // NOI18N
         FormInput.add(jLabel15);
-        jLabel15.setBounds(659, 132, 80, 23);
+        jLabel15.setBounds(665, 132, 80, 23);
 
         TKtp.setComponentPopupMenu(jPopupMenu2);
         TKtp.setName("TKtp"); // NOI18N
@@ -3564,9 +2577,23 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(TKtp);
-        TKtp.setBounds(743, 132, 130, 23);
+        TKtp.setBounds(750, 132, 130, 23);
 
-        DTPDaftar.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "28-09-2024" }));
+        CekIHS.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Search-16x16.png"))); // NOI18N
+        CekIHS.setMnemonic('M');
+        CekIHS.setText("IHS");
+        CekIHS.setToolTipText("Alt+M");
+        CekIHS.setName("CekIHS"); // NOI18N
+        CekIHS.setPreferredSize(new java.awt.Dimension(80, 23));
+        CekIHS.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                CekIHSActionPerformed(evt);
+            }
+        });
+        FormInput.add(CekIHS);
+        CekIHS.setBounds(890, 131, 80, 23);
+
+        DTPDaftar.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "16-04-2026" }));
         DTPDaftar.setDisplayFormat("dd-MM-yyyy");
         DTPDaftar.setName("DTPDaftar"); // NOI18N
         DTPDaftar.setOpaque(false);
@@ -3581,7 +2608,7 @@ public class DlgPasien extends javax.swing.JDialog {
         jLabel22.setText("Pertama Daftar :");
         jLabel22.setName("jLabel22"); // NOI18N
         FormInput.add(jLabel22);
-        jLabel22.setBounds(649, 102, 100, 23);
+        jLabel22.setBounds(659, 102, 85, 23);
 
         jLabel17.setText("Umur :");
         jLabel17.setName("jLabel17"); // NOI18N
@@ -3626,13 +2653,13 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(Kdpnj);
-        Kdpnj.setBounds(496, 42, 80, 23);
+        Kdpnj.setBounds(500, 42, 80, 23);
 
         nmpnj.setEditable(false);
         nmpnj.setText("-");
         nmpnj.setName("nmpnj"); // NOI18N
         FormInput.add(nmpnj);
-        nmpnj.setBounds(578, 42, 265, 23);
+        nmpnj.setBounds(583, 42, 260, 23);
 
         BtnPenjab.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnPenjab.setMnemonic('1');
@@ -3665,7 +2692,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(Kelurahan);
-        Kelurahan.setBounds(496, 192, 152, 23);
+        Kelurahan.setBounds(500, 250, 152, 23);
 
         Kecamatan.setText("KECAMATAN");
         Kecamatan.setHighlighter(null);
@@ -3686,7 +2713,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(Kecamatan);
-        Kecamatan.setBounds(690, 192, 152, 23);
+        Kecamatan.setBounds(690, 250, 152, 23);
 
         Kabupaten.setText("KABUPATEN");
         Kabupaten.setHighlighter(null);
@@ -3707,7 +2734,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(Kabupaten);
-        Kabupaten.setBounds(496, 222, 152, 23);
+        Kabupaten.setBounds(500, 280, 152, 23);
 
         BtnKelurahan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnKelurahan.setMnemonic('2');
@@ -3719,7 +2746,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnKelurahan);
-        BtnKelurahan.setBounds(651, 192, 28, 23);
+        BtnKelurahan.setBounds(650, 250, 28, 23);
 
         BtnKecamatan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnKecamatan.setMnemonic('3');
@@ -3731,7 +2758,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnKecamatan);
-        BtnKecamatan.setBounds(845, 192, 28, 23);
+        BtnKecamatan.setBounds(850, 250, 28, 23);
 
         BtnKabupaten.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnKabupaten.setMnemonic('4');
@@ -3743,7 +2770,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnKabupaten);
-        BtnKabupaten.setBounds(651, 222, 28, 23);
+        BtnKabupaten.setBounds(650, 280, 28, 23);
 
         ChkDaftar.setBorder(null);
         ChkDaftar.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
@@ -3799,7 +2826,7 @@ public class DlgPasien extends javax.swing.JDialog {
         jLabel27.setText("Alamat P.J. :");
         jLabel27.setName("jLabel27"); // NOI18N
         FormInput.add(jLabel27);
-        jLabel27.setBounds(402, 252, 90, 23);
+        jLabel27.setBounds(400, 310, 90, 23);
 
         AlamatPj.setText("ALAMAT");
         AlamatPj.setHighlighter(null);
@@ -3820,7 +2847,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(AlamatPj);
-        AlamatPj.setBounds(496, 252, 346, 23);
+        AlamatPj.setBounds(500, 310, 346, 23);
 
         KecamatanPj.setText("KECAMATAN");
         KecamatanPj.setHighlighter(null);
@@ -3841,7 +2868,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(KecamatanPj);
-        KecamatanPj.setBounds(690, 282, 152, 23);
+        KecamatanPj.setBounds(690, 340, 152, 23);
 
         BtnKecamatanPj.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnKecamatanPj.setMnemonic('3');
@@ -3853,7 +2880,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnKecamatanPj);
-        BtnKecamatanPj.setBounds(845, 282, 28, 23);
+        BtnKecamatanPj.setBounds(850, 340, 28, 23);
 
         KabupatenPj.setText("KABUPATEN");
         KabupatenPj.setHighlighter(null);
@@ -3874,7 +2901,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(KabupatenPj);
-        KabupatenPj.setBounds(496, 312, 152, 23);
+        KabupatenPj.setBounds(500, 370, 152, 23);
 
         BtnKabupatenPj.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnKabupatenPj.setMnemonic('4');
@@ -3886,7 +2913,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnKabupatenPj);
-        BtnKabupatenPj.setBounds(651, 312, 28, 23);
+        BtnKabupatenPj.setBounds(650, 370, 28, 23);
 
         BtnKelurahanPj.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnKelurahanPj.setMnemonic('2');
@@ -3898,7 +2925,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnKelurahanPj);
-        BtnKelurahanPj.setBounds(651, 282, 28, 23);
+        BtnKelurahanPj.setBounds(650, 340, 28, 23);
 
         KelurahanPj.setText("KELURAHAN");
         KelurahanPj.setHighlighter(null);
@@ -3919,7 +2946,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(KelurahanPj);
-        KelurahanPj.setBounds(496, 282, 152, 23);
+        KelurahanPj.setBounds(500, 340, 152, 23);
 
         jLabel28.setText("No.Peserta :");
         jLabel28.setName("jLabel28"); // NOI18N
@@ -3935,7 +2962,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(TNoPeserta);
-        TNoPeserta.setBounds(496, 72, 150, 23);
+        TNoPeserta.setBounds(500, 72, 150, 23);
 
         ChkRM.setBorder(null);
         ChkRM.setSelected(true);
@@ -3996,12 +3023,12 @@ public class DlgPasien extends javax.swing.JDialog {
         jLabel32.setText("Suku/Bangsa :");
         jLabel32.setName("jLabel32"); // NOI18N
         FormInput.add(jLabel32);
-        jLabel32.setBounds(4, 282, 95, 23);
+        jLabel32.setBounds(0, 340, 95, 23);
 
         nmsukubangsa.setEditable(false);
         nmsukubangsa.setName("nmsukubangsa"); // NOI18N
         FormInput.add(nmsukubangsa);
-        nmsukubangsa.setBounds(102, 282, 259, 23);
+        nmsukubangsa.setBounds(100, 340, 259, 23);
 
         BtnSuku.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnSuku.setMnemonic('1');
@@ -4018,12 +3045,12 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnSuku);
-        BtnSuku.setBounds(364, 282, 28, 23);
+        BtnSuku.setBounds(360, 340, 28, 23);
 
         nmbahasa.setEditable(false);
         nmbahasa.setName("nmbahasa"); // NOI18N
         FormInput.add(nmbahasa);
-        nmbahasa.setBounds(102, 312, 259, 23);
+        nmbahasa.setBounds(100, 370, 259, 23);
 
         BtnBahasa.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnBahasa.setMnemonic('1');
@@ -4040,22 +3067,22 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnBahasa);
-        BtnBahasa.setBounds(364, 312, 28, 23);
+        BtnBahasa.setBounds(360, 370, 28, 23);
 
         jLabel36.setText("Bahasa Dipakai :");
         jLabel36.setName("jLabel36"); // NOI18N
         FormInput.add(jLabel36);
-        jLabel36.setBounds(4, 312, 95, 23);
+        jLabel36.setBounds(0, 370, 95, 23);
 
         jLabel37.setText("Instansi Pasien :");
         jLabel37.setName("jLabel37"); // NOI18N
         FormInput.add(jLabel37);
-        jLabel37.setBounds(402, 342, 90, 23);
+        jLabel37.setBounds(400, 160, 90, 23);
 
         nmperusahaan.setEditable(false);
         nmperusahaan.setName("nmperusahaan"); // NOI18N
         FormInput.add(nmperusahaan);
-        nmperusahaan.setBounds(496, 342, 152, 23);
+        nmperusahaan.setBounds(500, 160, 152, 23);
 
         BtnPerusahaan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnPerusahaan.setMnemonic('1');
@@ -4072,7 +3099,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnPerusahaan);
-        BtnPerusahaan.setBounds(651, 342, 28, 23);
+        BtnPerusahaan.setBounds(650, 160, 28, 23);
 
         chkTNI.setText("Anggota TNI :");
         chkTNI.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
@@ -4084,17 +3111,17 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(chkTNI);
-        chkTNI.setBounds(4, 377, 95, 23);
+        chkTNI.setBounds(180, 440, 95, 23);
 
         LabelGolonganTNI.setText("Golongan :");
         LabelGolonganTNI.setName("LabelGolonganTNI"); // NOI18N
         FormInput.add(LabelGolonganTNI);
-        LabelGolonganTNI.setBounds(4, 402, 103, 23);
+        LabelGolonganTNI.setBounds(180, 460, 103, 23);
 
         nmgolongantni.setEditable(false);
         nmgolongantni.setName("nmgolongantni"); // NOI18N
         FormInput.add(nmgolongantni);
-        nmgolongantni.setBounds(111, 402, 250, 23);
+        nmgolongantni.setBounds(290, 460, 250, 23);
 
         BtnGolonganTNI.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnGolonganTNI.setMnemonic('1');
@@ -4107,7 +3134,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnGolonganTNI);
-        BtnGolonganTNI.setBounds(364, 402, 28, 23);
+        BtnGolonganTNI.setBounds(540, 460, 28, 23);
 
         BtnSatuanTNI.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnSatuanTNI.setMnemonic('1');
@@ -4120,27 +3147,27 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnSatuanTNI);
-        BtnSatuanTNI.setBounds(364, 432, 28, 23);
+        BtnSatuanTNI.setBounds(540, 490, 28, 23);
 
         nmsatuantni.setEditable(false);
         nmsatuantni.setName("nmsatuantni"); // NOI18N
         FormInput.add(nmsatuantni);
-        nmsatuantni.setBounds(111, 432, 250, 23);
+        nmsatuantni.setBounds(290, 490, 250, 23);
 
         LabelSatuanTNI.setText("Kesatuan :");
         LabelSatuanTNI.setName("LabelSatuanTNI"); // NOI18N
         FormInput.add(LabelSatuanTNI);
-        LabelSatuanTNI.setBounds(4, 432, 103, 23);
+        LabelSatuanTNI.setBounds(180, 490, 103, 23);
 
         LabelPangkatTNI.setText("Pangkat :");
         LabelPangkatTNI.setName("LabelPangkatTNI"); // NOI18N
         FormInput.add(LabelPangkatTNI);
-        LabelPangkatTNI.setBounds(4, 462, 103, 23);
+        LabelPangkatTNI.setBounds(180, 520, 103, 23);
 
         nmpangkattni.setEditable(false);
         nmpangkattni.setName("nmpangkattni"); // NOI18N
         FormInput.add(nmpangkattni);
-        nmpangkattni.setBounds(111, 462, 250, 23);
+        nmpangkattni.setBounds(290, 520, 250, 23);
 
         BtnPangkatTNI.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnPangkatTNI.setMnemonic('1');
@@ -4153,17 +3180,17 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnPangkatTNI);
-        BtnPangkatTNI.setBounds(364, 462, 28, 23);
+        BtnPangkatTNI.setBounds(540, 520, 28, 23);
 
         LabelJabatanTNI.setText("Jabatan :");
         LabelJabatanTNI.setName("LabelJabatanTNI"); // NOI18N
         FormInput.add(LabelJabatanTNI);
-        LabelJabatanTNI.setBounds(4, 492, 103, 23);
+        LabelJabatanTNI.setBounds(180, 550, 103, 23);
 
         nmjabatantni.setEditable(false);
         nmjabatantni.setName("nmjabatantni"); // NOI18N
         FormInput.add(nmjabatantni);
-        nmjabatantni.setBounds(111, 492, 250, 23);
+        nmjabatantni.setBounds(290, 550, 250, 23);
 
         BtnJabatanTNI.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnJabatanTNI.setMnemonic('1');
@@ -4176,7 +3203,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnJabatanTNI);
-        BtnJabatanTNI.setBounds(364, 492, 28, 23);
+        BtnJabatanTNI.setBounds(540, 550, 28, 23);
 
         chkPolri.setText("Anggota POLRI :");
         chkPolri.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
@@ -4188,17 +3215,17 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(chkPolri);
-        chkPolri.setBounds(425, 377, 130, 23);
+        chkPolri.setBounds(600, 440, 130, 23);
 
         LabelGolonganPolri.setText("Golongan :");
         LabelGolonganPolri.setName("LabelGolonganPolri"); // NOI18N
         FormInput.add(LabelGolonganPolri);
-        LabelGolonganPolri.setBounds(433, 402, 133, 23);
+        LabelGolonganPolri.setBounds(610, 460, 133, 23);
 
         nmgolonganpolri.setEditable(false);
         nmgolonganpolri.setName("nmgolonganpolri"); // NOI18N
         FormInput.add(nmgolonganpolri);
-        nmgolonganpolri.setBounds(570, 402, 273, 23);
+        nmgolonganpolri.setBounds(740, 460, 273, 23);
 
         BtnGolonganPolri.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnGolonganPolri.setMnemonic('1');
@@ -4211,7 +3238,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnGolonganPolri);
-        BtnGolonganPolri.setBounds(845, 402, 28, 23);
+        BtnGolonganPolri.setBounds(1020, 460, 28, 23);
 
         BtnSatuanPolri.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnSatuanPolri.setMnemonic('1');
@@ -4224,27 +3251,27 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnSatuanPolri);
-        BtnSatuanPolri.setBounds(845, 432, 28, 23);
+        BtnSatuanPolri.setBounds(1020, 490, 28, 23);
 
         nmsatuanpolri.setEditable(false);
         nmsatuanpolri.setName("nmsatuanpolri"); // NOI18N
         FormInput.add(nmsatuanpolri);
-        nmsatuanpolri.setBounds(570, 432, 273, 23);
+        nmsatuanpolri.setBounds(740, 490, 273, 23);
 
         LabelSatuanPolri.setText("Kesatuan :");
         LabelSatuanPolri.setName("LabelSatuanPolri"); // NOI18N
         FormInput.add(LabelSatuanPolri);
-        LabelSatuanPolri.setBounds(433, 432, 133, 23);
+        LabelSatuanPolri.setBounds(610, 490, 133, 23);
 
         LabelPangkatPolri.setText("Pangkat :");
         LabelPangkatPolri.setName("LabelPangkatPolri"); // NOI18N
         FormInput.add(LabelPangkatPolri);
-        LabelPangkatPolri.setBounds(433, 462, 133, 23);
+        LabelPangkatPolri.setBounds(610, 520, 133, 23);
 
         nmpangkatpolri.setEditable(false);
         nmpangkatpolri.setName("nmpangkatpolri"); // NOI18N
         FormInput.add(nmpangkatpolri);
-        nmpangkatpolri.setBounds(570, 462, 273, 23);
+        nmpangkatpolri.setBounds(740, 520, 273, 23);
 
         BtnPangkatPolri.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnPangkatPolri.setMnemonic('1');
@@ -4257,7 +3284,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnPangkatPolri);
-        BtnPangkatPolri.setBounds(845, 462, 28, 23);
+        BtnPangkatPolri.setBounds(1020, 520, 28, 23);
 
         BtnJabatanPolri.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnJabatanPolri.setMnemonic('1');
@@ -4270,17 +3297,17 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnJabatanPolri);
-        BtnJabatanPolri.setBounds(845, 492, 28, 23);
+        BtnJabatanPolri.setBounds(1020, 550, 28, 23);
 
         nmjabatanpolri.setEditable(false);
         nmjabatanpolri.setName("nmjabatanpolri"); // NOI18N
         FormInput.add(nmjabatanpolri);
-        nmjabatanpolri.setBounds(570, 492, 273, 23);
+        nmjabatanpolri.setBounds(740, 550, 273, 23);
 
         LabelJabatanPolri.setText("Jabatan :");
         LabelJabatanPolri.setName("LabelJabatanPolri"); // NOI18N
         FormInput.add(LabelJabatanPolri);
-        LabelJabatanPolri.setBounds(433, 492, 133, 23);
+        LabelJabatanPolri.setBounds(610, 550, 133, 23);
 
         BtnPropinsi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnPropinsi.setMnemonic('4');
@@ -4292,7 +3319,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnPropinsi);
-        BtnPropinsi.setBounds(845, 222, 28, 23);
+        BtnPropinsi.setBounds(850, 280, 28, 23);
 
         Propinsi.setText("PROPINSI");
         Propinsi.setHighlighter(null);
@@ -4313,7 +3340,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(Propinsi);
-        Propinsi.setBounds(690, 222, 152, 23);
+        Propinsi.setBounds(690, 280, 152, 23);
 
         PropinsiPj.setText("PROPINSI");
         PropinsiPj.setHighlighter(null);
@@ -4334,7 +3361,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(PropinsiPj);
-        PropinsiPj.setBounds(690, 312, 152, 23);
+        PropinsiPj.setBounds(690, 370, 152, 23);
 
         btnPropinsiPj.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         btnPropinsiPj.setMnemonic('4');
@@ -4346,17 +3373,17 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(btnPropinsiPj);
-        btnPropinsiPj.setBounds(845, 312, 28, 23);
+        btnPropinsiPj.setBounds(850, 370, 28, 23);
 
         jLabel38.setText("Cacat Fisik :");
         jLabel38.setName("jLabel38"); // NOI18N
         FormInput.add(jLabel38);
-        jLabel38.setBounds(4, 342, 95, 23);
+        jLabel38.setBounds(0, 400, 95, 23);
 
         nmcacat.setEditable(false);
         nmcacat.setName("nmcacat"); // NOI18N
         FormInput.add(nmcacat);
-        nmcacat.setBounds(102, 342, 259, 23);
+        nmcacat.setBounds(100, 400, 259, 23);
 
         BtnCacat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         BtnCacat.setMnemonic('1');
@@ -4373,12 +3400,12 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnCacat);
-        BtnCacat.setBounds(364, 342, 28, 23);
+        BtnCacat.setBounds(360, 400, 28, 23);
 
         jLabel39.setText("Email :");
         jLabel39.setName("jLabel39"); // NOI18N
         FormInput.add(jLabel39);
-        jLabel39.setBounds(648, 72, 60, 23);
+        jLabel39.setBounds(658, 72, 40, 23);
 
         EMail.setHighlighter(null);
         EMail.setName("EMail"); // NOI18N
@@ -4388,12 +3415,12 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(EMail);
-        EMail.setBounds(712, 72, 161, 23);
+        EMail.setBounds(705, 72, 175, 23);
 
         jLabel40.setText("NIP/NRP :");
         jLabel40.setName("jLabel40"); // NOI18N
         FormInput.add(jLabel40);
-        jLabel40.setBounds(679, 342, 70, 23);
+        jLabel40.setBounds(685, 160, 60, 23);
 
         NIP.setHighlighter(null);
         NIP.setName("NIP"); // NOI18N
@@ -4403,7 +3430,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(NIP);
-        NIP.setBounds(753, 342, 120, 23);
+        NIP.setBounds(750, 160, 130, 23);
 
         ChkAlamatPJ.setBorder(null);
         ChkAlamatPJ.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
@@ -4416,7 +3443,7 @@ public class DlgPasien extends javax.swing.JDialog {
             }
         });
         FormInput.add(ChkAlamatPJ);
-        ChkAlamatPJ.setBounds(845, 252, 28, 23);
+        ChkAlamatPJ.setBounds(850, 310, 28, 23);
 
         CmbKeluarga.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "AYAH", "IBU", "ISTRI", "SUAMI", "SAUDARA", "ANAK", "DIRI SENDIRI", "LAIN-LAIN" }));
         CmbKeluarga.setName("CmbKeluarga"); // NOI18N
@@ -4427,6 +3454,108 @@ public class DlgPasien extends javax.swing.JDialog {
         });
         FormInput.add(CmbKeluarga);
         CmbKeluarga.setBounds(102, 192, 290, 23);
+
+        jLabel43.setText("Instansi PJ :");
+        jLabel43.setName("jLabel43"); // NOI18N
+        FormInput.add(jLabel43);
+        jLabel43.setBounds(10, 280, 90, 23);
+
+        kdperusahaan2.setText("-");
+        kdperusahaan2.setHighlighter(null);
+        kdperusahaan2.setName("kdperusahaan2"); // NOI18N
+        kdperusahaan2.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                kdperusahaan2KeyPressed(evt);
+            }
+        });
+        FormInput.add(kdperusahaan2);
+        kdperusahaan2.setBounds(102, 280, 60, 23);
+
+        nmperusahaan1.setEditable(false);
+        nmperusahaan1.setName("nmperusahaan1"); // NOI18N
+        FormInput.add(nmperusahaan1);
+        nmperusahaan1.setBounds(170, 280, 200, 23);
+
+        BtnPerusahaan1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
+        BtnPerusahaan1.setMnemonic('1');
+        BtnPerusahaan1.setToolTipText("ALt+1");
+        BtnPerusahaan1.setName("BtnPerusahaan1"); // NOI18N
+        BtnPerusahaan1.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnPerusahaan1ActionPerformed(evt);
+            }
+        });
+        BtnPerusahaan1.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BtnPerusahaan1KeyPressed(evt);
+            }
+        });
+        FormInput.add(BtnPerusahaan1);
+        BtnPerusahaan1.setBounds(370, 280, 28, 23);
+
+        jLabel2.setForeground(new java.awt.Color(255, 51, 51));
+        jLabel2.setText("KHUSUS PTPN");
+        jLabel2.setName("jLabel2"); // NOI18N
+        FormInput.add(jLabel2);
+        jLabel2.setBounds(250, 310, 90, 16);
+
+        CmbStts2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "KHT", "KTNG", "PRB", "STAF", "PKWT" }));
+        CmbStts2.setLightWeightPopupEnabled(false);
+        CmbStts2.setName("CmbStts2"); // NOI18N
+        CmbStts2.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                CmbStts2KeyPressed(evt);
+            }
+        });
+        FormInput.add(CmbStts2);
+        CmbStts2.setBounds(102, 310, 140, 23);
+
+        jLabel44.setText("Golongani PJ :");
+        jLabel44.setName("jLabel44"); // NOI18N
+        FormInput.add(jLabel44);
+        jLabel44.setBounds(20, 310, 80, 23);
+
+        jLabel45.setText("Golongan pasien :");
+        jLabel45.setName("jLabel45"); // NOI18N
+        FormInput.add(jLabel45);
+        jLabel45.setBounds(400, 190, 90, 23);
+
+        CmbStts1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "-", "KHT", "KTNG", "PRB", "STAF", "PKWT" }));
+        CmbStts1.setLightWeightPopupEnabled(false);
+        CmbStts1.setName("CmbStts1"); // NOI18N
+        CmbStts1.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                CmbStts1KeyPressed(evt);
+            }
+        });
+        FormInput.add(CmbStts1);
+        CmbStts1.setBounds(500, 190, 140, 23);
+
+        jLabel1.setForeground(new java.awt.Color(255, 0, 51));
+        jLabel1.setText("KHUSUS PTPN");
+        jLabel1.setName("jLabel1"); // NOI18N
+        FormInput.add(jLabel1);
+        jLabel1.setBounds(650, 190, 90, 16);
+
+        btnAlamat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/home_loc.png"))); // NOI18N
+        btnAlamat.setName("btnAlamat"); // NOI18N
+        btnAlamat.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAlamatActionPerformed(evt);
+            }
+        });
+        FormInput.add(btnAlamat);
+        btnAlamat.setBounds(890, 270, 30, 28);
+
+        btnAlamatPj.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/home_loc.png"))); // NOI18N
+        btnAlamatPj.setName("btnAlamatPj"); // NOI18N
+        btnAlamatPj.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAlamatPjActionPerformed(evt);
+            }
+        });
+        FormInput.add(btnAlamatPj);
+        btnAlamatPj.setBounds(890, 350, 30, 28);
 
         Scroll1.setViewportView(FormInput);
 
@@ -4730,7 +3859,13 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
         }else if(nmpnj.getText().trim().equals("")||Kdpnj.getText().trim().equals("")){
             Valid.textKosong(Kdpnj,"Asuransi/Askes/Png.Jawab");
         }else if(no_ktp.equals("Yes")&&(TKtp.getText().trim().length()<p_no_ktp)){
-            Valid.textKosong(TKtp,"No.KTP/SIM minimal "+p_no_ktp+" karakter dan ");            
+            Valid.textKosong(TKtp,"No.KTP/SIM minimal "+p_no_ktp+" karakter dan ");
+        }else if(TKtp.getText().trim().matches("\\d+")&&TKtp.getText().trim().length()!=16){
+            // Kolom ini "No.KTP/SIM" -- boleh diisi NIK (16 digit) ATAU nomor SIM (format beda,
+            // bisa memuat huruf). Divalidasi HANYA kalau isinya semua angka (berarti maksudnya
+            // NIK) -- nomor SIM dan field kosong dibiarkan lewat tanpa dicek panjangnya.
+            JOptionPane.showMessageDialog(null,"Maaf, NIK harus 16 digit angka..!!");
+            TKtp.requestFocus();
         }else if(tmp_lahir.equals("Yes")&&(TTmp.getText().trim().length()<p_tmp_lahir)){
             Valid.textKosong(TTmp,"Tempat Lahir minimal "+p_tmp_lahir+" karakter dan ");            
         }else if(nm_ibu.equals("Yes")&&(NmIbu.getText().trim().length()<p_nm_ibu)){
@@ -4775,6 +3910,8 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
             Valid.textKosong(nmbahasa,"Bahasa");
         }else if(nmperusahaan.getText().trim().equals("")){
             Valid.textKosong(nmperusahaan,"Perusahaan/Instansi");
+        }else if(nmperusahaan1.getText().trim().equals("")){
+            Valid.textKosong(nmperusahaan1,"Perusahaan/Instansi");
         }else if((chkTNI.isSelected()==true)&&nmgolongantni.getText().trim().equals("")){
             Valid.textKosong(nmgolongantni,"Golongan TNI");
         }else if((chkTNI.isSelected()==true)&&nmsatuantni.getText().trim().equals("")){
@@ -4794,45 +3931,44 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
         }else{
             if(Kelurahan.isEditable()==true){
                 Sequel.queryu4("insert ignore into kelurahan values(?,?)",2,new String[]{"0",Kelurahan.getText()});
-                kdkel=kel.tampil3(Kelurahan.getText());
+                kdkel=Sequel.CariKodeKelurahan(Kelurahan.getText());
             }else if(Kelurahan.isEditable()==false){
                 if(kdkel.equals("")){
                     Sequel.queryu4("insert ignore into kelurahan values(?,?)",2,new String[]{"0",Kelurahan.getText()});
-                    kdkel=kel.tampil3(Kelurahan.getText());
+                    kdkel=Sequel.CariKodeKelurahan(Kelurahan.getText());
                 }
             }
             
             if(Kecamatan.isEditable()==true){
                 Sequel.queryu4("insert ignore into kecamatan values(?,?)",2,new String[]{"0",Kecamatan.getText()});
-                kdkec=kec.tampil3(Kecamatan.getText());
+                kdkec=Sequel.CariKodeKecamatan(Kecamatan.getText());
             }else if(Kecamatan.isEditable()==false){
                 if(kdkec.equals("")){
                     Sequel.queryu4("insert ignore into kecamatan values(?,?)",2,new String[]{"0",Kecamatan.getText()});
-                    kdkec=kec.tampil3(Kecamatan.getText());
+                    kdkec=Sequel.CariKodeKecamatan(Kecamatan.getText());
                 }
             }
             
             if(Kabupaten.isEditable()==true){
                 Sequel.queryu4("insert ignore into kabupaten values(?,?)",2,new String[]{"0",Kabupaten.getText()});
-                kdkab=kab.tampil3(Kabupaten.getText());
+                kdkab=Sequel.CariKodeKabupaten(Kabupaten.getText());
             }else if(Kabupaten.isEditable()==false){
                 if(kdkab.equals("")){
                     Sequel.queryu4("insert ignore into kabupaten values(?,?)",2,new String[]{"0",Kabupaten.getText()});
-                    kdkab=kab.tampil3(Kabupaten.getText());
+                    kdkab=Sequel.CariKodeKabupaten(Kabupaten.getText());
                 }
             }
             
             if(Propinsi.isEditable()==true){
                Sequel.queryu4("insert ignore into propinsi values(?,?)",2,new String[]{"0",Propinsi.getText()}); 
-               kdprop=prop.tampil3(Propinsi.getText());
+               kdprop=Sequel.CariKodePropinsi(Propinsi.getText());
             }else if(Propinsi.isEditable()==false){
                 if(kdprop.equals("")){
                     Sequel.queryu4("insert ignore into propinsi values(?,?)",2,new String[]{"0",Propinsi.getText()}); 
-                    kdprop=prop.tampil3(Propinsi.getText());
+                    kdprop=Sequel.CariKodePropinsi(Propinsi.getText());
                 }
             }
             
-              
             if(Sequel.menyimpantf2("pasien","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","No.Rekam Medis Pasien",36,new String[]{
                     TNo.getText(),TNm.getText(),TKtp.getText(),CmbJk.getSelectedItem().toString().substring(0,1),TTmp.getText(),
                     Valid.SetTgl(DTPLahir.getSelectedItem()+""),NmIbu.getText(),
@@ -4842,6 +3978,11 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                     Kdpnj.getText(),TNoPeserta.getText(),kdkel,kdkec,kdkab,PekerjaanPj.getText(),AlamatPj.getText(),KelurahanPj.getText(),KecamatanPj.getText(),KabupatenPj.getText(),kdperusahaan.getText(),
                     kdsuku.getText(),kdbahasa.getText(),kdcacat.getText(),EMail.getText(),NIP.getText(),kdprop,PropinsiPj.getText()
                 })==true){
+                
+                Sequel.menyimpantf2("tambahanpasien","?,?,?,?,?,?", "No.Rekam Medis Pasien",6,new String[]{
+                TNo.getText(),TNm.getText(),kdperusahaan2.getText(),nmperusahaan1.getText(),CmbStts1.getSelectedItem().toString(),CmbStts2.getSelectedItem().toString()
+                });
+                
                 if(akses.getform().equals("DlgReg")){
                     TCari.setText(TNo.getText());
                 }
@@ -4859,9 +4000,12 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                 }
                 if(ChkRM.isSelected()==true){
                     Sequel.queryu2("delete from set_no_rkm_medis");
-                    Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});            
-                }                
-                emptTeks(); 
+                    Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});
+                }
+                // Cek IHS setelah data tersimpan; kalau belum terdaftar sekalian didaftarkan.
+                // NIK dibaca SEKARANG karena emptTeks() di bawah mengosongkan formulir.
+                cekAtauBuatIhsLatar(TKtp.getText());
+                emptTeks();
             }else{
                 autoNomor();
                 if(Sequel.menyimpantf2("pasien","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","No.Rekam Medis Pasien",36,new String[]{
@@ -4873,6 +4017,11 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                         Kdpnj.getText(),TNoPeserta.getText(),kdkel,kdkec,kdkab,PekerjaanPj.getText(),AlamatPj.getText(),KelurahanPj.getText(),KecamatanPj.getText(),KabupatenPj.getText(),kdperusahaan.getText(),
                         kdsuku.getText(),kdbahasa.getText(),kdcacat.getText(),EMail.getText(),NIP.getText(),kdprop,PropinsiPj.getText()
                     })==true){
+                    
+                    Sequel.menyimpantf2("tambahanpasien","?,?,?,?,?,?", "No.Rekam Medis Pasien",6,new String[]{
+                    TNo.getText(),TNm.getText(),kdperusahaan2.getText(),nmperusahaan1.getText(),CmbStts1.getSelectedItem().toString(),CmbStts2.getSelectedItem().toString()
+                    });
+                    
                     if(akses.getform().equals("DlgReg")){
                         TCari.setText(TNo.getText());
                     }
@@ -4890,9 +4039,12 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                     }
                     if(ChkRM.isSelected()==true){
                         Sequel.queryu2("delete from set_no_rkm_medis");
-                        Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});            
-                    }                
-                    emptTeks(); 
+                        Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});
+                    }
+                    // Cek IHS setelah data tersimpan; kalau belum terdaftar sekalian didaftarkan.
+                    // NIK dibaca SEKARANG karena emptTeks() di bawah mengosongkan formulir.
+                    cekAtauBuatIhsLatar(TKtp.getText());
+                    emptTeks();
                 }else{
                     autoNomor();
                     if(Sequel.menyimpantf2("pasien","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","No.Rekam Medis Pasien",36,new String[]{
@@ -4904,6 +4056,11 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                             Kdpnj.getText(),TNoPeserta.getText(),kdkel,kdkec,kdkab,PekerjaanPj.getText(),AlamatPj.getText(),KelurahanPj.getText(),KecamatanPj.getText(),KabupatenPj.getText(),kdperusahaan.getText(),
                             kdsuku.getText(),kdbahasa.getText(),kdcacat.getText(),EMail.getText(),NIP.getText(),kdprop,PropinsiPj.getText()
                         })==true){
+                        
+                        Sequel.menyimpantf2("tambahanpasien","?,?,?,?,?,?", "No.Rekam Medis Pasien",6,new String[]{
+                        TNo.getText(),TNm.getText(),kdperusahaan2.getText(),nmperusahaan1.getText(),CmbStts1.getSelectedItem().toString(),CmbStts2.getSelectedItem().toString()
+                        });
+                        
                         if(akses.getform().equals("DlgReg")){
                             TCari.setText(TNo.getText());
                         }
@@ -4921,9 +4078,12 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                         }
                         if(ChkRM.isSelected()==true){
                             Sequel.queryu2("delete from set_no_rkm_medis");
-                            Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});            
-                        }                
-                        emptTeks(); 
+                            Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});
+                        }
+                        // Cek IHS setelah data tersimpan; kalau belum terdaftar sekalian didaftarkan.
+                        // NIK dibaca SEKARANG karena emptTeks() di bawah mengosongkan formulir.
+                        cekAtauBuatIhsLatar(TKtp.getText());
+                        emptTeks();
                     }else{
                         autoNomor();
                         if(Sequel.menyimpantf2("pasien","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","No.Rekam Medis Pasien",36,new String[]{
@@ -4935,6 +4095,11 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                 Kdpnj.getText(),TNoPeserta.getText(),kdkel,kdkec,kdkab,PekerjaanPj.getText(),AlamatPj.getText(),KelurahanPj.getText(),KecamatanPj.getText(),KabupatenPj.getText(),kdperusahaan.getText(),
                                 kdsuku.getText(),kdbahasa.getText(),kdcacat.getText(),EMail.getText(),NIP.getText(),kdprop,PropinsiPj.getText()
                             })==true){
+                            
+                            Sequel.menyimpantf2("tambahanpasien","?,?,?,?,?,?", "No.Rekam Medis Pasien",6,new String[]{
+                            TNo.getText(),TNm.getText(),kdperusahaan2.getText(),nmperusahaan1.getText(),CmbStts1.getSelectedItem().toString(),CmbStts2.getSelectedItem().toString()
+                            });
+                            
                             if(akses.getform().equals("DlgReg")){
                                 TCari.setText(TNo.getText());
                             }
@@ -4952,9 +4117,12 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                             }
                             if(ChkRM.isSelected()==true){
                                 Sequel.queryu2("delete from set_no_rkm_medis");
-                                Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});            
-                            }                
-                            emptTeks(); 
+                                Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});
+                            }
+                            // Cek IHS setelah data tersimpan; kalau belum terdaftar sekalian didaftarkan.
+                            // NIK dibaca SEKARANG karena emptTeks() di bawah mengosongkan formulir.
+                            cekAtauBuatIhsLatar(TKtp.getText());
+                            emptTeks();
                         }else{
                             autoNomor();
                             if(Sequel.menyimpantf("pasien","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","No.Rekam Medis Pasien",36,new String[]{
@@ -4966,6 +4134,11 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                     Kdpnj.getText(),TNoPeserta.getText(),kdkel,kdkec,kdkab,PekerjaanPj.getText(),AlamatPj.getText(),KelurahanPj.getText(),KecamatanPj.getText(),KabupatenPj.getText(),kdperusahaan.getText(),
                                     kdsuku.getText(),kdbahasa.getText(),kdcacat.getText(),EMail.getText(),NIP.getText(),kdprop,PropinsiPj.getText()
                                 })==true){
+                                
+                                Sequel.menyimpantf2("tambahanpasien","?,?,?,?,?,?", "No.Rekam Medis Pasien",6,new String[]{
+                                TNo.getText(),TNm.getText(),kdperusahaan2.getText(),nmperusahaan1.getText(),CmbStts1.getSelectedItem().toString(),CmbStts2.getSelectedItem().toString()
+                                });
+                                
                                 if(akses.getform().equals("DlgReg")){
                                     TCari.setText(TNo.getText());
                                 }
@@ -4983,9 +4156,12 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                 }
                                 if(ChkRM.isSelected()==true){
                                     Sequel.queryu2("delete from set_no_rkm_medis");
-                                    Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});            
-                                }                
-                                emptTeks(); 
+                                    Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});
+                                }
+                                // Cek IHS setelah data tersimpan; kalau belum terdaftar sekalian didaftarkan.
+                                // NIK dibaca SEKARANG karena emptTeks() di bawah mengosongkan formulir.
+                                cekAtauBuatIhsLatar(TKtp.getText());
+                                emptTeks();
                             }else{
                                 TNm.requestFocus();
                                 autoNomor();
@@ -5076,7 +4252,13 @@ private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
         }else if(nmpnj.getText().trim().equals("")||Kdpnj.getText().trim().equals("")){
             Valid.textKosong(Kdpnj,"Asuransi/Askes/Png.Jawab");
         }else if(no_ktp.equals("Yes")&&(TKtp.getText().trim().length()<p_no_ktp)){
-            Valid.textKosong(TKtp,"No.KTP/SIM minimal "+p_no_ktp+" karakter dan ");            
+            Valid.textKosong(TKtp,"No.KTP/SIM minimal "+p_no_ktp+" karakter dan ");
+        }else if(TKtp.getText().trim().matches("\\d+")&&TKtp.getText().trim().length()!=16){
+            // Kolom ini "No.KTP/SIM" -- boleh diisi NIK (16 digit) ATAU nomor SIM (format beda,
+            // bisa memuat huruf). Divalidasi HANYA kalau isinya semua angka (berarti maksudnya
+            // NIK) -- nomor SIM dan field kosong dibiarkan lewat tanpa dicek panjangnya.
+            JOptionPane.showMessageDialog(null,"Maaf, NIK harus 16 digit angka..!!");
+            TKtp.requestFocus();
         }else if(tmp_lahir.equals("Yes")&&(TTmp.getText().trim().length()<p_tmp_lahir)){
             Valid.textKosong(TTmp,"Tempat Lahir minimal "+p_tmp_lahir+" karakter dan ");            
         }else if(nm_ibu.equals("Yes")&&(NmIbu.getText().trim().length()<p_nm_ibu)){
@@ -5121,6 +4303,8 @@ private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
             Valid.textKosong(nmcacat,"Cacat Fisik");
         }else if(nmperusahaan.getText().trim().equals("")){
             Valid.textKosong(nmperusahaan,"Perusahaan/Instansi");
+        }else if(nmperusahaan1.getText().trim().equals("")){
+            Valid.textKosong(nmperusahaan1,"Perusahaan/Instansi");
         }else if((chkTNI.isSelected()==true)&&nmgolongantni.getText().trim().equals("")){
             Valid.textKosong(nmgolongantni,"Golongan TNI");
         }else if((chkTNI.isSelected()==true)&&nmsatuantni.getText().trim().equals("")){
@@ -5140,41 +4324,41 @@ private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
         }else{
             if(Kelurahan.isEditable()==true){
                 Sequel.queryu4("insert ignore into kelurahan values(?,?)",2,new String[]{"0",Kelurahan.getText()});
-                kdkel=kel.tampil3(Kelurahan.getText());
+                kdkel=Sequel.CariKodeKelurahan(Kelurahan.getText());
             }else if(Kelurahan.isEditable()==false){
                 if(kdkel.equals("")){
                     Sequel.queryu4("insert ignore into kelurahan values(?,?)",2,new String[]{"0",Kelurahan.getText()});
-                    kdkel=kel.tampil3(Kelurahan.getText());
+                    kdkel=Sequel.CariKodeKelurahan(Kelurahan.getText());
                 }
             }
             
             if(Kecamatan.isEditable()==true){
                 Sequel.queryu4("insert ignore into kecamatan values(?,?)",2,new String[]{"0",Kecamatan.getText()});
-                kdkec=kec.tampil3(Kecamatan.getText());
+                kdkec=Sequel.CariKodeKecamatan(Kecamatan.getText());
             }else if(Kecamatan.isEditable()==false){
                 if(kdkec.equals("")){
                     Sequel.queryu4("insert ignore into kecamatan values(?,?)",2,new String[]{"0",Kecamatan.getText()});
-                    kdkec=kec.tampil3(Kecamatan.getText());
+                    kdkec=Sequel.CariKodeKecamatan(Kecamatan.getText());
                 }
             }
             
             if(Kabupaten.isEditable()==true){
                 Sequel.queryu4("insert ignore into kabupaten values(?,?)",2,new String[]{"0",Kabupaten.getText()});
-                kdkab=kab.tampil3(Kabupaten.getText());
+                kdkab=Sequel.CariKodeKabupaten(Kabupaten.getText());
             }else if(Kabupaten.isEditable()==false){
                 if(kdkab.equals("")){
                     Sequel.queryu4("insert ignore into kabupaten values(?,?)",2,new String[]{"0",Kabupaten.getText()});
-                    kdkab=kab.tampil3(Kabupaten.getText());
+                    kdkab=Sequel.CariKodeKabupaten(Kabupaten.getText());
                 }
             }
             
             if(Propinsi.isEditable()==true){
                Sequel.queryu4("insert ignore into propinsi values(?,?)",2,new String[]{"0",Propinsi.getText()}); 
-               kdprop=prop.tampil3(Propinsi.getText());
+               kdprop=Sequel.CariKodePropinsi(Propinsi.getText());
             }else if(Propinsi.isEditable()==false){
                 if(kdprop.equals("")){
                     Sequel.queryu4("insert ignore into propinsi values(?,?)",2,new String[]{"0",Propinsi.getText()}); 
-                    kdprop=prop.tampil3(Propinsi.getText());
+                    kdprop=Sequel.CariKodePropinsi(Propinsi.getText());
                 }
             }
             
@@ -5192,6 +4376,12 @@ private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
                     KabupatenPj.getText(),kdperusahaan.getText(),kdsuku.getText(),kdbahasa.getText(),kdcacat.getText(),EMail.getText(),NIP.getText(),
                     kdprop,PropinsiPj.getText(),Kd2.getText()
             })==true){
+                
+                Sequel.mengedittf("tambahanpasien","no_mr=?","no_mr=?,nm_pasien=?,kodeperusahaanpj=?,perusahaan_pj=?,golonganpegawaipasien=?,golonganpegawaipj=?",7,
+                new String[]{
+                TNo.getText(),TNm.getText(),kdperusahaan2.getText(),nmperusahaan1.getText(),CmbStts1.getSelectedItem().toString(),CmbStts2.getSelectedItem().toString(),Kd2.getText() 
+                });               
+                
                 if(chkTNI.isSelected()==true){
                     Sequel.meghapus("pasien_tni","no_rkm_medis",TNo.getText());
                     Sequel.menyimpan2("pasien_tni","?,?,?,?,?","Data",5,new String[]{
@@ -5255,8 +4445,14 @@ private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
                     tbPasien.setValueAt(KecamatanPj.getText(),tbPasien.getSelectedRow(), 42);
                     tbPasien.setValueAt(KabupatenPj.getText(),tbPasien.getSelectedRow(), 43);
                     tbPasien.setValueAt(PropinsiPj.getText(),tbPasien.getSelectedRow(), 44);
+                    tbPasien.setValueAt(kdperusahaan2.getText(),tbPasien.getSelectedRow(), 45);
+                    tbPasien.setValueAt(nmperusahaan1.getText(),tbPasien.getSelectedRow(), 46);
+                    tbPasien.setValueAt(CmbStts1.getSelectedItem().toString(),tbPasien.getSelectedRow(), 47);
+                    tbPasien.setValueAt(CmbStts2.getSelectedItem().toString(),tbPasien.getSelectedRow(), 48);
                 }
-                    
+                // Cek IHS setelah data tersimpan; kalau belum terdaftar sekalian didaftarkan.
+                // NIK dibaca SEKARANG karena emptTeks() di bawah mengosongkan formulir.
+                cekAtauBuatIhsLatar(TKtp.getText());
                 emptTeks();
                 TabRawat.setSelectedIndex(1);
             }
@@ -5684,23 +4880,7 @@ private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Bt
 }//GEN-LAST:event_BtnAllKeyPressed
 
 private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
-        kab.dispose();
-        kec.dispose();
-        kel.dispose();
-        penjab.dispose();
-        perusahaan.dispose();
-        bahasa.dispose();
-        cacat.dispose();
-        suku.dispose();
-        golongantni.dispose();
-        satuantni.dispose();
-        pangkattni.dispose();
-        jabatantni.dispose();
-        golonganpolri.dispose();
-        satuanpolri.dispose();
-        pangkatpolri.dispose();
-        jabatanpolri.dispose();
-        DlgDemografi.dispose();
+    DlgDemografi.dispose();
     dispose();
 }//GEN-LAST:event_BtnKeluarActionPerformed
 
@@ -5904,11 +5084,49 @@ private void KdpnjKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Kdp
 }//GEN-LAST:event_KdpnjKeyPressed
 
 private void BtnPenjabActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPenjabActionPerformed
-        akses.setform("DlgPasien");
-        penjab.isCek();
-        penjab.onCari();
-        penjab.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        penjab.setLocationRelativeTo(internalFrame1);
+        if (penjab == null || !penjab.isDisplayable()) {
+            penjab=new DlgCariCaraBayar(null,false);
+            penjab.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            penjab.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(penjab.getTable().getSelectedRow()!= -1){
+                        Kdpnj.setText(penjab.getTable().getValueAt(penjab.getTable().getSelectedRow(),1).toString());
+                        nmpnj.setText(penjab.getTable().getValueAt(penjab.getTable().getSelectedRow(),2).toString());
+                        if(tampilkantni.equals("Yes")){
+                            if(nmpnj.getText().toLowerCase().contains("tni")){
+                                chkTNI.setSelected(true);
+                            }
+                            if(nmpnj.getText().toLowerCase().contains("polri")){
+                                chkPolri.setSelected(true);
+                            }
+                        }
+                    } 
+                    penjab=null;
+                }
+            }); 
+
+            penjab.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        penjab.dispose();
+                    } 
+                }
+            });   
+            penjab.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            penjab.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (penjab == null) return;
+        if (!penjab.isVisible()) {
+            penjab.emptTeks();
+            penjab.isCek();
+        }  
+        if (penjab.isVisible()) {
+            penjab.toFront();
+            return;
+        }    
         penjab.setVisible(true);
 }//GEN-LAST:event_BtnPenjabActionPerformed
 
@@ -6008,7 +5226,7 @@ private void ppKelahiranBayiActionPerformed(java.awt.event.ActionEvent evt) {//G
             DlgIKBBayi resume=new DlgIKBBayi(null,false);
             resume.setNoRM(TNo.getText(),TNm.getText(),NmIbu.getText(),Alamat.getText()+", "+Kelurahan.getText()+", "+Kecamatan.getText()+", "+Kabupaten.getText(),CmbJk.getSelectedItem().toString(),
                     TUmurTh.getText()+" Th "+TUmurBl.getText()+" Bl "+TUmurHr.getText()+" Hr",DTPLahir.getDate(),DTPDaftar.getDate());
-            resume.tampil();
+            resume.tampil2();
             resume.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
             resume.setLocationRelativeTo(internalFrame1);
             resume.setVisible(true);
@@ -6226,10 +5444,41 @@ private void KelurahanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
             JOptionPane.showMessageDialog(null,"Silahkan pilih kecamatan dulu..!!");
             BtnKelurahan.requestFocus();
         }else{
-            pilih=1;
-            kelurahanref.setPropinsi(KdKec.getText(),Kecamatan.getText());
-            kelurahanref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-            kelurahanref.setLocationRelativeTo(internalFrame1);
+            if (kelurahanref == null || !kelurahanref.isDisplayable()) {
+                kelurahanref=new YaskiReferensiKelurahan(null,false);
+                kelurahanref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                kelurahanref.addWindowListener(new WindowAdapter() {
+                    @Override
+                    public void windowClosed(WindowEvent e) {
+                        if(kelurahanref.getTable().getSelectedRow()!= -1){   
+                            KdKel.setText(kelurahanref.getTable().getValueAt(kelurahanref.getTable().getSelectedRow(),1).toString());
+                            kdkel="";
+                            Kelurahan.setText(kelurahanref.getTable().getValueAt(kelurahanref.getTable().getSelectedRow(),2).toString().toUpperCase());
+                        } 
+                        kelurahanref=null;
+                    }
+                }); 
+
+                kelurahanref.getTable().addKeyListener(new KeyAdapter() {
+                    @Override
+                    public void keyPressed(KeyEvent e) {
+                        if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                            kelurahanref.dispose();
+                        } 
+                    }
+                });   
+                kelurahanref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                kelurahanref.setLocationRelativeTo(internalFrame1);
+            }
+
+            if (kelurahanref == null) return;
+            if (!kelurahanref.isVisible()) {
+                kelurahanref.setPropinsi(KdKec.getText(),Kecamatan.getText());
+            }  
+            if (kelurahanref.isVisible()) {
+                kelurahanref.toFront();
+                return;
+            }    
             kelurahanref.setVisible(true);
         }
    }
@@ -6257,10 +5506,41 @@ private void KecamatanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
             JOptionPane.showMessageDialog(null,"Silahkan pilih kabupaten dulu..!!");
             BtnKabupaten.requestFocus();
         }else{
-            pilih=1;
-            kecamatanref.setPropinsi(KdKab.getText(),Kabupaten.getText());
-            kecamatanref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-            kecamatanref.setLocationRelativeTo(internalFrame1);
+            if (kecamatanref == null || !kecamatanref.isDisplayable()) {
+                kecamatanref=new YaskiReferensiKecamatan(null,false);
+                kecamatanref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                kecamatanref.addWindowListener(new WindowAdapter() {
+                    @Override
+                    public void windowClosed(WindowEvent e) {
+                        if(kecamatanref.getTable().getSelectedRow()!= -1){   
+                            KdKec.setText(kecamatanref.getTable().getValueAt(kecamatanref.getTable().getSelectedRow(),1).toString());
+                            kdkec="";
+                            Kecamatan.setText(kecamatanref.getTable().getValueAt(kecamatanref.getTable().getSelectedRow(),2).toString().toUpperCase());
+                        } 
+                        kecamatanref=null;
+                    }
+                }); 
+
+                kecamatanref.getTable().addKeyListener(new KeyAdapter() {
+                    @Override
+                    public void keyPressed(KeyEvent e) {
+                        if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                            kecamatanref.dispose();
+                        } 
+                    }
+                });   
+                kecamatanref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                kecamatanref.setLocationRelativeTo(internalFrame1);
+            }
+
+            if (kecamatanref == null) return;
+            if (!kecamatanref.isVisible()) {
+                kecamatanref.setPropinsi(KdKab.getText(),Kabupaten.getText());
+            }  
+            if (kecamatanref.isVisible()) {
+                kecamatanref.toFront();
+                return;
+            }    
             kecamatanref.setVisible(true);
         }
    }
@@ -6288,36 +5568,132 @@ private void KabupatenKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
             JOptionPane.showMessageDialog(null,"Silahkan pilih propinsi dulu..!!");
             BtnPropinsi.requestFocus();
         }else{
-            pilih=1;
-            kabupatenref.setPropinsi(KdProp.getText(),Propinsi.getText());
-            kabupatenref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-            kabupatenref.setLocationRelativeTo(internalFrame1);
+            if (kabupatenref == null || !kabupatenref.isDisplayable()) {
+                kabupatenref=new YaskiReferensiKabupaten(null,false);
+                kabupatenref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                kabupatenref.addWindowListener(new WindowAdapter() {
+                    @Override
+                    public void windowClosed(WindowEvent e) {
+                        if(kabupatenref.getTable().getSelectedRow()!= -1){   
+                            KdKab.setText(kabupatenref.getTable().getValueAt(kabupatenref.getTable().getSelectedRow(),1).toString());
+                            kdkab="";
+                            Kabupaten.setText(kabupatenref.getTable().getValueAt(kabupatenref.getTable().getSelectedRow(),2).toString().toUpperCase());
+                        } 
+                        kabupatenref=null;
+                    }
+                }); 
+
+                kabupatenref.getTable().addKeyListener(new KeyAdapter() {
+                    @Override
+                    public void keyPressed(KeyEvent e) {
+                        if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                            kabupatenref.dispose();
+                        } 
+                    }
+                });   
+                kabupatenref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                kabupatenref.setLocationRelativeTo(internalFrame1);
+            }
+
+            if (kabupatenref == null) return;
+            if (!kabupatenref.isVisible()) {
+                kabupatenref.setPropinsi(KdProp.getText(),Propinsi.getText());
+            }  
+            if (kabupatenref.isVisible()) {
+                kabupatenref.toFront();
+                return;
+            }    
             kabupatenref.setVisible(true);
         }
    }
 }//GEN-LAST:event_KabupatenKeyPressed
 
 private void BtnKelurahanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKelurahanActionPerformed
-       akses.setform("DlgPasien");
-       pilih=1;
-        kel.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        kel.setLocationRelativeTo(internalFrame1);
+       if (kel == null || !kel.isDisplayable()) {
+            kel=new DlgKelurahan(null,false);
+            kel.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            kel.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(kel.getTable().getSelectedRow()!= -1){
+                        Kelurahan.setText(kel.getTable().getValueAt(kel.getTable().getSelectedRow(),0).toString());
+                        kdkel=kel.getTable().getValueAt(kel.getTable().getSelectedRow(),1).toString();
+                        Kelurahan.requestFocus();
+                    } 
+                    kel=null;
+                }
+            });
+            kel.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            kel.setLocationRelativeTo(internalFrame1);
+        }
+        
+        if (kel == null) return;
+        if (!kel.isVisible()) {
+            kel.emptTeks();
+        }  
+        if (kel.isVisible()) {
+            kel.toFront();
+            return;
+        }    
         kel.setVisible(true);
 }//GEN-LAST:event_BtnKelurahanActionPerformed
 
 private void BtnKecamatanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKecamatanActionPerformed
-        akses.setform("DlgPasien");
-        pilih=1;
-        kec.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        kec.setLocationRelativeTo(internalFrame1);
+        if (kec == null || !kec.isDisplayable()) {
+            kec=new DlgKecamatan(null,false);
+            kec.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            kec.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(kec.getTable().getSelectedRow()!= -1){
+                        Kecamatan.setText(kec.getTable().getValueAt(kec.getTable().getSelectedRow(),0).toString());
+                        kdkec=kec.getTable().getValueAt(kec.getTable().getSelectedRow(),1).toString();
+                        Kecamatan.requestFocus();
+                    } 
+                    kec=null;
+                }
+            });
+            kec.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            kec.setLocationRelativeTo(internalFrame1);
+        }
+        
+        if (kec == null) return;
+        if (!kec.isVisible()) {
+            kec.emptTeks();
+        }  
+        if (kec.isVisible()) {
+            kec.toFront();
+            return;
+        }    
         kec.setVisible(true);
 }//GEN-LAST:event_BtnKecamatanActionPerformed
 
 private void BtnKabupatenActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKabupatenActionPerformed
-        akses.setform("DlgPasien");
-        pilih=1;
-        kab.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        kab.setLocationRelativeTo(internalFrame1);
+        if (kab == null || !kab.isDisplayable()) {
+            kab=new DlgKabupaten(null,false);
+            kab.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            kab.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(kab.getTable().getSelectedRow()!= -1){
+                        Kabupaten.setText(kab.getTable().getValueAt(kab.getTable().getSelectedRow(),0).toString());
+                        kdkab=kab.getTable().getValueAt(kab.getTable().getSelectedRow(),1).toString();
+                        Kabupaten.requestFocus();
+                    } 
+                    kab=null;
+                }
+            });
+            kab.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            kab.setLocationRelativeTo(internalFrame1);
+        }
+        if (kab == null) return;
+        if (!kab.isVisible()) {
+            kab.emptTeks();
+        }  
+        if (kab.isVisible()) {
+            kab.toFront();
+            return;
+        }    
         kab.setVisible(true);
 }//GEN-LAST:event_BtnKabupatenActionPerformed
 
@@ -6397,11 +5773,31 @@ private void BtnSeek8ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
    if(Kecamatan2.getText().equals("")){
        Valid.textKosong(Kecamatan2,"Kecamatan");
    }else{
-       akses.setform("DlgPasien");
-       pilih=2;
-        kel.emptTeks();
-        kel.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        kel.setLocationRelativeTo(internalFrame1);
+       if (kel == null || !kel.isDisplayable()) {
+            kel=new DlgKelurahan(null,false);
+            kel.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            kel.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(kel.getTable().getSelectedRow()!= -1){
+                        Kelurahan2.setText(kel.getTable().getValueAt(kel.getTable().getSelectedRow(),0).toString());
+                        Kelurahan2.requestFocus();
+                    } 
+                    kel=null;
+                }
+            });
+            kel.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            kel.setLocationRelativeTo(internalFrame1);
+        }
+        
+        if (kel == null) return;
+        if (!kel.isVisible()) {
+            kel.emptTeks();
+        }  
+        if (kel.isVisible()) {
+            kel.toFront();
+            return;
+        }    
         kel.setVisible(true);
    }       
 }//GEN-LAST:event_BtnSeek8ActionPerformed
@@ -6410,11 +5806,31 @@ private void BtnSeek9ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
    if(Kabupaten2.getText().equals("")){
        Valid.textKosong(Kabupaten2,"Kabupaten");
    }else{
-       akses.setform("DlgPasien");
-       pilih=2;
-        kec.emptTeks();
-        kec.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        kec.setLocationRelativeTo(internalFrame1);
+       if (kec == null || !kec.isDisplayable()) {
+            kec=new DlgKecamatan(null,false);
+            kec.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            kec.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(kec.getTable().getSelectedRow()!= -1){
+                        Kecamatan2.setText(kec.getTable().getValueAt(kec.getTable().getSelectedRow(),0).toString());
+                        Kecamatan2.requestFocus();
+                    } 
+                    kec=null;
+                }
+            });
+            kec.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            kec.setLocationRelativeTo(internalFrame1);
+        }
+        
+        if (kec == null) return;
+        if (!kec.isVisible()) {
+            kec.emptTeks();
+        }  
+        if (kec.isVisible()) {
+            kec.toFront();
+            return;
+        }    
         kec.setVisible(true);
    }       
 }//GEN-LAST:event_BtnSeek9ActionPerformed
@@ -6423,11 +5839,31 @@ private void BtnSeek10ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
     if(Propinsi2.getText().equals("")){
        Valid.textKosong(Propinsi2,"Propinsi");
     }else{    
-        akses.setform("DlgPasien");
-        pilih=2;
-        kab.emptTeks();
-        kab.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        kab.setLocationRelativeTo(internalFrame1);
+        if (kab == null || !kab.isDisplayable()) {
+            kab=new DlgKabupaten(null,false);
+            kab.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            kab.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(kab.getTable().getSelectedRow()!= -1){
+                        Kabupaten2.setText(kab.getTable().getValueAt(kab.getTable().getSelectedRow(),0).toString());
+                        Kabupaten2.requestFocus();
+                    } 
+                    kab=null;
+                }
+            });
+            kab.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            kab.setLocationRelativeTo(internalFrame1);
+        }
+        
+        if (kab == null) return;
+        if (!kab.isVisible()) {
+            kab.emptTeks();
+        }  
+        if (kab.isVisible()) {
+            kab.toFront();
+            return;
+        }    
         kab.setVisible(true);
     }           
 }//GEN-LAST:event_BtnSeek10ActionPerformed
@@ -6581,10 +6017,10 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
 }//GEN-LAST:event_KabupatenMouseMoved
 
     private void ChkDaftarItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_ChkDaftarItemStateChanged
-        if(ChkDaftar.isSelected()==true){
-            DTPDaftar.setEditable(true);
-        }else if(ChkDaftar.isSelected()==false){
-            DTPDaftar.setEditable(false);            
+        if(ChkDaftar.isSelected()==true){            
+            DTPDaftar.setEnabled(true);
+        }else if(ChkDaftar.isSelected()==false){            
+            DTPDaftar.setEnabled(false);            
         }
         DTPDaftar.requestFocus();
     }//GEN-LAST:event_ChkDaftarItemStateChanged
@@ -6725,21 +6161,73 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
                 JOptionPane.showMessageDialog(null,"Silahkan pilih kabupaten dulu..!!");
                 BtnKabupaten.requestFocus();
             }else{
-                pilih=2;
-                kecamatanref.setPropinsi(KdKab.getText(),KabupatenPj.getText());
-                kecamatanref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-                kecamatanref.setLocationRelativeTo(internalFrame1);
+                if (kecamatanref == null || !kecamatanref.isDisplayable()) {
+                    kecamatanref=new YaskiReferensiKecamatan(null,false);
+                    kecamatanref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                    kecamatanref.addWindowListener(new WindowAdapter() {
+                        @Override
+                        public void windowClosed(WindowEvent e) {
+                            if(kecamatanref.getTable().getSelectedRow()!= -1){   
+                                KdKec.setText(kecamatanref.getTable().getValueAt(kecamatanref.getTable().getSelectedRow(),1).toString());
+                                kdkec="";
+                                KecamatanPj.setText(kecamatanref.getTable().getValueAt(kecamatanref.getTable().getSelectedRow(),2).toString().toUpperCase());
+                            } 
+                            kecamatanref=null;
+                        }
+                    }); 
+
+                    kecamatanref.getTable().addKeyListener(new KeyAdapter() {
+                        @Override
+                        public void keyPressed(KeyEvent e) {
+                            if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                                kecamatanref.dispose();
+                            } 
+                        }
+                    });   
+                    kecamatanref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                    kecamatanref.setLocationRelativeTo(internalFrame1);
+                }
+
+                if (kecamatanref == null) return;
+                if (!kecamatanref.isVisible()) {
+                    kecamatanref.setPropinsi(KdKab.getText(),Kabupaten.getText());
+                }  
+                if (kecamatanref.isVisible()) {
+                    kecamatanref.toFront();
+                    return;
+                }    
                 kecamatanref.setVisible(true);
             }
         }
     }//GEN-LAST:event_KecamatanPjKeyPressed
 
     private void BtnKecamatanPjActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKecamatanPjActionPerformed
-        akses.setform("DlgPasien");
-        pilih=3;
-        kec.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        kec.setLocationRelativeTo(internalFrame1);
-        kec.setVisible(true);        // TODO add your handling code here:
+        if (kec == null || !kec.isDisplayable()) {
+            kec=new DlgKecamatan(null,false);
+            kec.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            kec.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(kec.getTable().getSelectedRow()!= -1){
+                        KecamatanPj.setText(kec.getTable().getValueAt(kec.getTable().getSelectedRow(),0).toString());
+                        KecamatanPj.requestFocus();
+                    } 
+                    kec=null;
+                }
+            });
+            kec.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            kec.setLocationRelativeTo(internalFrame1);
+        }
+        
+        if (kec == null) return;
+        if (!kec.isVisible()) {
+            kec.emptTeks();
+        }  
+        if (kec.isVisible()) {
+            kec.toFront();
+            return;
+        }    
+        kec.setVisible(true);      
     }//GEN-LAST:event_BtnKecamatanPjActionPerformed
 
     private void KabupatenPjMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_KabupatenPjMouseMoved
@@ -6776,28 +6264,101 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
                 JOptionPane.showMessageDialog(null,"Silahkan pilih propinsi dulu..!!");
                 BtnPropinsi.requestFocus();
             }else{
-                pilih=2;
-                kabupatenref.setPropinsi(KdProp.getText(),PropinsiPj.getText());
-                kabupatenref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-                kabupatenref.setLocationRelativeTo(internalFrame1);
+                if (kabupatenref == null || !kabupatenref.isDisplayable()) {
+                    kabupatenref=new YaskiReferensiKabupaten(null,false);
+                    kabupatenref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                    kabupatenref.addWindowListener(new WindowAdapter() {
+                        @Override
+                        public void windowClosed(WindowEvent e) {
+                            if(kabupatenref.getTable().getSelectedRow()!= -1){   
+                                KdKab.setText(kabupatenref.getTable().getValueAt(kabupatenref.getTable().getSelectedRow(),1).toString());
+                                kdkab="";
+                                KabupatenPj.setText(kabupatenref.getTable().getValueAt(kabupatenref.getTable().getSelectedRow(),2).toString().toUpperCase());
+                            } 
+                            kabupatenref=null;
+                        }
+                    }); 
+
+                    kabupatenref.getTable().addKeyListener(new KeyAdapter() {
+                        @Override
+                        public void keyPressed(KeyEvent e) {
+                            if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                                kabupatenref.dispose();
+                            } 
+                        }
+                    });   
+                    kabupatenref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                    kabupatenref.setLocationRelativeTo(internalFrame1);
+                }
+
+                if (kabupatenref == null) return;
+                if (!kabupatenref.isVisible()) {
+                    kabupatenref.setPropinsi(KdProp.getText(),Propinsi.getText());
+                }  
+                if (kabupatenref.isVisible()) {
+                    kabupatenref.toFront();
+                    return;
+                }    
                 kabupatenref.setVisible(true);
             } 
         }
     }//GEN-LAST:event_KabupatenPjKeyPressed
 
     private void BtnKabupatenPjActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKabupatenPjActionPerformed
-        akses.setform("DlgPasien");
-        pilih=3;
-        kab.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        kab.setLocationRelativeTo(internalFrame1);
+        if (kab == null || !kab.isDisplayable()) {
+            kab=new DlgKabupaten(null,false);
+            kab.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            kab.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(kab.getTable().getSelectedRow()!= -1){
+                        KabupatenPj.setText(kab.getTable().getValueAt(kab.getTable().getSelectedRow(),0).toString());
+                        KabupatenPj.requestFocus();
+                    } 
+                    kab=null;
+                }
+            });
+            kab.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            kab.setLocationRelativeTo(internalFrame1);
+        }
+        
+        if (kab == null) return;
+        if (!kab.isVisible()) {
+            kab.emptTeks();
+        }  
+        if (kab.isVisible()) {
+            kab.toFront();
+            return;
+        }    
         kab.setVisible(true);
     }//GEN-LAST:event_BtnKabupatenPjActionPerformed
 
     private void BtnKelurahanPjActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKelurahanPjActionPerformed
-        akses.setform("DlgPasien");
-        pilih=3;
-        kel.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        kel.setLocationRelativeTo(internalFrame1);
+        if (kel == null || !kel.isDisplayable()) {
+            kel=new DlgKelurahan(null,false);
+            kel.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            kel.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(kel.getTable().getSelectedRow()!= -1){
+                        KelurahanPj.setText(kel.getTable().getValueAt(kel.getTable().getSelectedRow(),0).toString());
+                        KelurahanPj.requestFocus();
+                    } 
+                    kel=null;
+                }
+            });
+            kel.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            kel.setLocationRelativeTo(internalFrame1);
+        }
+        
+        if (kel == null) return;
+        if (!kel.isVisible()) {
+            kel.emptTeks();
+        }  
+        if (kel.isVisible()) {
+            kel.toFront();
+            return;
+        }    
         kel.setVisible(true);
     }//GEN-LAST:event_BtnKelurahanPjActionPerformed
 
@@ -6835,10 +6396,41 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
                 JOptionPane.showMessageDialog(null,"Silahkan pilih kecamatan dulu..!!");
                 BtnKelurahan.requestFocus();
             }else{
-                pilih=2;
-                kelurahanref.setPropinsi(KdKec.getText(),KecamatanPj.getText());
-                kelurahanref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-                kelurahanref.setLocationRelativeTo(internalFrame1);
+                if (kelurahanref == null || !kelurahanref.isDisplayable()) {
+                    kelurahanref=new YaskiReferensiKelurahan(null,false);
+                    kelurahanref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                    kelurahanref.addWindowListener(new WindowAdapter() {
+                        @Override
+                        public void windowClosed(WindowEvent e) {
+                            if(kelurahanref.getTable().getSelectedRow()!= -1){   
+                                KdKel.setText(kelurahanref.getTable().getValueAt(kelurahanref.getTable().getSelectedRow(),1).toString());
+                                kdkel="";
+                                KelurahanPj.setText(kelurahanref.getTable().getValueAt(kelurahanref.getTable().getSelectedRow(),2).toString().toUpperCase());
+                            } 
+                            kelurahanref=null;
+                        }
+                    }); 
+
+                    kelurahanref.getTable().addKeyListener(new KeyAdapter() {
+                        @Override
+                        public void keyPressed(KeyEvent e) {
+                            if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                                kelurahanref.dispose();
+                            } 
+                        }
+                    });   
+                    kelurahanref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                    kelurahanref.setLocationRelativeTo(internalFrame1);
+                }
+
+                if (kelurahanref == null) return;
+                if (!kelurahanref.isVisible()) {
+                    kelurahanref.setPropinsi(KdKec.getText(),KecamatanPj.getText());
+                }  
+                if (kelurahanref.isVisible()) {
+                    kelurahanref.toFront();
+                    return;
+                }    
                 kelurahanref.setVisible(true);
             }
         }
@@ -7517,6 +7109,7 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
             param.put("propinsirs",akses.getpropinsirs());
             param.put("kontakrs",akses.getkontakrs());
             param.put("emailrs",akses.getemailrs()); 
+            param.put("logo",Sequel.cariGambar("select setting.logo from setting"));//tambahan
             Valid.MyReportqry("rptKartuBerobat7.jasper","report","::[ Kartu Periksa Pasien ]::","select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
                    "pasien.tmp_lahir, pasien.tgl_lahir, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
                    "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,pasien.nm_ibu,"+
@@ -7897,18 +7490,82 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     }//GEN-LAST:event_formWindowActivated
 
     private void BtnSukuActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSukuActionPerformed
-        akses.setform("DlgPasien");
-        suku.isCek();
-        suku.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        suku.setLocationRelativeTo(internalFrame1);
+        if (suku == null || !suku.isDisplayable()) {
+            suku=new DlgCariSuku(null,false);
+            suku.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            suku.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(suku.getTable().getSelectedRow()!= -1){
+                        kdsuku.setText(suku.getTable().getValueAt(suku.getTable().getSelectedRow(),0).toString());
+                        nmsukubangsa.setText(suku.getTable().getValueAt(suku.getTable().getSelectedRow(),1).toString());
+                    }  
+                    kdsuku.requestFocus();
+                    suku=null;
+                }
+            }); 
+
+            suku.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        suku.dispose();
+                    } 
+                }
+            });   
+            suku.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            suku.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (suku == null) return;
+        if (!suku.isVisible()) {
+            suku.emptTeks();
+            suku.isCek();
+        }  
+        if (suku.isVisible()) {
+            suku.toFront();
+            return;
+        }    
         suku.setVisible(true);
     }//GEN-LAST:event_BtnSukuActionPerformed
 
     private void BtnBahasaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnBahasaActionPerformed
-        akses.setform("DlgPasien");
-        bahasa.isCek();
-        bahasa.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        bahasa.setLocationRelativeTo(internalFrame1);
+        if (bahasa == null || !bahasa.isDisplayable()) {
+            bahasa=new DlgCariBahasa(null,false);
+            bahasa.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            bahasa.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(bahasa.getTable().getSelectedRow()!= -1){
+                        kdbahasa.setText(bahasa.getTable().getValueAt(bahasa.getTable().getSelectedRow(),0).toString());
+                        nmbahasa.setText(bahasa.getTable().getValueAt(bahasa.getTable().getSelectedRow(),1).toString());
+                    }  
+                    kdbahasa.requestFocus(); 
+                    bahasa=null;
+                }
+            }); 
+
+            bahasa.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        bahasa.dispose();
+                    } 
+                }
+            });   
+            bahasa.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            bahasa.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (bahasa == null) return;
+        if (!bahasa.isVisible()) {
+            bahasa.emptTeks();
+            bahasa.isCek();
+        }  
+        if (bahasa.isVisible()) {
+            bahasa.toFront();
+            return;
+        }    
         bahasa.setVisible(true);
     }//GEN-LAST:event_BtnBahasaActionPerformed
 
@@ -7917,74 +7574,362 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     }//GEN-LAST:event_kdperusahaanKeyPressed
 
     private void BtnPerusahaanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPerusahaanActionPerformed
-        akses.setform("DlgPasien");
-        perusahaan.isCek();
-        perusahaan.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        perusahaan.setLocationRelativeTo(internalFrame1);
+        if (perusahaan == null || !perusahaan.isDisplayable()) {
+            perusahaan=new DlgCariPerusahaan(null,false);
+            perusahaan.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            perusahaan.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(perusahaan.getTable().getSelectedRow()!= -1){
+                        kdperusahaan.setText(perusahaan.getTable().getValueAt(perusahaan.getTable().getSelectedRow(),0).toString());
+                        nmperusahaan.setText(perusahaan.getTable().getValueAt(perusahaan.getTable().getSelectedRow(),1).toString());
+                    }  
+                    kdperusahaan.requestFocus();
+                    perusahaan=null;
+                }
+            }); 
+
+            perusahaan.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        perusahaan.dispose();
+                    } 
+                }
+            });   
+            perusahaan.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            perusahaan.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (perusahaan == null) return;
+        if (!perusahaan.isVisible()) {
+            perusahaan.emptTeks();
+            perusahaan.isCek();
+        }  
+        if (perusahaan.isVisible()) {
+            perusahaan.toFront();
+            return;
+        }    
         perusahaan.setVisible(true);
     }//GEN-LAST:event_BtnPerusahaanActionPerformed
 
     private void BtnGolonganTNIActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnGolonganTNIActionPerformed
-        akses.setform("DlgPasien");
-        golongantni.isCek();
-        golongantni.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        golongantni.setLocationRelativeTo(internalFrame1);
+        if (golongantni == null || !golongantni.isDisplayable()) {
+            golongantni=new DlgGolonganTNI(null,false);
+            golongantni.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            golongantni.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(golongantni.getTable().getSelectedRow()!= -1){
+                        kdgolongantni.setText(golongantni.getTable().getValueAt(golongantni.getTable().getSelectedRow(),0).toString());
+                        nmgolongantni.setText(golongantni.getTable().getValueAt(golongantni.getTable().getSelectedRow(),1).toString());
+                    }  
+                    kdgolongantni.requestFocus();
+                    golongantni=null;
+                }
+            }); 
+
+            golongantni.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        golongantni.dispose();
+                    } 
+                }
+            });   
+            golongantni.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            golongantni.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (golongantni == null) return;
+        if (!golongantni.isVisible()) {
+            golongantni.emptTeks();
+            golongantni.isCek();
+        }  
+        if (golongantni.isVisible()) {
+            golongantni.toFront();
+            return;
+        }    
         golongantni.setVisible(true);
     }//GEN-LAST:event_BtnGolonganTNIActionPerformed
 
     private void BtnSatuanTNIActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSatuanTNIActionPerformed
-        akses.setform("DlgPasien");
-        satuantni.isCek();
-        satuantni.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        satuantni.setLocationRelativeTo(internalFrame1);
+        if (satuantni == null || !satuantni.isDisplayable()) {
+            satuantni=new DlgSatuanTNI(null,false);
+            satuantni.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            satuantni.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(satuantni.getTable().getSelectedRow()!= -1){
+                        kdsatuantni.setText(satuantni.getTable().getValueAt(satuantni.getTable().getSelectedRow(),0).toString());
+                        nmsatuantni.setText(satuantni.getTable().getValueAt(satuantni.getTable().getSelectedRow(),1).toString());
+                    }  
+                    kdsatuantni.requestFocus();
+                    satuantni=null;
+                }
+            }); 
+
+            satuantni.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        satuantni.dispose();
+                    } 
+                }
+            });   
+            satuantni.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            satuantni.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (satuantni == null) return;
+        if (!satuantni.isVisible()) {
+            satuantni.emptTeks();
+            satuantni.isCek();
+        }  
+        if (satuantni.isVisible()) {
+            satuantni.toFront();
+            return;
+        }    
         satuantni.setVisible(true);
     }//GEN-LAST:event_BtnSatuanTNIActionPerformed
 
     private void BtnPangkatTNIActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPangkatTNIActionPerformed
-        akses.setform("DlgPasien");
-        pangkattni.isCek();
-        pangkattni.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        pangkattni.setLocationRelativeTo(internalFrame1);
+        if (pangkattni == null || !pangkattni.isDisplayable()) {
+            pangkattni=new DlgPangkatTNI(null,false);
+            pangkattni.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            pangkattni.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(pangkattni.getTable().getSelectedRow()!= -1){
+                        kdpangkattni.setText(pangkattni.getTable().getValueAt(pangkattni.getTable().getSelectedRow(),0).toString());
+                        nmpangkattni.setText(pangkattni.getTable().getValueAt(pangkattni.getTable().getSelectedRow(),1).toString());
+                    }  
+                    kdpangkattni.requestFocus();
+                    pangkattni=null;
+                }
+            }); 
+
+            pangkattni.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        pangkattni.dispose();
+                    } 
+                }
+            });   
+            pangkattni.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            pangkattni.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (pangkattni == null) return;
+        if (!pangkattni.isVisible()) {
+            pangkattni.emptTeks();
+            pangkattni.isCek();
+        }  
+        if (pangkattni.isVisible()) {
+            pangkattni.toFront();
+            return;
+        }    
         pangkattni.setVisible(true);
     }//GEN-LAST:event_BtnPangkatTNIActionPerformed
 
     private void BtnJabatanTNIActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnJabatanTNIActionPerformed
-        akses.setform("DlgPasien");
-        jabatantni.isCek();
-        jabatantni.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        jabatantni.setLocationRelativeTo(internalFrame1);
+        if (jabatantni == null || !jabatantni.isDisplayable()) {
+            jabatantni=new DlgJabatanTNI(null,false);
+            jabatantni.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            jabatantni.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(jabatantni.getTable().getSelectedRow()!= -1){
+                        kdjabatantni.setText(jabatantni.getTable().getValueAt(jabatantni.getTable().getSelectedRow(),0).toString());
+                        nmjabatantni.setText(jabatantni.getTable().getValueAt(jabatantni.getTable().getSelectedRow(),1).toString());
+                    }  
+                    kdjabatantni.requestFocus();
+                    jabatantni=null;
+                }
+            }); 
+
+            jabatantni.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        jabatantni.dispose();
+                    } 
+                }
+            });   
+            jabatantni.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            jabatantni.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (jabatantni == null) return;
+        if (!jabatantni.isVisible()) {
+            jabatantni.emptTeks();
+            jabatantni.isCek();
+        }  
+        if (jabatantni.isVisible()) {
+            jabatantni.toFront();
+            return;
+        }    
         jabatantni.setVisible(true);
     }//GEN-LAST:event_BtnJabatanTNIActionPerformed
 
     private void BtnGolonganPolriActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnGolonganPolriActionPerformed
-        akses.setform("DlgPasien");
-        golonganpolri.isCek();
-        golonganpolri.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        golonganpolri.setLocationRelativeTo(internalFrame1);
+        if (golonganpolri == null || !golonganpolri.isDisplayable()) {
+            golonganpolri=new DlgGolonganPolri(null,false);
+            golonganpolri.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            golonganpolri.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(golonganpolri.getTable().getSelectedRow()!= -1){
+                        kdgolonganpolri.setText(golonganpolri.getTable().getValueAt(golonganpolri.getTable().getSelectedRow(),0).toString());
+                        nmgolonganpolri.setText(golonganpolri.getTable().getValueAt(golonganpolri.getTable().getSelectedRow(),1).toString());
+                    }  
+                    kdgolonganpolri.requestFocus();
+                    golonganpolri=null;
+                }
+            }); 
+
+            golonganpolri.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        golonganpolri.dispose();
+                    } 
+                }
+            });   
+            golonganpolri.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            golonganpolri.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (golonganpolri == null) return;
+        if (!golonganpolri.isVisible()) {
+            golonganpolri.emptTeks();
+            golonganpolri.isCek();
+        }  
+        if (golonganpolri.isVisible()) {
+            golonganpolri.toFront();
+            return;
+        }    
         golonganpolri.setVisible(true);
     }//GEN-LAST:event_BtnGolonganPolriActionPerformed
 
     private void BtnSatuanPolriActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSatuanPolriActionPerformed
-        akses.setform("DlgPasien");
-        satuanpolri.isCek();
-        satuanpolri.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        satuanpolri.setLocationRelativeTo(internalFrame1);
+        if (satuanpolri == null || !satuanpolri.isDisplayable()) {
+            satuanpolri=new DlgSatuanPolri(null,false);
+            satuanpolri.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            satuanpolri.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(satuanpolri.getTable().getSelectedRow()!= -1){
+                        kdsatuanpolri.setText(satuanpolri.getTable().getValueAt(satuanpolri.getTable().getSelectedRow(),0).toString());
+                        nmsatuanpolri.setText(satuanpolri.getTable().getValueAt(satuanpolri.getTable().getSelectedRow(),1).toString());
+                    }  
+                    kdsatuanpolri.requestFocus();
+                    satuanpolri=null;
+                }
+            }); 
+
+            satuanpolri.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        satuanpolri.dispose();
+                    } 
+                }
+            });   
+            satuanpolri.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            satuanpolri.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (satuanpolri == null) return;
+        if (!satuanpolri.isVisible()) {
+            satuanpolri.emptTeks();
+            satuanpolri.isCek();
+        }  
+        if (satuanpolri.isVisible()) {
+            satuanpolri.toFront();
+            return;
+        }    
         satuanpolri.setVisible(true);
     }//GEN-LAST:event_BtnSatuanPolriActionPerformed
 
     private void BtnPangkatPolriActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPangkatPolriActionPerformed
-        akses.setform("DlgPasien");
-        pangkatpolri.isCek();
-        pangkatpolri.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        pangkatpolri.setLocationRelativeTo(internalFrame1);
+        if (pangkatpolri == null || !pangkatpolri.isDisplayable()) {
+            pangkatpolri=new DlgPangkatPolri(null,false);
+            pangkatpolri.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            pangkatpolri.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(pangkatpolri.getTable().getSelectedRow()!= -1){
+                        kdpangkatpolri.setText(pangkatpolri.getTable().getValueAt(pangkatpolri.getTable().getSelectedRow(),0).toString());
+                        nmpangkatpolri.setText(pangkatpolri.getTable().getValueAt(pangkatpolri.getTable().getSelectedRow(),1).toString());
+                    }  
+                    kdpangkatpolri.requestFocus();
+                    pangkatpolri=null;
+                }
+            }); 
+
+            pangkatpolri.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        pangkatpolri.dispose();
+                    } 
+                }
+            });   
+            pangkatpolri.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            pangkatpolri.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (pangkatpolri == null) return;
+        if (!pangkatpolri.isVisible()) {
+            pangkatpolri.emptTeks();
+            pangkatpolri.isCek();
+        }  
+        if (pangkatpolri.isVisible()) {
+            pangkatpolri.toFront();
+            return;
+        }    
         pangkatpolri.setVisible(true);
     }//GEN-LAST:event_BtnPangkatPolriActionPerformed
 
     private void BtnJabatanPolriActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnJabatanPolriActionPerformed
-        akses.setform("DlgPasien");
-        jabatanpolri.isCek();
-        jabatanpolri.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        jabatanpolri.setLocationRelativeTo(internalFrame1);
+        if (jabatanpolri == null || !jabatanpolri.isDisplayable()) {
+            jabatanpolri=new DlgJabatanPolri(null,false);
+            jabatanpolri.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            jabatanpolri.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(jabatanpolri.getTable().getSelectedRow()!= -1){
+                        kdjabatanpolri.setText(jabatanpolri.getTable().getValueAt(jabatanpolri.getTable().getSelectedRow(),0).toString());
+                        nmjabatanpolri.setText(jabatanpolri.getTable().getValueAt(jabatanpolri.getTable().getSelectedRow(),1).toString());
+                    }  
+                    kdjabatanpolri.requestFocus();
+                    jabatanpolri=null;
+                }
+            }); 
+
+            jabatanpolri.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        jabatanpolri.dispose();
+                    } 
+                }
+            });   
+            jabatanpolri.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            jabatanpolri.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (jabatanpolri == null) return;
+        if (!jabatanpolri.isVisible()) {
+            jabatanpolri.emptTeks();
+            jabatanpolri.isCek();
+        }  
+        if (jabatanpolri.isVisible()) {
+            jabatanpolri.toFront();
+            return;
+        }    
         jabatanpolri.setVisible(true);
     }//GEN-LAST:event_BtnJabatanPolriActionPerformed
 
@@ -8145,10 +8090,32 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     }//GEN-LAST:event_TabRawatMouseClicked
 
     private void BtnPropinsiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPropinsiActionPerformed
-        akses.setform("DlgPasien");
-        pilih=1;
-        prop.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        prop.setLocationRelativeTo(internalFrame1);
+        if (prop == null || !prop.isDisplayable()) {
+            prop=new DlgPropinsi(null,false);
+            prop.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            prop.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(prop.getTable().getSelectedRow()!= -1){
+                        Propinsi.setText(prop.getTable().getValueAt(prop.getTable().getSelectedRow(),0).toString());
+                        kdprop=prop.getTable().getValueAt(prop.getTable().getSelectedRow(),1).toString();
+                        Propinsi.requestFocus();
+                    } 
+                    prop=null;
+                }
+            });
+            prop.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            prop.setLocationRelativeTo(internalFrame1);
+        }
+        
+        if (prop == null) return;
+        if (!prop.isVisible()) {
+            prop.emptTeks();
+        }  
+        if (prop.isVisible()) {
+            prop.toFront();
+            return;
+        }    
         prop.setVisible(true);
     }//GEN-LAST:event_BtnPropinsiActionPerformed
 
@@ -8182,9 +8149,38 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
             }     
             Kabupaten.requestFocus();
         }else if(evt.getKeyCode()==KeyEvent.VK_UP){
-            pilih=1;
-            propinsiref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-            propinsiref.setLocationRelativeTo(internalFrame1);
+            if (propinsiref == null || !propinsiref.isDisplayable()) {
+                propinsiref=new YaskiReferensiPropinsi(null,false);
+                propinsiref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                propinsiref.addWindowListener(new WindowAdapter() {
+                    @Override
+                    public void windowClosed(WindowEvent e) {
+                        if(propinsiref.getTable().getSelectedRow()!= -1){   
+                            KdProp.setText(propinsiref.getTable().getValueAt(propinsiref.getTable().getSelectedRow(),1).toString());
+                            kdprop="";
+                            Propinsi.setText(propinsiref.getTable().getValueAt(propinsiref.getTable().getSelectedRow(),2).toString().toUpperCase());
+                        } 
+                        propinsiref=null;
+                    }
+                }); 
+
+                propinsiref.getTable().addKeyListener(new KeyAdapter() {
+                    @Override
+                    public void keyPressed(KeyEvent e) {
+                        if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                            propinsiref.dispose();
+                        } 
+                    }
+                });   
+                propinsiref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                propinsiref.setLocationRelativeTo(internalFrame1);
+            }
+
+            if (propinsiref == null) return;
+            if (propinsiref.isVisible()) {
+                propinsiref.toFront();
+                return;
+            }    
             propinsiref.setVisible(true);
         }
     }//GEN-LAST:event_PropinsiKeyPressed
@@ -8216,26 +8212,108 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
             }     
             KabupatenPj.requestFocus();
         }else if(evt.getKeyCode()==KeyEvent.VK_UP){
-            pilih=2;
-            propinsiref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-            propinsiref.setLocationRelativeTo(internalFrame1);
+            if (propinsiref == null || !propinsiref.isDisplayable()) {
+                propinsiref=new YaskiReferensiPropinsi(null,false);
+                propinsiref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                propinsiref.addWindowListener(new WindowAdapter() {
+                    @Override
+                    public void windowClosed(WindowEvent e) {
+                        if(propinsiref.getTable().getSelectedRow()!= -1){   
+                            KdProp.setText(propinsiref.getTable().getValueAt(propinsiref.getTable().getSelectedRow(),1).toString());
+                            kdprop="";
+                            PropinsiPj.setText(propinsiref.getTable().getValueAt(propinsiref.getTable().getSelectedRow(),2).toString().toUpperCase());
+                        } 
+                        propinsiref=null;
+                    }
+                }); 
+
+                propinsiref.getTable().addKeyListener(new KeyAdapter() {
+                    @Override
+                    public void keyPressed(KeyEvent e) {
+                        if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                            propinsiref.dispose();
+                        } 
+                    }
+                });   
+                propinsiref.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                propinsiref.setLocationRelativeTo(internalFrame1);
+            }
+
+            if (propinsiref == null) return;
+            if (propinsiref.isVisible()) {
+                propinsiref.toFront();
+                return;
+            }    
             propinsiref.setVisible(true);
         }
     }//GEN-LAST:event_PropinsiPjKeyPressed
 
     private void btnPropinsiPjActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPropinsiPjActionPerformed
-        akses.setform("DlgPasien");
-        pilih=3;
-        prop.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        prop.setLocationRelativeTo(internalFrame1);
-        prop.setVisible(true); 
+        if (prop == null || !prop.isDisplayable()) {
+            prop=new DlgPropinsi(null,false);
+            prop.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            prop.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(prop.getTable().getSelectedRow()!= -1){
+                        PropinsiPj.setText(prop.getTable().getValueAt(prop.getTable().getSelectedRow(),0).toString());
+                        PropinsiPj.requestFocus();
+                    } 
+                    prop=null;
+                }
+            });
+            prop.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            prop.setLocationRelativeTo(internalFrame1);
+        }
+        
+        if (prop == null) return;
+        if (!prop.isVisible()) {
+            prop.emptTeks();
+        }  
+        if (prop.isVisible()) {
+            prop.toFront();
+            return;
+        }    
+        prop.setVisible(true);
     }//GEN-LAST:event_btnPropinsiPjActionPerformed
 
     private void BtnCacatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCacatActionPerformed
-        akses.setform("DlgPasien");
-        cacat.isCek();
-        cacat.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        cacat.setLocationRelativeTo(internalFrame1);
+        if (cacat == null || !cacat.isDisplayable()) {
+            cacat=new DlgCariCacatFisik(null,false);
+            cacat.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            cacat.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(cacat.getTable().getSelectedRow()!= -1){
+                        kdcacat.setText(cacat.getTable().getValueAt(cacat.getTable().getSelectedRow(),0).toString());
+                        nmcacat.setText(cacat.getTable().getValueAt(cacat.getTable().getSelectedRow(),1).toString());
+                    }  
+                    kdcacat.requestFocus();
+                    cacat=null;
+                }
+            }); 
+
+            cacat.getTable().addKeyListener(new KeyAdapter() {
+                @Override
+                public void keyPressed(KeyEvent e) {
+                    if(e.getKeyCode()==KeyEvent.VK_SPACE){
+                        cacat.dispose();
+                    } 
+                }
+            });   
+            cacat.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            cacat.setLocationRelativeTo(internalFrame1);
+        }
+               
+        if (cacat == null) return;
+        if (!cacat.isVisible()) {
+            cacat.emptTeks();
+            cacat.isCek();
+        }  
+        if (cacat.isVisible()) {
+            cacat.toFront();
+            return;
+        }    
         cacat.setVisible(true);
     }//GEN-LAST:event_BtnCacatActionPerformed
 
@@ -8262,12 +8340,32 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     }//GEN-LAST:event_kdcacatKeyPressed
 
     private void BtnSeek11ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSeek11ActionPerformed
-        akses.setform("DlgPasien");
-        pilih=2;
-        prop.emptTeks();
-        prop.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        prop.setLocationRelativeTo(internalFrame1);
-        prop.setVisible(true); 
+        if (prop == null || !prop.isDisplayable()) {
+            prop=new DlgPropinsi(null,false);
+            prop.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            prop.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(prop.getTable().getSelectedRow()!= -1){
+                        Propinsi2.setText(prop.getTable().getValueAt(prop.getTable().getSelectedRow(),0).toString());
+                        Propinsi2.requestFocus();
+                    } 
+                    prop=null;
+                }
+            });
+            prop.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            prop.setLocationRelativeTo(internalFrame1);
+        }
+        
+        if (prop == null) return;
+        if (!prop.isVisible()) {
+            prop.emptTeks();
+        }  
+        if (prop.isVisible()) {
+            prop.toFront();
+            return;
+        }    
+        prop.setVisible(true);
     }//GEN-LAST:event_BtnSeek11ActionPerformed
 
     private void MnCekKepesertaan1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnCekKepesertaan1ActionPerformed
@@ -8677,9 +8775,419 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
         }
     }//GEN-LAST:event_MnViaSatuSehatNikActionPerformed
 
+    private void CekIHSActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_CekIHSActionPerformed
+        String nik=TKtp.getText().trim();
+        if(nik.equals("")){
+            TKtp.requestFocus();
+            JOptionPane.showMessageDialog(null,"Silahkan isi terlebih dahulu NIK/No.KTP..!!");
+            return;
+        }
+        if(!nik.matches("\\d{16}")){
+            TKtp.requestFocus();
+            JOptionPane.showMessageDialog(null,"Maaf, NIK harus 16 digit angka..!!");
+            return;
+        }
+        SatuSehatCekNIK cekNik=new SatuSehatCekNIK();
+        SatuSehatCekNIK.HasilIHS hasil;
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try{
+            hasil=cekNik.cekIHS(nik);
+        }finally{
+            this.setCursor(Cursor.getDefaultCursor());
+        }
+        // Pesan dibedakan supaya petugas tahu tindak lanjutnya: pasien belum terdaftar di
+        // SATUSEHAT (perlu registrasi) itu lain urusan dengan server sedang tidak bisa dihubungi.
+        if(hasil.ada()){
+            JOptionPane.showMessageDialog(null,ringkasanIHS(hasil),
+                    "Cek IHS Satu Sehat",
+                    hasil.namaTidakCocok ? JOptionPane.WARNING_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        if(hasil.status.equals(SatuSehatCekNIK.IHS_GAGAL)){
+            JOptionPane.showMessageDialog(null,hasil.pesan+"\nSilahkan coba lagi.",
+                    "Cek IHS Satu Sehat",JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        // Hanya "benar-benar belum terdaftar" yang boleh didaftarkan. NIK yang sudah dipakai
+        // Patient provisional dilewati supaya tidak jadi data ganda.
+        if(!hasil.status.equals(SatuSehatCekNIK.IHS_TIDAK_DITEMUKAN)||hasil.adaTanpaIhs){
+            JOptionPane.showMessageDialog(null,hasil.pesan,
+                    "Cek IHS Satu Sehat",JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        // Tombol ini bisa ditekan sebelum data pasien disimpan (mis. mengisi form pasien BARU,
+        // ketik NIK, langsung klik Cek IHS tanpa klik Simpan dulu) -- kalau begitu belum ada apa
+        // pun untuk dipratinjaukan atau didaftarkan. Diberi tahu langsung, tidak menawarkan
+        // dialog Ya/Tidak yang pasti berujung gagal.
+        if(!cekNik.adaDataLokal(nik)){
+            JOptionPane.showMessageDialog(null,
+                    hasil.pesan+"\n\nData pasien untuk NIK ini belum tersimpan di SIMRS, jadi\n"
+                    +"belum bisa didaftarkan. Simpan data pasien ini dulu (tombol Simpan),\n"
+                    +"baru ulangi Cek IHS.",
+                    "Cek IHS Satu Sehat",JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        // Ditanya dulu, tidak otomatis: Patient yang terlanjur dibuat di SATUSEHAT tidak bisa
+        // dihapus dari sini, jadi keputusannya ada di petugas.
+        String previewData=cekNik.ringkasanDataUntukDidaftarkan(nik);
+        if(JOptionPane.showConfirmDialog(null,
+                hasil.pesan+"\n\nData yang akan dikirim ke SATUSEHAT:\n\n"+previewData
+                +"\n\nPeriksa data di atas -- Daftarkan pasien ini ke SATUSEHAT sekarang?",
+                "Cek IHS Satu Sehat",JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE)!=JOptionPane.YES_OPTION){
+            return;
+        }
+        SatuSehatCekNIK.HasilIHS daftar;
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try{
+            daftar=cekNik.daftarkanPasien(nik);
+        }finally{
+            this.setCursor(Cursor.getDefaultCursor());
+        }
+        JOptionPane.showMessageDialog(null,
+                daftar.ada()?ringkasanIHS(daftar):daftar.pesan,
+                "Daftar Pasien Satu Sehat",
+                daftar.ada()?JOptionPane.INFORMATION_MESSAGE:JOptionPane.WARNING_MESSAGE);
+    }//GEN-LAST:event_CekIHSActionPerformed
+
+    /**
+     * Cek IHS pasien ke SATUSEHAT sesudah data tersimpan; kalau belum terdaftar, sekalian
+     * didaftarkan.
+     *
+     * Dijalankan di thread terpisah dan TIDAK memunculkan dialog apa pun: loket pendaftaran tidak
+     * boleh tertahan panggilan jaringan, dan kegagalan di sini bukan alasan menggagalkan
+     * penyimpanan data pasien. Pasien yang gagal tetap bisa diproses lewat tombol Cek IHS.
+     *
+     * Pendaftaran hanya berjalan bila server menjawab "tidak ditemukan" - pengamannya ada di
+     * {@link SatuSehatCekNIK#cekIHSAtauBuat(String)}.
+     */
+    /**
+     * Satu thread latar tunggal untuk semua pekerjaan cek/daftar IHS, dipakai bergantian (antre),
+     * bukan satu thread baru per simpan. koneksiDB.condb() satu Connection untuk seluruh aplikasi
+     * (bukan connection pool) dan fungsi.sekuel tidak ada penguncian sama sekali — kalau petugas
+     * menyimpan beberapa pasien berturut-turut, banyak thread lepas menembak Connection yang sama
+     * bersamaan cuma memperbesar peluang tabrakan tanpa manfaat (semua tetap harus antre ke satu
+     * server SATUSEHAT juga). static supaya tetap satu antrian meski ada lebih dari satu jendela
+     * DlgPasien terbuka.
+     */
+    private static final java.util.concurrent.ExecutorService IHS_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "ihs-pasien");
+                t.setDaemon(true);
+                return t;
+            });
+
+    private void cekAtauBuatIhsLatar(final String nik) {
+        final String bersih=(nik==null)?"":nik.trim();
+        if(!bersih.matches("\\d{16}")){
+            return;
+        }
+        IHS_EXECUTOR.submit(new Runnable(){
+            @Override
+            public void run(){
+                SatuSehatCekNIK cekNik = new SatuSehatCekNIK();
+                SatuSehatCekNIK.HasilIHS hasil;
+                try{
+                    hasil = cekNik.cekIHS(bersih);
+                }catch(Throwable e){
+                    System.out.println("Notifikasi IHS pasien "+bersih+" : "+e);
+                    tampilkanHasilIhs(null,SatuSehatCekNIK.ringkasError(e));
+                    return;
+                }
+                System.out.println("IHS pasien "+bersih+" : "+hasil.status+" - "+hasil.pesan);
+
+                // Hanya "benar-benar belum terdaftar" yang ditawarkan pendaftaran. Selain itu
+                // (sudah ada, gagal dicek, atau ada-tanpa-IHS) cukup ditampilkan apa adanya --
+                // tidak ada yang perlu ditanyakan.
+                if(!hasil.status.equals(SatuSehatCekNIK.IHS_TIDAK_DITEMUKAN) || hasil.adaTanpaIhs){
+                    tampilkanHasilIhs(hasil,null);
+                    return;
+                }
+
+                tanyaLaluDaftarkanIhs(bersih, hasil);
+            }
+        });
+    }
+
+    /**
+     * Sesudah simpan/edit pasien, kalau NIK-nya benar-benar belum terdaftar di SATUSEHAT, TANYA
+     * dulu ke petugas sebelum mendaftarkan -- tidak lagi otomatis. Patient yang terlanjur terbit
+     * di SATUSEHAT tidak bisa dihapus dari sisi RS, jadi keputusan akhir tetap harus di tangan
+     * orang, sama seperti tombol "Cek IHS" manual (CekIHSActionPerformed) sudah lebih dulu
+     * melakukan ini -- disatukan polanya di sini supaya jalur otomatis maupun manual tidak
+     * pernah berbeda perilaku.
+     *
+     * Dialog dibuka langsung dari thread latar (IHS_EXECUTOR), bukan lewat invokeLater -- pola
+     * yang sama seperti dipakai SatuSehatCekNIK.saranWilayahMirip() untuk kasus serupa. Karena
+     * IHS_EXECUTOR satu thread, ini juga otomatis membuat proses IHS pasien berikutnya menunggu
+     * sampai dialog ini dijawab, bukan malah menumpuk beberapa dialog sekaligus.
+     */
+    private void tanyaLaluDaftarkanIhs(final String nik, final SatuSehatCekNIK.HasilIHS hasilCek) {
+        String previewData = new SatuSehatCekNIK().ringkasanDataUntukDidaftarkan(nik);
+        int jawab = JOptionPane.showConfirmDialog(null,
+                hasilCek.pesan+"\n\nData yang akan dikirim ke SATUSEHAT:\n\n"+previewData
+                +"\n\nPeriksa data di atas -- Daftarkan pasien ini ke SATUSEHAT sekarang?",
+                "IHS Satu Sehat", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if(jawab != JOptionPane.YES_OPTION){
+            System.out.println("IHS pasien "+nik+" : petugas memilih tidak mendaftarkan sekarang.");
+            return;
+        }
+        SatuSehatCekNIK.HasilIHS daftar;
+        try{
+            daftar = new SatuSehatCekNIK().daftarkanPasien(nik);
+        }catch(Throwable e){
+            System.out.println("Notifikasi IHS pasien "+nik+" : "+e);
+            tampilkanHasilIhs(null,SatuSehatCekNIK.ringkasError(e));
+            return;
+        }
+        System.out.println("IHS pasien "+nik+" : "+daftar.status+" - "+daftar.pesan);
+        tampilkanHasilIhs(daftar,null);
+    }
+
+    /**
+     * Tampilkan hasil proses IHS ke petugas, berhasil maupun gagal, lengkap dengan sebabnya.
+     *
+     * Dibuka lewat invokeLater karena pemanggilnya thread latar, sedangkan komponen Swing hanya
+     * boleh disentuh dari Event Dispatch Thread.
+     */
+    private void tampilkanHasilIhs(final SatuSehatCekNIK.HasilIHS hasil,final String galat){
+        javax.swing.SwingUtilities.invokeLater(new Runnable(){
+            @Override
+            public void run(){
+                if(hasil==null){
+                    JOptionPane.showMessageDialog(null,
+                            "Gagal memproses IHS pasien.\n\nSebabnya:\n"+galat,
+                            "IHS Satu Sehat",JOptionPane.ERROR_MESSAGE);
+                }else if(hasil.ada()){
+                    // "Ditemukan, sudah terdaftar, tidak ada yang perlu ditindaklanjuti" tidak
+                    // perlu mengganggu petugas dengan popup -- jalur ini bisa kena tiap kali
+                    // simpan/edit pasien yang memang sudah terdaftar. Popup baru muncul kalau
+                    // memang ada yang perlu diperhatikan: baru saja didaftarkan (feedback atas
+                    // aksi yang baru dikonfirmasi petugas), atau ada kecurigaan NIK salah orang.
+                    if(hasil.status.equals(SatuSehatCekNIK.IHS_DIBUAT) || hasil.namaTidakCocok){
+                        JOptionPane.showMessageDialog(null,ringkasanIHS(hasil),
+                                "IHS Satu Sehat",
+                                hasil.namaTidakCocok ? JOptionPane.WARNING_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
+                    }
+                }else if(hasil.status.equals(SatuSehatCekNIK.IHS_GAGAL)){
+                    JOptionPane.showMessageDialog(null,hasil.pesan,
+                            "IHS Satu Sehat",JOptionPane.ERROR_MESSAGE);
+                }else{
+                    JOptionPane.showMessageDialog(null,hasil.pesan,
+                            "IHS Satu Sehat",JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        });
+    }
+
+    /**
+     * Ringkasan data pasien dari SATUSEHAT untuk ditampilkan ke petugas. Hanya field yang
+     * benar-benar dikirim server yang dibaris-kan; field kosong dilewati supaya tidak
+     * terbaca seolah datanya ada tapi kosong.
+     */
+    private String ringkasanIHS(SatuSehatCekNIK.HasilIHS hasil){
+        StringBuilder isi=new StringBuilder();
+        if(hasil.namaTidakCocok){
+            isi.append("!! PERINGATAN: Nama pemilik IHS di SATUSEHAT ('").append(hasil.nama)
+               .append("')\nTIDAK MIRIP dengan nama pasien di data SIMRS ('").append(hasil.namaLokal)
+               .append("').\nKemungkinan besar NIK yang tersimpan SALAH -- cek ulang ke KTP fisik\n")
+               .append("pasien sebelum melanjutkan.\n\n");
+        }
+        isi.append("IHS Number      : ").append(hasil.ihs);
+        if(!hasil.nama.equals("")){
+            isi.append("\nNama            : ").append(hasil.nama);
+        }
+        if(!hasil.gender.equals("")){
+            isi.append("\nJenis Kelamin   : ").append(hasil.gender);
+        }
+        if(!hasil.tglLahir.equals("")){
+            isi.append("\nTanggal Lahir   : ").append(hasil.tglLahir);
+        }
+        if(!hasil.nikServer.equals("")){
+            // SATUSEHAT membalikkan NIK bertopeng "################"; ditampilkan apa adanya
+            // supaya petugas tidak menyangka NIK-nya tidak cocok.
+            isi.append("\nNIK di server   : ").append(hasil.nikServer);
+        }
+        if(!hasil.aktif.equals("")){
+            isi.append("\nStatus          : ").append(hasil.aktif);
+        }
+        isi.append("\n\n").append(hasil.pesan);
+        return isi.toString();
+    }
+
     private void CmbKeluargaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CmbKeluargaKeyPressed
         Valid.pindah(evt,NmIbu,Saudara);
     }//GEN-LAST:event_CmbKeluargaKeyPressed
+
+    private void kdperusahaan2KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_kdperusahaan2KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_kdperusahaan2KeyPressed
+
+    private void BtnPerusahaan1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPerusahaan1ActionPerformed
+       if (perusahaan1 == null || !perusahaan1.isDisplayable()) {
+	        perusahaan1 = new DlgCariPerusahaan(null, false);
+	        perusahaan1.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+	        perusahaan1.addWindowListener(new WindowAdapter() {
+	            @Override
+	            public void windowClosed(WindowEvent e) {
+	                if(perusahaan1.getTable().getSelectedRow() != -1){
+	                    kdperusahaan2.setText(perusahaan1.getTable().getValueAt(perusahaan1.getTable().getSelectedRow(), 0).toString());
+	                    nmperusahaan1.setText(perusahaan1.getTable().getValueAt(perusahaan1.getTable().getSelectedRow(), 1).toString());
+	                }  
+	                kdperusahaan2.requestFocus();
+	                perusahaan1 = null;
+	            }
+	        }); 
+	        perusahaan1.getTable().addKeyListener(new KeyAdapter() {
+	            @Override
+	            public void keyPressed(KeyEvent e) {
+	                if(e.getKeyCode() == KeyEvent.VK_SPACE){
+	                    perusahaan1.dispose();
+	                } 
+	            }
+	        });   
+	        perusahaan1.setSize(internalFrame1.getWidth()-20, internalFrame1.getHeight()-20);
+	        perusahaan1.setLocationRelativeTo(internalFrame1);
+	    }
+           
+	    if (perusahaan1 == null) return;
+	    if (!perusahaan1.isVisible()) {
+	        perusahaan1.emptTeks();
+	        perusahaan1.isCek();
+	    }  
+	    if (perusahaan1.isVisible()) {
+	        perusahaan1.toFront();
+	        return;
+	    }    
+	    perusahaan1.setVisible(true);
+    }//GEN-LAST:event_BtnPerusahaan1ActionPerformed
+
+    private void BtnPerusahaan1KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnPerusahaan1KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_BtnPerusahaan1KeyPressed
+
+    private void CmbStts2KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CmbStts2KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_CmbStts2KeyPressed
+
+    private void CmbStts1KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CmbStts1KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_CmbStts1KeyPressed
+	
+    private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        try {
+            ps=koneksi.prepareStatement("select * from set_alamat_pasien");
+            try {
+                rs=ps.executeQuery();
+                if(rs.next()){
+                    Kelurahan.setEditable(rs.getBoolean("kelurahan"));
+                    KelurahanPj.setEditable(rs.getBoolean("kelurahan"));
+                    Kecamatan.setEditable(rs.getBoolean("kecamatan"));
+                    KecamatanPj.setEditable(rs.getBoolean("kecamatan"));                    
+                    Kabupaten.setEditable(rs.getBoolean("kabupaten"));
+                    KabupatenPj.setEditable(rs.getBoolean("kabupaten"));                    
+                    Propinsi.setEditable(rs.getBoolean("propinsi"));
+                    PropinsiPj.setEditable(rs.getBoolean("propinsi"));
+                }
+            } catch (Exception e) {
+                System.out.println("Notifikasi : "+e);
+            } finally{
+                if(rs!=null){
+                    rs.close();
+                }
+                if(ps!=null){
+                    ps.close();
+                }
+            }
+            
+            ps=koneksi.prepareStatement("select * from set_kelengkapan_data_pasien");
+            try {
+                rs=ps.executeQuery();
+                if(rs.next()){
+                    no_ktp=rs.getString("no_ktp");
+                    p_no_ktp=rs.getInt("p_no_ktp");
+                    tmp_lahir=rs.getString("tmp_lahir");
+                    p_tmp_lahir=rs.getInt("p_tmp_lahir");
+                    nm_ibu=rs.getString("nm_ibu");
+                    p_nm_ibu=rs.getInt("p_nm_ibu");
+                    alamat=rs.getString("alamat");
+                    p_alamat=rs.getInt("p_alamat");
+                    pekerjaan=rs.getString("pekerjaan");
+                    p_pekerjaan=rs.getInt("p_pekerjaan");
+                    no_tlp=rs.getString("no_tlp");
+                    p_no_tlp=rs.getInt("p_no_tlp");
+                    umur=rs.getString("umur");
+                    p_umur=rs.getInt("p_umur");
+                    namakeluarga=rs.getString("namakeluarga");
+                    p_namakeluarga=rs.getInt("p_namakeluarga");
+                    no_peserta=rs.getString("no_peserta");
+                    p_no_peserta=rs.getInt("p_no_peserta");
+                    kelurahan=rs.getString("kelurahan");
+                    p_kelurahan=rs.getInt("p_kelurahan");
+                    kecamatan=rs.getString("kecamatan");
+                    p_kecamatan=rs.getInt("p_kecamatan");
+                    kabupaten=rs.getString("kabupaten");
+                    p_kabupaten=rs.getInt("p_kabupaten");
+                    pekerjaanpj=rs.getString("pekerjaanpj");
+                    p_pekerjaanpj=rs.getInt("p_pekerjaanpj");
+                    alamatpj=rs.getString("alamatpj");
+                    p_alamatpj=rs.getInt("p_alamatpj");
+                    kelurahanpj=rs.getString("kelurahanpj");
+                    p_kelurahanpj=rs.getInt("p_kelurahanpj");
+                    kecamatanpj=rs.getString("kecamatanpj");
+                    p_kecamatanpj=rs.getInt("p_kecamatanpj");
+                    kabupatenpj=rs.getString("kabupatenpj");
+                    p_kabupatenpj=rs.getInt("p_kabupatenpj");
+                    propinsi=rs.getString("propinsi");
+                    p_propinsi=rs.getInt("p_propinsi");
+                    propinsipj=rs.getString("propinsipj");
+                    p_propinsipj=rs.getInt("p_propinsipj");
+                }
+            } catch (Exception e) {
+                System.out.println("Notifikasi : "+e);
+            } finally{
+                if(rs!=null){
+                    rs.close();
+                }
+                if(ps!=null){
+                    ps.close();
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notifikasi : "+e);
+        } 
+        
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        pilihantampil();
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        pilihantampil();
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        pilihantampil();
+                    }
+                }
+            });
+        } 
+    }//GEN-LAST:event_formWindowOpened
+
+    private void btnAlamatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAlamatActionPerformed
+        bukaWizardAlamat(Propinsi, Kabupaten, Kecamatan, Kelurahan, Alamat);
+    }//GEN-LAST:event_btnAlamatActionPerformed
+
+    private void btnAlamatPjActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAlamatPjActionPerformed
+        bukaWizardAlamat(PropinsiPj, KabupatenPj, KecamatanPj, KelurahanPj, AlamatPj);
+    }//GEN-LAST:event_btnAlamatPjActionPerformed
 
     /**
      * @data args the command line arguments
@@ -8751,6 +9259,7 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     private widget.Button BtnPangkatTNI;
     private widget.Button BtnPenjab;
     private widget.Button BtnPerusahaan;
+    private widget.Button BtnPerusahaan1;
     private widget.Button BtnPrint;
     private widget.Button BtnPrint2;
     private widget.Button BtnPrint3;
@@ -8775,6 +9284,8 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     private widget.ComboBox CmbJk;
     private widget.ComboBox CmbKeluarga;
     private widget.ComboBox CmbStts;
+    private widget.ComboBox CmbStts1;
+    private widget.ComboBox CmbStts2;
     private widget.Tanggal DTPDaftar;
     private widget.Tanggal DTPLahir;
     private javax.swing.JDialog DlgDemografi;
@@ -8883,6 +9394,7 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     private widget.ScrollPane Scroll3;
     private widget.ScrollPane Scroll4;
     private widget.TextBox TCari;
+    private widget.Button CekIHS;
     private widget.TextBox TKtp;
     private widget.TextBox TNm;
     private widget.TextBox TNo;
@@ -8894,6 +9406,8 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     private widget.TextBox TUmurTh;
     private javax.swing.JTabbedPane TabRawat;
     private javax.swing.JDialog WindowGabungRM;
+    private widget.Button btnAlamat;
+    private widget.Button btnAlamatPj;
     private widget.Button btnAmbilPhoto;
     private widget.Button btnPropinsiPj;
     private widget.Button btnUbahPassword;
@@ -8909,6 +9423,7 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     private widget.InternalFrame internalFrame5;
     private widget.InternalFrame internalFrame6;
     private widget.InternalFrame internalFrame8;
+    private javax.swing.JLabel jLabel1;
     private widget.Label jLabel10;
     private widget.Label jLabel11;
     private widget.Label jLabel12;
@@ -8919,6 +9434,7 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     private widget.Label jLabel17;
     private widget.Label jLabel18;
     private widget.Label jLabel19;
+    private javax.swing.JLabel jLabel2;
     private widget.Label jLabel20;
     private widget.Label jLabel21;
     private widget.Label jLabel22;
@@ -8944,6 +9460,9 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     private widget.Label jLabel40;
     private widget.Label jLabel41;
     private widget.Label jLabel42;
+    private widget.Label jLabel43;
+    private widget.Label jLabel44;
+    private widget.Label jLabel45;
     private widget.Label jLabel6;
     private widget.Label jLabel7;
     private widget.Label jLabel8;
@@ -8963,6 +9482,7 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     private widget.TextBox kdpangkatpolri;
     private widget.TextBox kdpangkattni;
     private widget.TextBox kdperusahaan;
+    private widget.TextBox kdperusahaan2;
     private widget.TextBox kdsatuanpolri;
     private widget.TextBox kdsatuantni;
     private widget.TextBox kdsuku;
@@ -8977,6 +9497,7 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     private widget.TextBox nmpangkatpolri;
     private widget.TextBox nmpangkattni;
     private widget.TextBox nmperusahaan;
+    private widget.TextBox nmperusahaan1;
     private widget.TextBox nmpnj;
     private widget.TextBox nmsatuanpolri;
     private widget.TextBox nmsatuantni;
@@ -9002,713 +9523,621 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     // End of variables declaration//GEN-END:variables
     
     private void tampil() {    
-        Valid.tabelKosong(tabMode);
-        try{
-            if(cmbHlm.getSelectedItem().toString().equals("Semua")){
-                 if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
-                      ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
-                           "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, pasien.alamat,kelurahan.nm_kel,kecamatan.nm_kec,kabupaten.nm_kab,propinsi.nm_prop,"+
-                           "pasien.gol_darah, pasien.pekerjaan,pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
-                           "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
-                           "pasien.alamatpj,pasien.kelurahanpj,pasien.kecamatanpj,pasien.kabupatenpj,pasien.propinsipj,"+
-                           "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
-                           "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik,pasien.kd_pj from pasien "+
-                           "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
-                           "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
-                           "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
-                           "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
-                           "inner join penjab on pasien.kd_pj=penjab.kd_pj order by pasien.no_rkm_medis desc");  
-                 }else{
-                      ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
-                           "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, pasien.alamat,kelurahan.nm_kel,kecamatan.nm_kec,kabupaten.nm_kab,propinsi.nm_prop,"+
-                           "pasien.gol_darah, pasien.pekerjaan,pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
-                           "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
-                           "pasien.alamatpj,pasien.kelurahanpj,pasien.kecamatanpj,pasien.kabupatenpj,pasien.propinsipj,"+
-                           "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
-                           "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik,pasien.kd_pj from pasien "+
-                           "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
-                           "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
-                           "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
-                           "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
-                           "inner join penjab on pasien.kd_pj=penjab.kd_pj "+
-                           "where concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ? "+
-                           "and (pasien.no_rkm_medis like ? or  pasien.nm_pasien like ? or pasien.no_ktp like ? or pasien.no_peserta like ? or pasien.tmp_lahir like ? "+
-                           "or pasien.tgl_lahir like ? or penjab.png_jawab like ? or pasien.alamat like ? or pasien.gol_darah like ? or pasien.pekerjaan like ? "+
-                           "or pasien.stts_nikah like ? or pasien.nip like ? or cacat_fisik.nama_cacat like ? or pasien.namakeluarga like ? or perusahaan_pasien.nama_perusahaan like ? "+
-                           "or bahasa_pasien.nama_bahasa like ? or suku_bangsa.nama_suku_bangsa like ? or pasien.agama like ? or pasien.nm_ibu like ? or pasien.tgl_daftar like ? "+
-                           "or pasien.no_tlp like ?) order by pasien.no_rkm_medis desc");  
-                 }    
-            }else{
-                if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
-                    ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
-                           "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, pasien.alamat,kelurahan.nm_kel,kecamatan.nm_kec,kabupaten.nm_kab,propinsi.nm_prop,"+
-                           "pasien.gol_darah, pasien.pekerjaan,pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
-                           "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
-                           "pasien.alamatpj,pasien.kelurahanpj,pasien.kecamatanpj,pasien.kabupatenpj,pasien.propinsipj,"+
-                           "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
-                           "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik,pasien.kd_pj from pasien "+
-                           "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
-                           "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
-                           "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
-                           "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
-                           "inner join penjab on pasien.kd_pj=penjab.kd_pj order by pasien.no_rkm_medis desc LIMIT ? ");    
-                }else{
-                    ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
-                           "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, pasien.alamat,kelurahan.nm_kel,kecamatan.nm_kec,kabupaten.nm_kab,propinsi.nm_prop,"+
-                           "pasien.gol_darah, pasien.pekerjaan,pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
-                           "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
-                           "pasien.alamatpj,pasien.kelurahanpj,pasien.kecamatanpj,pasien.kabupatenpj,pasien.propinsipj,"+
-                           "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
-                           "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik,pasien.kd_pj from pasien "+
-                           "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
-                           "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
-                           "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
-                           "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
-                           "inner join penjab on pasien.kd_pj=penjab.kd_pj "+
-                           "where concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ? "+
-                           "and (pasien.no_rkm_medis like ? or  pasien.nm_pasien like ? or pasien.no_ktp like ? or pasien.no_peserta like ? or pasien.tmp_lahir like ? "+
-                           "or pasien.tgl_lahir like ? or penjab.png_jawab like ? or pasien.alamat like ? or pasien.gol_darah like ? or pasien.pekerjaan like ? "+
-                           "or pasien.stts_nikah like ? or pasien.nip like ? or cacat_fisik.nama_cacat like ? or pasien.namakeluarga like ? or perusahaan_pasien.nama_perusahaan like ? "+
-                           "or bahasa_pasien.nama_bahasa like ? or suku_bangsa.nama_suku_bangsa like ? or pasien.agama like ? or pasien.nm_ibu like ? or pasien.tgl_daftar like ? "+
-                           "or pasien.no_tlp like ?)  order by pasien.no_rkm_medis desc LIMIT ? ");    
-                }       
-            }          
-            try{
-                if(cmbHlm.getSelectedItem().toString().equals("Semua")){
-                    if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){}else{
-                        ps.setString(1,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(2,"%"+TCari.getText().trim()+"%");
-                        ps.setString(3, "%"+TCari.getText().trim()+"%");
-                        ps.setString(4, "%"+TCari.getText().trim()+"%");
-                        ps.setString(5, "%"+TCari.getText().trim()+"%");
-                        ps.setString(6, "%"+TCari.getText().trim()+"%");
-                        ps.setString(7, "%"+TCari.getText().trim()+"%");
-                        ps.setString(8, "%"+TCari.getText().trim()+"%");
-                        ps.setString(9, "%"+TCari.getText().trim()+"%");
-                        ps.setString(10, "%"+TCari.getText().trim()+"%");
-                        ps.setString(11, "%"+TCari.getText().trim()+"%");
-                        ps.setString(12, "%"+TCari.getText().trim()+"%");
-                        ps.setString(13, "%"+TCari.getText().trim()+"%");
-                        ps.setString(14, "%"+TCari.getText().trim()+"%");
-                        ps.setString(15, "%"+TCari.getText().trim()+"%");
-                        ps.setString(16, "%"+TCari.getText().trim()+"%");
-                        ps.setString(17, "%"+TCari.getText().trim()+"%");
-                        ps.setString(18, "%"+TCari.getText().trim()+"%");
-                        ps.setString(19, "%"+TCari.getText().trim()+"%");
-                        ps.setString(20, "%"+TCari.getText().trim()+"%");
-                        ps.setString(21, "%"+TCari.getText().trim()+"%");
-                        ps.setString(22, "%"+TCari.getText().trim()+"%");
-                    }   
-                }else{
-                    if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
-                        ps.setInt(1,Integer.parseInt(cmbHlm.getSelectedItem().toString()));
-                    }else{
-                        ps.setString(1,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(2,"%"+TCari.getText().trim()+"%");
-                        ps.setString(3, "%"+TCari.getText().trim()+"%");
-                        ps.setString(4, "%"+TCari.getText().trim()+"%");
-                        ps.setString(5, "%"+TCari.getText().trim()+"%");
-                        ps.setString(6, "%"+TCari.getText().trim()+"%");
-                        ps.setString(7, "%"+TCari.getText().trim()+"%");
-                        ps.setString(8, "%"+TCari.getText().trim()+"%");
-                        ps.setString(9, "%"+TCari.getText().trim()+"%");
-                        ps.setString(10, "%"+TCari.getText().trim()+"%");
-                        ps.setString(11, "%"+TCari.getText().trim()+"%");
-                        ps.setString(12, "%"+TCari.getText().trim()+"%");
-                        ps.setString(13, "%"+TCari.getText().trim()+"%");
-                        ps.setString(14, "%"+TCari.getText().trim()+"%");
-                        ps.setString(15, "%"+TCari.getText().trim()+"%");
-                        ps.setString(16, "%"+TCari.getText().trim()+"%");
-                        ps.setString(17, "%"+TCari.getText().trim()+"%");
-                        ps.setString(18, "%"+TCari.getText().trim()+"%");
-                        ps.setString(19, "%"+TCari.getText().trim()+"%");
-                        ps.setString(20, "%"+TCari.getText().trim()+"%");
-                        ps.setString(21, "%"+TCari.getText().trim()+"%");
-                        ps.setString(22, "%"+TCari.getText().trim()+"%");
-                        ps.setInt(23,Integer.parseInt(cmbHlm.getSelectedItem().toString()));
-                    }
-                }
-                rs=ps.executeQuery();
-                while(rs.next()){
-                    tabMode.addRow(new Object[]{
-                        false,rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("no_ktp"),rs.getString("jk"),rs.getString("tmp_lahir"),rs.getString("tgl_lahir"),rs.getString("nm_ibu"),
-                        rs.getString("alamat")+", "+rs.getString("nm_kel")+", "+rs.getString("nm_kec")+", "+rs.getString("nm_kab")+", "+rs.getString("nm_prop"),rs.getString("gol_darah"),rs.getString("pekerjaan"),
-                        rs.getString("stts_nikah"),rs.getString("agama"),rs.getString("tgl_daftar"),rs.getString("no_tlp"),rs.getString("umur"),rs.getString("pnd"),rs.getString("keluarga"),
-                        rs.getString("namakeluarga"),rs.getString("png_jawab"),rs.getString("no_peserta"),"Klik Kanan, Tampilkan Banyak Daftar",rs.getString("pekerjaanpj"),
-                        rs.getString("alamatpj")+", "+rs.getString("kelurahanpj")+", "+rs.getString("kecamatanpj")+", "+rs.getString("kabupatenpj")+", "+rs.getString("propinsipj"),
-                        rs.getString("suku_bangsa"),rs.getString("nama_suku_bangsa"),rs.getString("bahasa_pasien"),rs.getString("nama_bahasa"),
-                        rs.getString("kode_perusahaan"),rs.getString("nama_perusahaan"),rs.getString("nip"),rs.getString("email"),rs.getString("cacat_fisik"),
-                        rs.getString("nama_cacat"),rs.getString("kd_pj"),rs.getString("alamat"),rs.getString("nm_kel"),rs.getString("nm_kec"),
-                        rs.getString("nm_kab"),rs.getString("nm_prop"),rs.getString("alamatpj"),rs.getString("kelurahanpj"),
-                        rs.getString("kecamatanpj"),rs.getString("kabupatenpj"),rs.getString("propinsipj")
-                    });
-                }          
-            }catch(Exception e){
-                System.out.println("Notifikasi : "+e);
-            }finally{
-                if(rs != null){
-                    rs.close();
+        if(ceksukses==false){
+            ceksukses=true;
+            Valid.tabelKosong(tabMode);
+            new SwingWorker<Void, Object[]>() {
+                @Override
+                protected Void doInBackground() {
+			        try{
+			            if(cmbHlm.getSelectedItem().toString().equals("Semua")){
+			                 if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
+			                      ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
+			                           "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, pasien.alamat,kelurahan.nm_kel,kecamatan.nm_kec,kabupaten.nm_kab,propinsi.nm_prop,"+
+			                           "pasien.gol_darah, pasien.pekerjaan,pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
+			                           "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
+			                           "pasien.alamatpj,pasien.kelurahanpj,pasien.kecamatanpj,pasien.kabupatenpj,pasien.propinsipj,tambahanpasien.no_mr,tambahanpasien.kodeperusahaanpj,tambahanpasien.perusahaan_pj,tambahanpasien.golonganpegawaipasien,tambahanpasien.golonganpegawaipj,"+
+			                           "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
+			                           "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik,pasien.kd_pj from pasien "+
+			                           "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
+			                           "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
+			                           "inner join tambahanpasien on pasien.no_rkm_medis=tambahanpasien.no_mr "+
+			                           "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
+			                           "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
+			                           "inner join penjab on pasien.kd_pj=penjab.kd_pj order by pasien.no_rkm_medis desc");  
+			                 }else{
+			                      ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
+			                           "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, pasien.alamat,kelurahan.nm_kel,kecamatan.nm_kec,kabupaten.nm_kab,propinsi.nm_prop,"+
+			                           "pasien.gol_darah, pasien.pekerjaan,pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
+			                           "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
+			                           "pasien.alamatpj,pasien.kelurahanpj,pasien.kecamatanpj,pasien.kabupatenpj,pasien.propinsipj,tambahanpasien.no_mr,tambahanpasien.kodeperusahaanpj,tambahanpasien.perusahaan_pj,tambahanpasien.golonganpegawaipasien,tambahanpasien.golonganpegawaipj,"+
+			                           "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
+			                           "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik,pasien.kd_pj from pasien "+
+			                           "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
+			                           "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
+			                           "inner join tambahanpasien on pasien.no_rkm_medis=tambahanpasien.no_mr "+
+			                           "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
+			                           "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
+			                           "inner join penjab on pasien.kd_pj=penjab.kd_pj "+
+			                           "where concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ? "+
+			                           "and (pasien.no_rkm_medis like ? or  pasien.nm_pasien like ? or pasien.no_ktp like ? or pasien.no_peserta like ? or pasien.tmp_lahir like ? "+
+			                           "or pasien.tgl_lahir like ? or penjab.png_jawab like ? or pasien.alamat like ? or pasien.gol_darah like ? or pasien.pekerjaan like ? "+
+			                           "or pasien.stts_nikah like ? or pasien.nip like ? or cacat_fisik.nama_cacat like ? or pasien.namakeluarga like ? or perusahaan_pasien.nama_perusahaan like ? "+
+			                           "or bahasa_pasien.nama_bahasa like ? or suku_bangsa.nama_suku_bangsa like ? or pasien.agama like ? or pasien.nm_ibu like ? or pasien.tgl_daftar like ? or tambahanpasien.perusahaan_pj like ? or tambahanpasien.golonganpegawaipasien like ? or tambahanpasien.golonganpegawaipj like ? "+
+			                           "or pasien.no_tlp like ?) order by pasien.no_rkm_medis desc");  
+			                 }    
+			            }else{
+			                if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
+			                    ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
+			                           "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, pasien.alamat,kelurahan.nm_kel,kecamatan.nm_kec,kabupaten.nm_kab,propinsi.nm_prop,"+
+			                           "pasien.gol_darah, pasien.pekerjaan,pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
+			                           "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
+			                           "pasien.alamatpj,pasien.kelurahanpj,pasien.kecamatanpj,pasien.kabupatenpj,pasien.propinsipj,tambahanpasien.no_mr,tambahanpasien.kodeperusahaanpj,tambahanpasien.perusahaan_pj,tambahanpasien.golonganpegawaipasien,tambahanpasien.golonganpegawaipj,"+
+			                           "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
+			                           "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik,pasien.kd_pj from pasien "+
+			                           "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
+			                           "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
+			                           "inner join tambahanpasien on pasien.no_rkm_medis=tambahanpasien.no_mr "+
+			                           "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
+			                           "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
+			                           "inner join penjab on pasien.kd_pj=penjab.kd_pj order by pasien.no_rkm_medis desc LIMIT ? ");    
+			                }else{
+			                    ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
+			                           "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, pasien.alamat,kelurahan.nm_kel,kecamatan.nm_kec,kabupaten.nm_kab,propinsi.nm_prop,"+
+			                           "pasien.gol_darah, pasien.pekerjaan,pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
+			                           "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
+			                           "pasien.alamatpj,pasien.kelurahanpj,pasien.kecamatanpj,pasien.kabupatenpj,pasien.propinsipj,tambahanpasien.no_mr,tambahanpasien.kodeperusahaanpj,tambahanpasien.perusahaan_pj,tambahanpasien.golonganpegawaipasien,tambahanpasien.golonganpegawaipj,"+
+			                           "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
+			                           "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik,pasien.kd_pj from pasien "+
+			                           "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
+			                           "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
+			                           "inner join tambahanpasien on pasien.no_rkm_medis=tambahanpasien.no_mr "+
+			                           "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
+			                           "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
+			                           "inner join penjab on pasien.kd_pj=penjab.kd_pj "+
+			                           "where concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ? "+
+			                           "and (pasien.no_rkm_medis like ? or  pasien.nm_pasien like ? or pasien.no_ktp like ? or pasien.no_peserta like ? or pasien.tmp_lahir like ? "+
+			                           "or pasien.tgl_lahir like ? or penjab.png_jawab like ? or pasien.alamat like ? or pasien.gol_darah like ? or pasien.pekerjaan like ? "+
+			                           "or pasien.stts_nikah like ? or pasien.nip like ? or cacat_fisik.nama_cacat like ? or pasien.namakeluarga like ? or perusahaan_pasien.nama_perusahaan like ? or tambahanpasien.perusahaan_pj like ? or tambahanpasien.golonganpegawaipasien like ? or tambahanpasien.golonganpegawaipj like ? "+
+			                           "or bahasa_pasien.nama_bahasa like ? or suku_bangsa.nama_suku_bangsa like ? or pasien.agama like ? or pasien.nm_ibu like ? or pasien.tgl_daftar like ? "+
+			                           "or pasien.no_tlp like ?)  order by pasien.no_rkm_medis desc LIMIT ? ");    
+			                }       
+			            }          
+			            try{
+			                if(cmbHlm.getSelectedItem().toString().equals("Semua")){
+			                    if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){}else{
+			                        ps.setString(1,"%"+Carialamat.getText().trim()+"%");
+			                        ps.setString(2,"%"+TCari.getText().trim()+"%");
+			                        ps.setString(3, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(4, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(5, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(6, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(7, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(8, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(9, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(10, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(11, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(12, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(13, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(14, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(15, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(16, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(17, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(18, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(19, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(20, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(21, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(22, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(23, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(24, "%"+TCari.getText().trim()+"%");  
+			                        ps.setString(25, "%"+TCari.getText().trim()+"%");
+			                    }   
+			                }else{
+			                    if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
+			                        ps.setInt(1,Integer.parseInt(cmbHlm.getSelectedItem().toString()));
+			                    }else{
+			                        ps.setString(1,"%"+Carialamat.getText().trim()+"%");
+			                        ps.setString(2,"%"+TCari.getText().trim()+"%");
+			                        ps.setString(3, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(4, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(5, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(6, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(7, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(8, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(9, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(10, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(11, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(12, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(13, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(14, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(15, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(16, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(17, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(18, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(19, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(20, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(21, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(22, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(23, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(24, "%"+TCari.getText().trim()+"%");
+			                        ps.setString(25, "%"+TCari.getText().trim()+"%");
+			                        ps.setInt(26,Integer.parseInt(cmbHlm.getSelectedItem().toString()));
+			                    }
+			                }
+			                rs=ps.executeQuery();
+                            z=0;
+                            while(rs.next()){
+                                z++;
+                                publish(new Object[]{
+                                    false,rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("no_ktp"),rs.getString("jk"),rs.getString("tmp_lahir"),rs.getDate("tgl_lahir"),rs.getString("nm_ibu"),
+			                        rs.getString("alamat")+", "+rs.getString("nm_kel")+", "+rs.getString("nm_kec")+", "+rs.getString("nm_kab")+", "+rs.getString("nm_prop"),rs.getString("gol_darah"),rs.getString("pekerjaan"),
+			                        rs.getString("stts_nikah"),rs.getString("agama"),rs.getString("tgl_daftar"),rs.getString("no_tlp"),rs.getString("umur"),rs.getString("pnd"),rs.getString("keluarga"),
+			                        rs.getString("namakeluarga"),rs.getString("png_jawab"),rs.getString("no_peserta"),"Klik Kanan, Tampilkan Banyak Daftar",rs.getString("pekerjaanpj"),
+			                        rs.getString("alamatpj")+", "+rs.getString("kelurahanpj")+", "+rs.getString("kecamatanpj")+", "+rs.getString("kabupatenpj")+", "+rs.getString("propinsipj"),
+			                        rs.getString("suku_bangsa"),rs.getString("nama_suku_bangsa"),rs.getString("bahasa_pasien"),rs.getString("nama_bahasa"),
+			                        rs.getString("kode_perusahaan"),rs.getString("nama_perusahaan"),rs.getString("nip"),rs.getString("email"),rs.getString("cacat_fisik"),
+			                        rs.getString("nama_cacat"),rs.getString("kd_pj"),rs.getString("alamat"),rs.getString("nm_kel"),rs.getString("nm_kec"),
+			                        rs.getString("nm_kab"),rs.getString("nm_prop"),rs.getString("alamatpj"),rs.getString("kelurahanpj"),
+			                        rs.getString("kecamatanpj"),rs.getString("kabupatenpj"),rs.getString("propinsipj"),rs.getString("kodeperusahaanpj"),rs.getString("perusahaan_pj"),rs.getString("golonganpegawaipasien"),rs.getString("golonganpegawaipj")
+                                });
+                            }         
+                        }catch(Exception e){
+                            System.out.println("Notifikasi : "+e);
+                        }finally{
+                            if(rs != null){
+                                rs.close();
+                            }
+
+                            if(ps != null){
+                                ps.close();
+                            }
+                        }
+                    }catch(Exception e){
+                        System.out.println(e);
+                    } 
+                    return null;
                 }
                 
-                if(ps != null){
-                    ps.close();
+                @Override
+                protected void process(List<Object[]> data) {
+                    for (Object[] row : data) {
+                        tabMode.addRow(row);
+                    }
                 }
-            }
-        }catch(Exception e){
-            System.out.println(e);
+
+                @Override
+                protected void done() {
+                    LCount.setText(""+z);
+                    ceksukses = false;
+                }
+            }.execute(); 
         }
-            
-        LCount.setText(""+tabMode.getRowCount());
     }
     
     private void tampiltni() {     
-        Valid.tabelKosong(tabMode2);
-        try{
-                          
-            if(cmbHlm.getSelectedItem().toString().equals("Semua")){
-                if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
-                    ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
-                          "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
-                          "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
-                          "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
-                          "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
-                          "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
-                          "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_tni.golongan_tni,"+
-                          "golongan_tni.nama_golongan,pasien_tni.satuan_tni,satuan_tni.nama_satuan,pasien_tni.pangkat_tni,"+
-                          "pangkat_tni.nama_pangkat,pasien_tni.jabatan_tni,jabatan_tni.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik from pasien "+
-                          "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
-                          "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
-                          "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
-                          "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
-                          "inner join penjab on pasien.kd_pj=penjab.kd_pj inner join pasien_tni on pasien.no_rkm_medis=pasien_tni.no_rkm_medis "+
-                          "inner join golongan_tni on pasien_tni.golongan_tni=golongan_tni.id inner join satuan_tni on pasien_tni.satuan_tni=satuan_tni.id "+
-                          "inner join pangkat_tni on pasien_tni.pangkat_tni=pangkat_tni.id inner join jabatan_tni on pasien_tni.jabatan_tni=jabatan_tni.id "+
-                          "order by pasien.no_rkm_medis desc");  
-                }else{
-                    ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
-                          "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
-                          "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
-                          "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
-                          "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
-                          "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
-                          "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_tni.golongan_tni,"+
-                          "golongan_tni.nama_golongan,pasien_tni.satuan_tni,satuan_tni.nama_satuan,pasien_tni.pangkat_tni,"+
-                          "pangkat_tni.nama_pangkat,pasien_tni.jabatan_tni,jabatan_tni.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik from pasien "+
-                          "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
-                          "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
-                          "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
-                          "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
-                          "inner join penjab on pasien.kd_pj=penjab.kd_pj inner join pasien_tni on pasien.no_rkm_medis=pasien_tni.no_rkm_medis "+
-                          "inner join golongan_tni on pasien_tni.golongan_tni=golongan_tni.id inner join satuan_tni on pasien_tni.satuan_tni=satuan_tni.id "+
-                          "inner join pangkat_tni on pasien_tni.pangkat_tni=pangkat_tni.id inner join jabatan_tni on pasien_tni.jabatan_tni=jabatan_tni.id "+
-                           "where concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ? and pasien.no_rkm_medis like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.nm_pasien like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.no_ktp like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and golongan_tni.nama_golongan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and satuan_tni.nama_satuan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pangkat_tni.nama_pangkat like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and jabatan_tni.nama_jabatan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.nip like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and cacat_fisik.nama_cacat like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.no_peserta like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.tmp_lahir like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.tgl_lahir like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and penjab.png_jawab like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.alamat like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.gol_darah like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.pekerjaan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.stts_nikah like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.namakeluarga like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and perusahaan_pasien.nama_perusahaan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and bahasa_pasien.nama_bahasa like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and suku_bangsa.nama_suku_bangsa like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.agama like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.nm_ibu like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.tgl_daftar like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.no_tlp like ?   order by pasien.no_rkm_medis desc");  
+        if(ceksukses==false){
+            ceksukses=true;
+            Valid.tabelKosong(tabMode2);
+            new SwingWorker<Void, Object[]>() {
+                @Override
+                protected Void doInBackground() {
+                    try{              
+                        if(cmbHlm.getSelectedItem().toString().equals("Semua")){
+                            if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
+                                ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
+                                      "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
+                                      "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
+                                      "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
+                                      "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
+                                      "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
+                                      "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_tni.golongan_tni,"+
+                                      "golongan_tni.nama_golongan,pasien_tni.satuan_tni,satuan_tni.nama_satuan,pasien_tni.pangkat_tni,"+
+                                      "pangkat_tni.nama_pangkat,pasien_tni.jabatan_tni,jabatan_tni.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik from pasien "+
+                                      "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
+                                      "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
+                                      "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
+                                      "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
+                                      "inner join penjab on pasien.kd_pj=penjab.kd_pj inner join pasien_tni on pasien.no_rkm_medis=pasien_tni.no_rkm_medis "+
+                                      "inner join golongan_tni on pasien_tni.golongan_tni=golongan_tni.id inner join satuan_tni on pasien_tni.satuan_tni=satuan_tni.id "+
+                                      "inner join pangkat_tni on pasien_tni.pangkat_tni=pangkat_tni.id inner join jabatan_tni on pasien_tni.jabatan_tni=jabatan_tni.id "+
+                                      "order by pasien.no_rkm_medis desc");  
+                            }else{
+                                ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
+                                      "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
+                                      "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
+                                      "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
+                                      "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
+                                      "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
+                                      "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_tni.golongan_tni,"+
+                                      "golongan_tni.nama_golongan,pasien_tni.satuan_tni,satuan_tni.nama_satuan,pasien_tni.pangkat_tni,"+
+                                      "pangkat_tni.nama_pangkat,pasien_tni.jabatan_tni,jabatan_tni.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik from pasien "+
+                                      "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
+                                      "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
+                                      "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
+                                      "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
+                                      "inner join penjab on pasien.kd_pj=penjab.kd_pj inner join pasien_tni on pasien.no_rkm_medis=pasien_tni.no_rkm_medis "+
+                                      "inner join golongan_tni on pasien_tni.golongan_tni=golongan_tni.id inner join satuan_tni on pasien_tni.satuan_tni=satuan_tni.id "+
+                                      "inner join pangkat_tni on pasien_tni.pangkat_tni=pangkat_tni.id inner join jabatan_tni on pasien_tni.jabatan_tni=jabatan_tni.id "+
+                                      "where concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ? and "+
+                                      "(pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or pasien.no_ktp like ? or golongan_tni.nama_golongan like ? or "+
+                                      "satuan_tni.nama_satuan like ? or pangkat_tni.nama_pangkat like ? or jabatan_tni.nama_jabatan like ? or pasien.nip like ? or "+
+                                      "cacat_fisik.nama_cacat like ? or pasien.no_peserta like ? or pasien.tmp_lahir like ? or pasien.tgl_lahir like ? or "+
+                                      "penjab.png_jawab like ? or pasien.alamat like ? or pasien.gol_darah like ? or pasien.pekerjaan like ? or pasien.stts_nikah like ? or "+
+                                      "pasien.namakeluarga like ? or perusahaan_pasien.nama_perusahaan like ? or bahasa_pasien.nama_bahasa like ? or suku_bangsa.nama_suku_bangsa like ? or "+
+                                      "pasien.agama like ? or pasien.nm_ibu like ? or pasien.tgl_daftar like ? or pasien.no_tlp like ?) order by pasien.no_rkm_medis desc");  
+                            }
+                        }else{
+                            if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
+                                ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
+                                      "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
+                                      "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
+                                      "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
+                                      "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
+                                      "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
+                                      "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_tni.golongan_tni,"+
+                                      "golongan_tni.nama_golongan,pasien_tni.satuan_tni,satuan_tni.nama_satuan,pasien_tni.pangkat_tni,"+
+                                      "pangkat_tni.nama_pangkat,pasien_tni.jabatan_tni,jabatan_tni.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik from pasien "+
+                                      "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
+                                      "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
+                                      "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
+                                      "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
+                                      "inner join penjab on pasien.kd_pj=penjab.kd_pj inner join pasien_tni on pasien.no_rkm_medis=pasien_tni.no_rkm_medis "+
+                                      "inner join golongan_tni on pasien_tni.golongan_tni=golongan_tni.id inner join satuan_tni on pasien_tni.satuan_tni=satuan_tni.id "+
+                                      "inner join pangkat_tni on pasien_tni.pangkat_tni=pangkat_tni.id inner join jabatan_tni on pasien_tni.jabatan_tni=jabatan_tni.id "+
+                                      "order by pasien.no_rkm_medis desc LIMIT ? "); 
+                            }else{
+                                ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
+                                      "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
+                                      "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
+                                      "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
+                                      "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
+                                      "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
+                                      "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_tni.golongan_tni,"+
+                                      "golongan_tni.nama_golongan,pasien_tni.satuan_tni,satuan_tni.nama_satuan,pasien_tni.pangkat_tni,"+
+                                      "pangkat_tni.nama_pangkat,pasien_tni.jabatan_tni,jabatan_tni.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik from pasien "+
+                                      "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
+                                      "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
+                                      "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
+                                      "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
+                                      "inner join penjab on pasien.kd_pj=penjab.kd_pj inner join pasien_tni on pasien.no_rkm_medis=pasien_tni.no_rkm_medis "+
+                                      "inner join golongan_tni on pasien_tni.golongan_tni=golongan_tni.id inner join satuan_tni on pasien_tni.satuan_tni=satuan_tni.id "+
+                                      "inner join pangkat_tni on pasien_tni.pangkat_tni=pangkat_tni.id inner join jabatan_tni on pasien_tni.jabatan_tni=jabatan_tni.id "+
+                                      "where concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ? and "+
+                                      "(pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or pasien.no_ktp like ? or golongan_tni.nama_golongan like ? or "+
+                                      "satuan_tni.nama_satuan like ? or pangkat_tni.nama_pangkat like ? or jabatan_tni.nama_jabatan like ? or pasien.nip like ? or "+
+                                      "cacat_fisik.nama_cacat like ? or pasien.no_peserta like ? or pasien.tmp_lahir like ? or pasien.tgl_lahir like ? or "+
+                                      "penjab.png_jawab like ? or pasien.alamat like ? or pasien.gol_darah like ? or pasien.pekerjaan like ? or pasien.stts_nikah like ? or "+
+                                      "pasien.namakeluarga like ? or perusahaan_pasien.nama_perusahaan like ? or bahasa_pasien.nama_bahasa like ? or suku_bangsa.nama_suku_bangsa like ? or "+
+                                      "pasien.agama like ? or pasien.nm_ibu like ? or pasien.tgl_daftar like ? or pasien.no_tlp like ?)  order by pasien.no_rkm_medis desc LIMIT ? "); 
+                            }   
+                        }             
+                        try{
+                            if(cmbHlm.getSelectedItem().toString().equals("Semua")){
+                                if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){}else{
+                                    ps.setString(1,"%"+Carialamat.getText().trim()+"%");
+                                    ps.setString(2,"%"+TCari.getText().trim()+"%");
+                                    ps.setString(3, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(4, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(5, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(6, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(7, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(8, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(9, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(10, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(11, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(12, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(13, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(14, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(15, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(16, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(17, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(18, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(19, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(20, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(21, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(22, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(23, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(24, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(25, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(26, "%"+TCari.getText().trim()+"%");
+                                }   
+                            }else{
+                                if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
+                                    ps.setInt(1,Integer.parseInt(cmbHlm.getSelectedItem().toString()));
+                                }else{
+                                    ps.setString(1,"%"+Carialamat.getText().trim()+"%");
+                                    ps.setString(2,"%"+TCari.getText().trim()+"%");
+                                    ps.setString(3, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(4, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(5, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(6, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(7, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(8, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(9, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(10, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(11, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(12, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(13, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(14, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(15, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(16, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(17, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(18, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(19, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(20, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(21, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(22, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(23, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(24, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(25, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(26, "%"+TCari.getText().trim()+"%");
+                                    ps.setInt(27,Integer.parseInt(cmbHlm.getSelectedItem().toString()));
+                                }
+                            }
+                            rs=ps.executeQuery();
+                            z=0;
+                            while(rs.next()){
+                                z++;
+                                publish(new Object[]{
+                                    false,rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4),
+                                    rs.getString(5),rs.getString(6),rs.getString(7),rs.getString(8),rs.getString(9),
+                                    rs.getString(10),rs.getString(11),rs.getString(12),rs.getString(13),rs.getString(14),
+                                    rs.getString(15),rs.getString(16),rs.getString(17),rs.getString(18),rs.getString(19),
+                                    rs.getString(20),"Klik Kanan, Tampilkan Banyak Daftar",rs.getString(21),rs.getString(22),
+                                    rs.getString("suku_bangsa"),rs.getString("nama_suku_bangsa"),rs.getString("bahasa_pasien"),
+                                    rs.getString("nama_bahasa"),rs.getString("kode_perusahaan"),rs.getString("nama_perusahaan"),
+                                    rs.getString("golongan_tni"),rs.getString("nama_golongan"),rs.getString("satuan_tni"),
+                                    rs.getString("nama_satuan"),rs.getString("pangkat_tni"),rs.getString("nama_pangkat"),
+                                    rs.getString("jabatan_tni"),rs.getString("nama_jabatan"),
+                                    rs.getString("nip"),rs.getString("email"),rs.getString("cacat_fisik"),rs.getString("nama_cacat")
+                                });
+                            }         
+                        }catch(Exception e){
+                            System.out.println("Notifikasi : "+e);
+                        }finally{
+                            if(rs != null){
+                                rs.close();
+                            }
+
+                            if(ps != null){
+                                ps.close();
+                            }
+                        }
+                    }catch(Exception e){
+                        System.out.println(e);
+                    } 
+                    return null;
                 }
-                    
-            }else{
-                if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
-                    ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
-                          "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
-                          "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
-                          "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
-                          "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
-                          "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
-                          "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_tni.golongan_tni,"+
-                          "golongan_tni.nama_golongan,pasien_tni.satuan_tni,satuan_tni.nama_satuan,pasien_tni.pangkat_tni,"+
-                          "pangkat_tni.nama_pangkat,pasien_tni.jabatan_tni,jabatan_tni.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik from pasien "+
-                          "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
-                          "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
-                          "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
-                          "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
-                          "inner join penjab on pasien.kd_pj=penjab.kd_pj inner join pasien_tni on pasien.no_rkm_medis=pasien_tni.no_rkm_medis "+
-                          "inner join golongan_tni on pasien_tni.golongan_tni=golongan_tni.id inner join satuan_tni on pasien_tni.satuan_tni=satuan_tni.id "+
-                          "inner join pangkat_tni on pasien_tni.pangkat_tni=pangkat_tni.id inner join jabatan_tni on pasien_tni.jabatan_tni=jabatan_tni.id "+
-                           "order by pasien.no_rkm_medis desc LIMIT ? "); 
-                }else{
-                    ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
-                          "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
-                          "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
-                          "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
-                          "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
-                          "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
-                          "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_tni.golongan_tni,"+
-                          "golongan_tni.nama_golongan,pasien_tni.satuan_tni,satuan_tni.nama_satuan,pasien_tni.pangkat_tni,"+
-                          "pangkat_tni.nama_pangkat,pasien_tni.jabatan_tni,jabatan_tni.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik from pasien "+
-                          "inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "+
-                          "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien "+
-                          "inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id inner join propinsi on pasien.kd_prop=propinsi.kd_prop "+
-                          "inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa "+
-                          "inner join penjab on pasien.kd_pj=penjab.kd_pj inner join pasien_tni on pasien.no_rkm_medis=pasien_tni.no_rkm_medis "+
-                          "inner join golongan_tni on pasien_tni.golongan_tni=golongan_tni.id inner join satuan_tni on pasien_tni.satuan_tni=satuan_tni.id "+
-                          "inner join pangkat_tni on pasien_tni.pangkat_tni=pangkat_tni.id inner join jabatan_tni on pasien_tni.jabatan_tni=jabatan_tni.id "+
-                           "where concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ? and pasien.no_rkm_medis like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.nm_pasien like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.no_ktp like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and golongan_tni.nama_golongan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and satuan_tni.nama_satuan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pangkat_tni.nama_pangkat like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and jabatan_tni.nama_jabatan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.nip like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and cacat_fisik.nama_cacat like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.no_peserta like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.tmp_lahir like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.tgl_lahir like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and penjab.png_jawab like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.alamat like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.gol_darah like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.pekerjaan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.stts_nikah like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.namakeluarga like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and perusahaan_pasien.nama_perusahaan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and bahasa_pasien.nama_bahasa like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and suku_bangsa.nama_suku_bangsa like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.agama like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.nm_ibu like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.tgl_daftar like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.no_tlp like ?  order by pasien.no_rkm_medis desc LIMIT ? "); 
-                }   
-            }             
-            try{
-                if(cmbHlm.getSelectedItem().toString().equals("Semua")){
-                    if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){}else{
-                        ps.setString(1,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(2,"%"+TCari.getText().trim()+"%");
-                        ps.setString(3,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(4, "%"+TCari.getText().trim()+"%");
-                        ps.setString(5,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(6, "%"+TCari.getText().trim()+"%");
-                        ps.setString(7,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(8, "%"+TCari.getText().trim()+"%");
-                        ps.setString(9,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(10, "%"+TCari.getText().trim()+"%");
-                        ps.setString(11,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(12, "%"+TCari.getText().trim()+"%");
-                        ps.setString(13,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(14, "%"+TCari.getText().trim()+"%");
-                        ps.setString(15,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(16, "%"+TCari.getText().trim()+"%");
-                        ps.setString(17,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(18, "%"+TCari.getText().trim()+"%");
-                        ps.setString(19,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(20, "%"+TCari.getText().trim()+"%");
-                        ps.setString(21,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(22, "%"+TCari.getText().trim()+"%");
-                        ps.setString(23,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(24, "%"+TCari.getText().trim()+"%");
-                        ps.setString(25,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(26, "%"+TCari.getText().trim()+"%");
-                        ps.setString(27,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(28, "%"+TCari.getText().trim()+"%");
-                        ps.setString(29,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(30, "%"+TCari.getText().trim()+"%");
-                        ps.setString(31,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(32, "%"+TCari.getText().trim()+"%");
-                        ps.setString(33,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(34, "%"+TCari.getText().trim()+"%");
-                        ps.setString(35,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(36, "%"+TCari.getText().trim()+"%");
-                        ps.setString(37,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(38, "%"+TCari.getText().trim()+"%");
-                        ps.setString(39,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(40, "%"+TCari.getText().trim()+"%");
-                        ps.setString(41,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(42, "%"+TCari.getText().trim()+"%");
-                        ps.setString(43,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(44, "%"+TCari.getText().trim()+"%");
-                        ps.setString(45,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(46, "%"+TCari.getText().trim()+"%");
-                        ps.setString(47,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(48, "%"+TCari.getText().trim()+"%");
-                        ps.setString(49,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(50, "%"+TCari.getText().trim()+"%");
-                    }   
-                }else{
-                    if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
-                        ps.setInt(1,Integer.parseInt(cmbHlm.getSelectedItem().toString()));
-                    }else{
-                        ps.setString(1,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(2,"%"+TCari.getText().trim()+"%");
-                        ps.setString(3,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(4, "%"+TCari.getText().trim()+"%");
-                        ps.setString(5,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(6, "%"+TCari.getText().trim()+"%");
-                        ps.setString(7,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(8, "%"+TCari.getText().trim()+"%");
-                        ps.setString(9,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(10, "%"+TCari.getText().trim()+"%");
-                        ps.setString(11,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(12, "%"+TCari.getText().trim()+"%");
-                        ps.setString(13,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(14, "%"+TCari.getText().trim()+"%");
-                        ps.setString(15,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(16, "%"+TCari.getText().trim()+"%");
-                        ps.setString(17,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(18, "%"+TCari.getText().trim()+"%");
-                        ps.setString(19,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(20, "%"+TCari.getText().trim()+"%");
-                        ps.setString(21,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(22, "%"+TCari.getText().trim()+"%");
-                        ps.setString(23,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(24, "%"+TCari.getText().trim()+"%");
-                        ps.setString(25,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(26, "%"+TCari.getText().trim()+"%");
-                        ps.setString(27,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(28, "%"+TCari.getText().trim()+"%");
-                        ps.setString(29,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(30, "%"+TCari.getText().trim()+"%");
-                        ps.setString(31,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(32, "%"+TCari.getText().trim()+"%");
-                        ps.setString(33,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(34, "%"+TCari.getText().trim()+"%");
-                        ps.setString(35,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(36, "%"+TCari.getText().trim()+"%");
-                        ps.setString(37,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(38, "%"+TCari.getText().trim()+"%");
-                        ps.setString(39,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(40, "%"+TCari.getText().trim()+"%");
-                        ps.setString(41,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(42, "%"+TCari.getText().trim()+"%");
-                        ps.setString(43,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(44, "%"+TCari.getText().trim()+"%");
-                        ps.setString(45,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(46, "%"+TCari.getText().trim()+"%");
-                        ps.setString(47,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(48, "%"+TCari.getText().trim()+"%");
-                        ps.setString(49,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(50, "%"+TCari.getText().trim()+"%");
-                        ps.setInt(51,Integer.parseInt(cmbHlm.getSelectedItem().toString()));
+                
+                @Override
+                protected void process(List<Object[]> data) {
+                    for (Object[] row : data) {
+                        tabMode2.addRow(row);
                     }
                 }
-                rs=ps.executeQuery();
-                while(rs.next()){
-                    tabMode2.addRow(new Object[]{
-                        false,rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4),
-                        rs.getString(5),rs.getString(6),rs.getString(7),rs.getString(8),rs.getString(9),
-                        rs.getString(10),rs.getString(11),rs.getString(12),rs.getString(13),rs.getString(14),
-                        rs.getString(15),rs.getString(16),rs.getString(17),rs.getString(18),rs.getString(19),
-                        rs.getString(20),"Klik Kanan, Tampilkan Banyak Daftar",rs.getString(21),rs.getString(22),
-                        rs.getString("suku_bangsa"),rs.getString("nama_suku_bangsa"),rs.getString("bahasa_pasien"),
-                        rs.getString("nama_bahasa"),rs.getString("kode_perusahaan"),rs.getString("nama_perusahaan"),
-                        rs.getString("golongan_tni"),rs.getString("nama_golongan"),rs.getString("satuan_tni"),
-                        rs.getString("nama_satuan"),rs.getString("pangkat_tni"),rs.getString("nama_pangkat"),
-                        rs.getString("jabatan_tni"),rs.getString("nama_jabatan"),
-                        rs.getString("nip"),rs.getString("email"),rs.getString("cacat_fisik"),rs.getString("nama_cacat")
-                    });
-                }          
-            }catch(Exception e){
-                System.out.println("Notifikasi : "+e);
-            }finally{
-                if(rs != null){
-                    rs.close();
+
+                @Override
+                protected void done() {
+                    LCount.setText(""+z);
+                    ceksukses = false;
                 }
-                
-                if(ps != null){
-                    ps.close();
-                }
-            }
-        }catch(Exception e){
-            System.out.println(e);
-        }
-            
-        LCount.setText(""+tabMode2.getRowCount());
+            }.execute(); 
+            ceksukses=true;
+        }  
     }
     
-    private void tampilpolri() {     
-        Valid.tabelKosong(tabMode3);
-        try{             
-             if(cmbHlm.getSelectedItem().toString().equals("Semua")){
-                 if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
-                      ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
-                          "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
-                          "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
-                          "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
-                          "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
-                          "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
-                          "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_polri.golongan_polri,"+
-                          "golongan_polri.nama_golongan,pasien_polri.satuan_polri,satuan_polri.nama_satuan,pasien_polri.pangkat_polri,"+
-                          "pangkat_polri.nama_pangkat,pasien_polri.jabatan_polri,jabatan_polri.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik from pasien "+
-                          "inner join kelurahan inner join kecamatan inner join kabupaten inner join perusahaan_pasien inner join cacat_fisik inner join propinsi "+
-                          "inner join bahasa_pasien inner join suku_bangsa inner join penjab inner join pasien_polri inner join golongan_polri "+
-                          "inner join satuan_polri inner join pangkat_polri inner join jabatan_polri on pasien.kd_pj=penjab.kd_pj and pasien.cacat_fisik=cacat_fisik.id "+
-                          "and pasien.no_rkm_medis=pasien_polri.no_rkm_medis and pasien_polri.golongan_polri=golongan_polri.id "+
-                          "and pasien_polri.pangkat_polri=pangkat_polri.id and pasien_polri.satuan_polri=satuan_polri.id and pasien_polri.jabatan_polri=jabatan_polri.id "+
-                          "and pasien.kd_kel=kelurahan.kd_kel and perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien and pasien.kd_prop=propinsi.kd_prop "+
-                          "and bahasa_pasien.id=pasien.bahasa_pasien and suku_bangsa.id=pasien.suku_bangsa and pasien.kd_kec=kecamatan.kd_kec and pasien.kd_kab=kabupaten.kd_kab "+
-                          " order by pasien.no_rkm_medis desc");  
-                 }else{
-                      ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
-                          "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
-                          "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
-                          "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
-                          "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
-                          "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
-                          "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_polri.golongan_polri,"+
-                          "golongan_polri.nama_golongan,pasien_polri.satuan_polri,satuan_polri.nama_satuan,pasien_polri.pangkat_polri,"+
-                          "pangkat_polri.nama_pangkat,pasien_polri.jabatan_polri,jabatan_polri.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik from pasien "+
-                          "inner join kelurahan inner join kecamatan inner join kabupaten inner join perusahaan_pasien inner join cacat_fisik inner join propinsi "+
-                          "inner join bahasa_pasien inner join suku_bangsa inner join penjab inner join pasien_polri inner join golongan_polri "+
-                          "inner join satuan_polri inner join pangkat_polri inner join jabatan_polri on pasien.kd_pj=penjab.kd_pj and pasien.cacat_fisik=cacat_fisik.id "+
-                          "and pasien.no_rkm_medis=pasien_polri.no_rkm_medis and pasien_polri.golongan_polri=golongan_polri.id "+
-                          "and pasien_polri.pangkat_polri=pangkat_polri.id and pasien_polri.satuan_polri=satuan_polri.id and pasien_polri.jabatan_polri=jabatan_polri.id "+
-                          "and pasien.kd_kel=kelurahan.kd_kel and perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien and pasien.kd_prop=propinsi.kd_prop "+
-                          "and bahasa_pasien.id=pasien.bahasa_pasien and suku_bangsa.id=pasien.suku_bangsa and pasien.kd_kec=kecamatan.kd_kec and pasien.kd_kab=kabupaten.kd_kab "+
-                           "where concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ? and pasien.no_rkm_medis like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.nm_pasien like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.no_ktp like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and golongan_polri.nama_golongan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and satuan_polri.nama_satuan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pangkat_polri.nama_pangkat like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and jabatan_polri.nama_jabatan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.nip like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and cacat_fisik.nama_cacat like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.no_peserta like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.tmp_lahir like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.tgl_lahir like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and penjab.png_jawab like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.alamat like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.gol_darah like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.pekerjaan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.stts_nikah like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.namakeluarga like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and perusahaan_pasien.nama_perusahaan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and bahasa_pasien.nama_bahasa like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and suku_bangsa.nama_suku_bangsa like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.agama like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.nm_ibu like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.tgl_daftar like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.no_tlp like ?   order by pasien.no_rkm_medis desc");  
-                 }
-                    
-             }else{
-                 if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
-                      ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
-                          "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
-                          "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
-                          "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
-                          "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
-                          "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
-                          "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_polri.golongan_polri,"+
-                          "golongan_polri.nama_golongan,pasien_polri.satuan_polri,satuan_polri.nama_satuan,pasien_polri.pangkat_polri,"+
-                          "pangkat_polri.nama_pangkat,pasien_polri.jabatan_polri,jabatan_polri.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik from pasien "+
-                          "inner join kelurahan inner join kecamatan inner join kabupaten inner join perusahaan_pasien inner join cacat_fisik inner join propinsi "+
-                          "inner join bahasa_pasien inner join suku_bangsa inner join penjab inner join pasien_polri inner join golongan_polri "+
-                          "inner join satuan_polri inner join pangkat_polri inner join jabatan_polri on pasien.kd_pj=penjab.kd_pj and pasien.cacat_fisik=cacat_fisik.id "+
-                          "and pasien.no_rkm_medis=pasien_polri.no_rkm_medis and pasien_polri.golongan_polri=golongan_polri.id "+
-                          "and pasien_polri.pangkat_polri=pangkat_polri.id and pasien_polri.satuan_polri=satuan_polri.id and pasien_polri.jabatan_polri=jabatan_polri.id "+
-                          "and pasien.kd_kel=kelurahan.kd_kel and perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien and pasien.kd_prop=propinsi.kd_prop "+
-                          "and bahasa_pasien.id=pasien.bahasa_pasien and suku_bangsa.id=pasien.suku_bangsa and pasien.kd_kec=kecamatan.kd_kec and pasien.kd_kab=kabupaten.kd_kab "+
-                          " order by pasien.no_rkm_medis desc LIMIT ? ");  
-                 }else{
-                      ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
-                          "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
-                          "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
-                          "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
-                          "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
-                          "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
-                          "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_polri.golongan_polri,"+
-                          "golongan_polri.nama_golongan,pasien_polri.satuan_polri,satuan_polri.nama_satuan,pasien_polri.pangkat_polri,"+
-                          "pangkat_polri.nama_pangkat,pasien_polri.jabatan_polri,jabatan_polri.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik from pasien "+
-                          "inner join kelurahan inner join kecamatan inner join kabupaten inner join perusahaan_pasien inner join cacat_fisik inner join propinsi "+
-                          "inner join bahasa_pasien inner join suku_bangsa inner join penjab inner join pasien_polri inner join golongan_polri "+
-                          "inner join satuan_polri inner join pangkat_polri inner join jabatan_polri on pasien.kd_pj=penjab.kd_pj and pasien.cacat_fisik=cacat_fisik.id "+
-                          "and pasien.no_rkm_medis=pasien_polri.no_rkm_medis and pasien_polri.golongan_polri=golongan_polri.id "+
-                          "and pasien_polri.pangkat_polri=pangkat_polri.id and pasien_polri.satuan_polri=satuan_polri.id and pasien_polri.jabatan_polri=jabatan_polri.id "+
-                          "and pasien.kd_kel=kelurahan.kd_kel and perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien and pasien.kd_prop=propinsi.kd_prop "+
-                          "and bahasa_pasien.id=pasien.bahasa_pasien and suku_bangsa.id=pasien.suku_bangsa and pasien.kd_kec=kecamatan.kd_kec and pasien.kd_kab=kabupaten.kd_kab "+
-                           "where concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ? and pasien.no_rkm_medis like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.nm_pasien like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.no_ktp like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and golongan_polri.nama_golongan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and satuan_polri.nama_satuan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pangkat_polri.nama_pangkat like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and jabatan_polri.nama_jabatan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.nip like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and cacat_fisik.nama_cacat like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.no_peserta like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.tmp_lahir like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.tgl_lahir like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and penjab.png_jawab like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.alamat like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.gol_darah like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.pekerjaan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.stts_nikah like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.namakeluarga like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and perusahaan_pasien.nama_perusahaan like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and bahasa_pasien.nama_bahasa like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and suku_bangsa.nama_suku_bangsa like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.agama like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.nm_ibu like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.tgl_daftar like ? "+
-                           "or  concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ?  and pasien.no_tlp like ?  order by pasien.no_rkm_medis desc LIMIT ? ");  
-                 }
-             }
-                             
-            try{
-                if(cmbHlm.getSelectedItem().toString().equals("Semua")){
-                    if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){}else{
-                        ps.setString(1,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(2,"%"+TCari.getText().trim()+"%");
-                        ps.setString(3,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(4, "%"+TCari.getText().trim()+"%");
-                        ps.setString(5,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(6, "%"+TCari.getText().trim()+"%");
-                        ps.setString(7,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(8, "%"+TCari.getText().trim()+"%");
-                        ps.setString(9,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(10, "%"+TCari.getText().trim()+"%");
-                        ps.setString(11,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(12, "%"+TCari.getText().trim()+"%");
-                        ps.setString(13,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(14, "%"+TCari.getText().trim()+"%");
-                        ps.setString(15,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(16, "%"+TCari.getText().trim()+"%");
-                        ps.setString(17,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(18, "%"+TCari.getText().trim()+"%");
-                        ps.setString(19,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(20, "%"+TCari.getText().trim()+"%");
-                        ps.setString(21,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(22, "%"+TCari.getText().trim()+"%");
-                        ps.setString(23,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(24, "%"+TCari.getText().trim()+"%");
-                        ps.setString(25,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(26, "%"+TCari.getText().trim()+"%");
-                        ps.setString(27,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(28, "%"+TCari.getText().trim()+"%");
-                        ps.setString(29,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(30, "%"+TCari.getText().trim()+"%");
-                        ps.setString(31,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(32, "%"+TCari.getText().trim()+"%");
-                        ps.setString(33,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(34, "%"+TCari.getText().trim()+"%");
-                        ps.setString(35,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(36, "%"+TCari.getText().trim()+"%");
-                        ps.setString(37,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(38, "%"+TCari.getText().trim()+"%");
-                        ps.setString(39,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(40, "%"+TCari.getText().trim()+"%");
-                        ps.setString(41,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(42, "%"+TCari.getText().trim()+"%");
-                        ps.setString(43,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(44, "%"+TCari.getText().trim()+"%");
-                        ps.setString(45,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(46, "%"+TCari.getText().trim()+"%");
-                        ps.setString(47,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(48, "%"+TCari.getText().trim()+"%");
-                        ps.setString(49,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(50, "%"+TCari.getText().trim()+"%");
-                    }   
-                }else{
-                    if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
-                        ps.setInt(1,Integer.parseInt(cmbHlm.getSelectedItem().toString()));
-                    }else{
-                        ps.setString(1,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(2,"%"+TCari.getText().trim()+"%");
-                        ps.setString(3,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(4, "%"+TCari.getText().trim()+"%");
-                        ps.setString(5,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(6, "%"+TCari.getText().trim()+"%");
-                        ps.setString(7,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(8, "%"+TCari.getText().trim()+"%");
-                        ps.setString(9,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(10, "%"+TCari.getText().trim()+"%");
-                        ps.setString(11,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(12, "%"+TCari.getText().trim()+"%");
-                        ps.setString(13,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(14, "%"+TCari.getText().trim()+"%");
-                        ps.setString(15,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(16, "%"+TCari.getText().trim()+"%");
-                        ps.setString(17,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(18, "%"+TCari.getText().trim()+"%");
-                        ps.setString(19,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(20, "%"+TCari.getText().trim()+"%");
-                        ps.setString(21,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(22, "%"+TCari.getText().trim()+"%");
-                        ps.setString(23,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(24, "%"+TCari.getText().trim()+"%");
-                        ps.setString(25,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(26, "%"+TCari.getText().trim()+"%");
-                        ps.setString(27,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(28, "%"+TCari.getText().trim()+"%");
-                        ps.setString(29,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(30, "%"+TCari.getText().trim()+"%");
-                        ps.setString(31,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(32, "%"+TCari.getText().trim()+"%");
-                        ps.setString(33,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(34, "%"+TCari.getText().trim()+"%");
-                        ps.setString(35,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(36, "%"+TCari.getText().trim()+"%");
-                        ps.setString(37,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(38, "%"+TCari.getText().trim()+"%");
-                        ps.setString(39,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(40, "%"+TCari.getText().trim()+"%");
-                        ps.setString(41,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(42, "%"+TCari.getText().trim()+"%");
-                        ps.setString(43,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(44, "%"+TCari.getText().trim()+"%");
-                        ps.setString(45,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(46, "%"+TCari.getText().trim()+"%");
-                        ps.setString(47,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(48, "%"+TCari.getText().trim()+"%");
-                        ps.setString(49,"%"+Carialamat.getText().trim()+"%");
-                        ps.setString(50, "%"+TCari.getText().trim()+"%");
-                        ps.setInt(51,Integer.parseInt(cmbHlm.getSelectedItem().toString()));
-                    }   
-                }
-                rs=ps.executeQuery();
-                while(rs.next()){
-                    tabMode3.addRow(new Object[]{
-                        false,rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4),
-                        rs.getString(5),rs.getString(6),rs.getString(7),rs.getString(8),rs.getString(9),
-                        rs.getString(10),rs.getString(11),rs.getString(12),rs.getString(13),rs.getString(14),
-                        rs.getString(15),rs.getString(16),rs.getString(17),rs.getString(18),rs.getString(19),
-                        rs.getString(20),"Klik Kanan, Tampilkan Banyak Daftar",rs.getString(21),rs.getString(22),
-                        rs.getString("suku_bangsa"),rs.getString("nama_suku_bangsa"),rs.getString("bahasa_pasien"),
-                        rs.getString("nama_bahasa"),rs.getString("kode_perusahaan"),rs.getString("nama_perusahaan"),
-                        rs.getString("golongan_polri"),rs.getString("nama_golongan"),rs.getString("satuan_polri"),
-                        rs.getString("nama_satuan"),rs.getString("pangkat_polri"),rs.getString("nama_pangkat"),
-                        rs.getString("jabatan_polri"),rs.getString("nama_jabatan"),
-                        rs.getString("nip"),rs.getString("email"),rs.getString("cacat_fisik"),rs.getString("nama_cacat")
-                    });
-                }          
-            }catch(Exception e){
-                System.out.println("Notifikasi : "+e);
-            }finally{
-                if(rs != null){
-                    rs.close();
+    private void tampilpolri() {  
+        if(ceksukses==false){
+            ceksukses=true;
+            Valid.tabelKosong(tabMode3);
+            new SwingWorker<Void, Object[]>() {
+                @Override
+                protected Void doInBackground() {
+                    try{             
+                         if(cmbHlm.getSelectedItem().toString().equals("Semua")){
+                             if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
+                                  ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
+                                      "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
+                                      "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
+                                      "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
+                                      "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
+                                      "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
+                                      "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_polri.golongan_polri,"+
+                                      "golongan_polri.nama_golongan,pasien_polri.satuan_polri,satuan_polri.nama_satuan,pasien_polri.pangkat_polri,"+
+                                      "pangkat_polri.nama_pangkat,pasien_polri.jabatan_polri,jabatan_polri.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik "+
+                                      "from pasien inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel "+
+                                      "inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab "+
+                                      "inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id "+
+                                      "inner join propinsi on pasien.kd_prop=propinsi.kd_prop inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien "+
+                                      "inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa inner join penjab on pasien.kd_pj=penjab.kd_pj "+
+                                      "inner join pasien_polri on pasien.no_rkm_medis=pasien_polri.no_rkm_medis inner join golongan_polri on pasien_polri.golongan_polri=golongan_polri.id "+
+                                      "inner join satuan_polri on pasien_polri.satuan_polri=satuan_polri.id inner join pangkat_polri on pasien_polri.pangkat_polri=pangkat_polri.id "+
+                                      "inner join jabatan_polri on pasien_polri.jabatan_polri=jabatan_polri.id order by pasien.no_rkm_medis desc");  
+                             }else{
+                                  ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
+                                      "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
+                                      "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
+                                      "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
+                                      "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
+                                      "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
+                                      "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_polri.golongan_polri,"+
+                                      "golongan_polri.nama_golongan,pasien_polri.satuan_polri,satuan_polri.nama_satuan,pasien_polri.pangkat_polri,"+
+                                      "pangkat_polri.nama_pangkat,pasien_polri.jabatan_polri,jabatan_polri.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik "+
+                                      "from pasien inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel "+
+                                      "inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab "+
+                                      "inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id "+
+                                      "inner join propinsi on pasien.kd_prop=propinsi.kd_prop inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien "+
+                                      "inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa inner join penjab on pasien.kd_pj=penjab.kd_pj "+
+                                      "inner join pasien_polri on pasien.no_rkm_medis=pasien_polri.no_rkm_medis inner join golongan_polri on pasien_polri.golongan_polri=golongan_polri.id "+
+                                      "inner join satuan_polri on pasien_polri.satuan_polri=satuan_polri.id inner join pangkat_polri on pasien_polri.pangkat_polri=pangkat_polri.id "+
+                                      "inner join jabatan_polri on pasien_polri.jabatan_polri=jabatan_polri.id "+
+                                      "where concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ? and "+
+                                      "(pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or pasien.no_ktp like ? or golongan_polri.nama_golongan like ? or satuan_polri.nama_satuan like ? or "+
+                                      "pangkat_polri.nama_pangkat like ? or jabatan_polri.nama_jabatan like ? or pasien.nip like ? or cacat_fisik.nama_cacat like ? or pasien.no_peserta like ? or "+
+                                      "pasien.tmp_lahir like ? or pasien.tgl_lahir like ? or penjab.png_jawab like ? or pasien.alamat like ? or pasien.gol_darah like ? or pasien.pekerjaan like ? or "+
+                                      "pasien.stts_nikah like ? or pasien.namakeluarga like ? or perusahaan_pasien.nama_perusahaan like ? or bahasa_pasien.nama_bahasa like ? or "+
+                                      "suku_bangsa.nama_suku_bangsa like ? or pasien.agama like ? or pasien.nm_ibu like ? or pasien.tgl_daftar like ? or pasien.no_tlp like ?)  order by pasien.no_rkm_medis desc");  
+                             }
+
+                         }else{
+                             if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
+                                  ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
+                                      "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
+                                      "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
+                                      "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
+                                      "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
+                                      "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
+                                      "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_polri.golongan_polri,"+
+                                      "golongan_polri.nama_golongan,pasien_polri.satuan_polri,satuan_polri.nama_satuan,pasien_polri.pangkat_polri,"+
+                                      "pangkat_polri.nama_pangkat,pasien_polri.jabatan_polri,jabatan_polri.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik "+
+                                      "from pasien inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel "+
+                                      "inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab "+
+                                      "inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id "+
+                                      "inner join propinsi on pasien.kd_prop=propinsi.kd_prop inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien "+
+                                      "inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa inner join penjab on pasien.kd_pj=penjab.kd_pj "+
+                                      "inner join pasien_polri on pasien.no_rkm_medis=pasien_polri.no_rkm_medis inner join golongan_polri on pasien_polri.golongan_polri=golongan_polri.id "+
+                                      "inner join satuan_polri on pasien_polri.satuan_polri=satuan_polri.id inner join pangkat_polri on pasien_polri.pangkat_polri=pangkat_polri.id "+
+                                      "inner join jabatan_polri on pasien_polri.jabatan_polri=jabatan_polri.id "+
+                                      "order by pasien.no_rkm_medis desc LIMIT ? ");  
+                             }else{
+                                  ps=koneksi.prepareStatement("select pasien.no_rkm_medis, pasien.nm_pasien, pasien.no_ktp, pasien.jk, "+
+                                      "pasien.tmp_lahir, pasien.tgl_lahir,pasien.nm_ibu, concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat, pasien.gol_darah, pasien.pekerjaan,"+
+                                      "pasien.stts_nikah,pasien.agama,pasien.tgl_daftar,pasien.no_tlp,pasien.umur,"+
+                                      "pasien.pnd, pasien.keluarga, pasien.namakeluarga,penjab.png_jawab,pasien.no_peserta,pasien.pekerjaanpj,"+
+                                      "concat(pasien.alamatpj,', ',pasien.kelurahanpj,', ',pasien.kecamatanpj,', ',pasien.kabupatenpj,', ',pasien.propinsipj),"+
+                                      "perusahaan_pasien.kode_perusahaan,perusahaan_pasien.nama_perusahaan,pasien.bahasa_pasien,"+
+                                      "bahasa_pasien.nama_bahasa,pasien.suku_bangsa,suku_bangsa.nama_suku_bangsa,pasien_polri.golongan_polri,"+
+                                      "golongan_polri.nama_golongan,pasien_polri.satuan_polri,satuan_polri.nama_satuan,pasien_polri.pangkat_polri,"+
+                                      "pangkat_polri.nama_pangkat,pasien_polri.jabatan_polri,jabatan_polri.nama_jabatan,pasien.nip,pasien.email,cacat_fisik.nama_cacat,pasien.cacat_fisik "+
+                                      "from pasien inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel "+
+                                      "inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab "+
+                                      "inner join perusahaan_pasien on perusahaan_pasien.kode_perusahaan=pasien.perusahaan_pasien inner join cacat_fisik on pasien.cacat_fisik=cacat_fisik.id "+
+                                      "inner join propinsi on pasien.kd_prop=propinsi.kd_prop inner join bahasa_pasien on bahasa_pasien.id=pasien.bahasa_pasien "+
+                                      "inner join suku_bangsa on suku_bangsa.id=pasien.suku_bangsa inner join penjab on pasien.kd_pj=penjab.kd_pj "+
+                                      "inner join pasien_polri on pasien.no_rkm_medis=pasien_polri.no_rkm_medis inner join golongan_polri on pasien_polri.golongan_polri=golongan_polri.id "+
+                                      "inner join satuan_polri on pasien_polri.satuan_polri=satuan_polri.id inner join pangkat_polri on pasien_polri.pangkat_polri=pangkat_polri.id "+
+                                      "inner join jabatan_polri on pasien_polri.jabatan_polri=jabatan_polri.id "+
+                                      "where concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) like ? and "+
+                                      "(pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or pasien.no_ktp like ? or golongan_polri.nama_golongan like ? or satuan_polri.nama_satuan like ? or "+
+                                      "pangkat_polri.nama_pangkat like ? or jabatan_polri.nama_jabatan like ? or pasien.nip like ? or cacat_fisik.nama_cacat like ? or pasien.no_peserta like ? or "+
+                                      "pasien.tmp_lahir like ? or pasien.tgl_lahir like ? or penjab.png_jawab like ? or pasien.alamat like ? or pasien.gol_darah like ? or pasien.pekerjaan like ? or "+
+                                      "pasien.stts_nikah like ? or pasien.namakeluarga like ? or perusahaan_pasien.nama_perusahaan like ? or bahasa_pasien.nama_bahasa like ? or "+
+                                      "suku_bangsa.nama_suku_bangsa like ? or pasien.agama like ? or pasien.nm_ibu like ? or pasien.tgl_daftar like ? or pasien.no_tlp like ?)  order by pasien.no_rkm_medis desc LIMIT ? ");  
+                             }
+                         }
+
+                        try{
+                            if(cmbHlm.getSelectedItem().toString().equals("Semua")){
+                                if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){}else{
+                                    ps.setString(1,"%"+Carialamat.getText().trim()+"%");
+                                    ps.setString(2,"%"+TCari.getText().trim()+"%");
+                                    ps.setString(3, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(4, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(5, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(6, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(7, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(8, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(9, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(10, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(11, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(12, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(13, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(14, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(15, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(16, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(17, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(18, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(19, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(20, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(21, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(22, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(23, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(24, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(25, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(26, "%"+TCari.getText().trim()+"%");
+                                }   
+                            }else{
+                                if(Carialamat.getText().trim().equals("")&&TCari.getText().trim().equals("")){
+                                    ps.setInt(1,Integer.parseInt(cmbHlm.getSelectedItem().toString()));
+                                }else{
+                                    ps.setString(1,"%"+Carialamat.getText().trim()+"%");
+                                    ps.setString(2,"%"+TCari.getText().trim()+"%");
+                                    ps.setString(3, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(4, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(5, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(6, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(7, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(8, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(9, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(10, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(11, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(12, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(13, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(14, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(15, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(16, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(17, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(18, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(19, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(20, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(21, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(22, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(23, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(24, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(25, "%"+TCari.getText().trim()+"%");
+                                    ps.setString(26, "%"+TCari.getText().trim()+"%");
+                                    ps.setInt(27,Integer.parseInt(cmbHlm.getSelectedItem().toString()));
+                                }   
+                            }
+                            rs=ps.executeQuery();
+                            z=0;
+                            while(rs.next()){  
+                                z++;
+                                publish(new Object[]{
+                                    false,rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4),
+                                    rs.getString(5),rs.getString(6),rs.getString(7),rs.getString(8),rs.getString(9),
+                                    rs.getString(10),rs.getString(11),rs.getString(12),rs.getString(13),rs.getString(14),
+                                    rs.getString(15),rs.getString(16),rs.getString(17),rs.getString(18),rs.getString(19),
+                                    rs.getString(20),"Klik Kanan, Tampilkan Banyak Daftar",rs.getString(21),rs.getString(22),
+                                    rs.getString("suku_bangsa"),rs.getString("nama_suku_bangsa"),rs.getString("bahasa_pasien"),
+                                    rs.getString("nama_bahasa"),rs.getString("kode_perusahaan"),rs.getString("nama_perusahaan"),
+                                    rs.getString("golongan_polri"),rs.getString("nama_golongan"),rs.getString("satuan_polri"),
+                                    rs.getString("nama_satuan"),rs.getString("pangkat_polri"),rs.getString("nama_pangkat"),
+                                    rs.getString("jabatan_polri"),rs.getString("nama_jabatan"),
+                                    rs.getString("nip"),rs.getString("email"),rs.getString("cacat_fisik"),rs.getString("nama_cacat")
+                                });
+                            }         
+                        }catch(Exception e){
+                            System.out.println("Notifikasi : "+e);
+                        }finally{
+                            if(rs != null){
+                                rs.close();
+                            }
+
+                            if(ps != null){
+                                ps.close();
+                            }
+                        }
+                    }catch(Exception e){
+                        System.out.println(e);
+                    } 
+                    return null;
                 }
                 
-                if(ps != null){
-                    ps.close();
+                @Override
+                protected void process(List<Object[]> data) {
+                    for (Object[] row : data) {
+                        tabMode3.addRow(row);
+                    }
                 }
-            }
-        }catch(Exception e){
-            System.out.println(e);
+
+                @Override
+                protected void done() {
+                    LCount.setText(""+z);
+                    ceksukses = false;
+                }
+            }.execute(); 
         }
-            
-        LCount.setText(""+tabMode3.getRowCount());
     }
 
     public void emptTeks() {
@@ -9717,6 +10146,8 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
         TNm.setText("");
         CmbJk.setSelectedIndex(0);
         CMbGd.setSelectedIndex(0);
+        CmbStts2.setSelectedIndex(0);
+        CmbStts1.setSelectedIndex(0);
         TTmp.setText("");
         cmbAgama.setSelectedIndex(0);
         CmbStts.setSelectedIndex(0);
@@ -9744,8 +10175,10 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
         NIP.setText("");
         EMail.setText("");
         CmbKeluarga.setSelectedItem("DIRI SENDIRI");
-        DTPLahir.setDate(new Date());
+        DTPLahir.setDate(new Date()); 
+        ChkDaftar.setSelected(false);
         DTPDaftar.setDate(new Date());
+        DTPDaftar.setEnabled(false);
         chkPolri.setSelected(false);
         chkTNI.setSelected(false);
         kdsuku.setText("");
@@ -9753,7 +10186,9 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
         kdbahasa.setText("");
         nmbahasa.setText("");
         kdperusahaan.setText("");
+        kdperusahaan2.setText("");
         nmperusahaan.setText("");
+        nmperusahaan1.setText("");
         kdgolongantni.setText("");
         nmgolongantni.setText("");
         kdsatuantni.setText("");
@@ -9788,7 +10223,7 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
         KdProp.setText("");
         KdKab.setText("");
         KdKec.setText("");
-        KdKel.setText("");
+        KdKel.setText("");  
         autoNomor();
         TNm.requestFocus();
     }
@@ -9846,6 +10281,10 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
                 KecamatanPj.setText(tbPasien.getValueAt(tbPasien.getSelectedRow(),42).toString());
                 KabupatenPj.setText(tbPasien.getValueAt(tbPasien.getSelectedRow(),43).toString());
                 PropinsiPj.setText(tbPasien.getValueAt(tbPasien.getSelectedRow(),44).toString());
+                kdperusahaan2.setText(tbPasien.getValueAt(tbPasien.getSelectedRow(),45).toString());
+                nmperusahaan1.setText(tbPasien.getValueAt(tbPasien.getSelectedRow(),46).toString());                
+                CmbStts1.setSelectedItem(tbPasien.getValueAt(tbPasien.getSelectedRow(),47).toString());
+                CmbStts2.setSelectedItem(tbPasien.getValueAt(tbPasien.getSelectedRow(),48).toString());
 
                 chkTNI.setSelected(false);
                 kdgolongantni.setText("");
@@ -10256,5 +10695,342 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
                 System.out.println("Notif : "+e);
             } 
         }
+    }  
+    
+    // -------------------------------------------------------
+    // Langkah 1: Pilih Propinsi
+    // -------------------------------------------------------
+    private void bukaWizardPropinsi() {
+        propinsiref = new YaskiReferensiPropinsi(null, false);
+        propinsiref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        propinsiref.setTitle("Langkah 1/4 - Pilih Propinsi");
+
+        propinsiref.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if (propinsiref.getTable().getSelectedRow() != -1) {
+                    KdProp.setText(propinsiref.getTable()
+                        .getValueAt(propinsiref.getTable().getSelectedRow(), 1).toString());
+                    kdprop = "";
+                    Propinsi.setText(propinsiref.getTable()
+                        .getValueAt(propinsiref.getTable().getSelectedRow(), 2).toString().toUpperCase());
+
+                    // Lanjut ke langkah 2
+                    bukaWizardKabupaten();
+                } else {
+                    JOptionPane.showMessageDialog(null, "Propinsi belum dipilih, proses dibatalkan.");
+                }
+                propinsiref = null;
+            }
+        });
+
+        propinsiref.getTable().addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_SPACE) propinsiref.dispose();
+            }
+        });
+
+        propinsiref.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        propinsiref.setLocationRelativeTo(internalFrame1);
+        propinsiref.setVisible(true);
     }
+
+    // -------------------------------------------------------
+    // Langkah 2: Pilih Kabupaten (parent: Propinsi)
+    // -------------------------------------------------------
+    private void bukaWizardKabupaten() {
+        kabupatenref = new YaskiReferensiKabupaten(null, false);
+        kabupatenref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        kabupatenref.setTitle("Langkah 2/4 - Pilih Kabupaten");
+        kabupatenref.setPropinsi(KdProp.getText(), Propinsi.getText()); // filter by propinsi
+
+        kabupatenref.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if (kabupatenref.getTable().getSelectedRow() != -1) {
+                    KdKab.setText(kabupatenref.getTable()
+                        .getValueAt(kabupatenref.getTable().getSelectedRow(), 1).toString());
+                    kdkab = "";
+                    Kabupaten.setText(kabupatenref.getTable()
+                        .getValueAt(kabupatenref.getTable().getSelectedRow(), 2).toString().toUpperCase());
+
+                    // Lanjut ke langkah 3
+                    bukaWizardKecamatan();
+                } else {
+                    JOptionPane.showMessageDialog(null, "Kabupaten belum dipilih, proses dibatalkan.");
+                }
+                kabupatenref = null;
+            }
+        });
+
+        kabupatenref.getTable().addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_SPACE) kabupatenref.dispose();
+            }
+        });
+
+        kabupatenref.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        kabupatenref.setLocationRelativeTo(internalFrame1);
+        kabupatenref.setVisible(true);
+    }
+
+    // -------------------------------------------------------
+    // Langkah 3: Pilih Kecamatan (parent: Kabupaten)
+    // -------------------------------------------------------
+    private void bukaWizardKecamatan() {
+        kecamatanref = new YaskiReferensiKecamatan(null, false);
+        kecamatanref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        kecamatanref.setTitle("Langkah 3/4 - Pilih Kecamatan");
+        kecamatanref.setPropinsi(KdKab.getText(), Kabupaten.getText()); // filter by kabupaten
+
+        kecamatanref.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if (kecamatanref.getTable().getSelectedRow() != -1) {
+                    KdKec.setText(kecamatanref.getTable()
+                        .getValueAt(kecamatanref.getTable().getSelectedRow(), 1).toString());
+                    kdkec = "";
+                    Kecamatan.setText(kecamatanref.getTable()
+                        .getValueAt(kecamatanref.getTable().getSelectedRow(), 2).toString().toUpperCase());
+
+                    // Lanjut ke langkah 4
+                    bukaWizardKelurahan();
+                } else {
+                    JOptionPane.showMessageDialog(null, "Kecamatan belum dipilih, proses dibatalkan.");
+                }
+                kecamatanref = null;
+            }
+        });
+
+        kecamatanref.getTable().addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_SPACE) kecamatanref.dispose();
+            }
+        });
+
+        kecamatanref.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        kecamatanref.setLocationRelativeTo(internalFrame1);
+        kecamatanref.setVisible(true);
+    }
+
+    // -------------------------------------------------------
+    // Langkah 4: Pilih Kelurahan (parent: Kecamatan)
+    // -------------------------------------------------------
+    private void bukaWizardKelurahan() {
+        kelurahanref = new YaskiReferensiKelurahan(null, false);
+        kelurahanref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        kelurahanref.setTitle("Langkah 4/4 - Pilih Kelurahan");
+        kelurahanref.setPropinsi(KdKec.getText(), Kecamatan.getText()); // filter by kecamatan
+
+        kelurahanref.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if (kelurahanref.getTable().getSelectedRow() != -1) {
+                    KdKel.setText(kelurahanref.getTable()
+                        .getValueAt(kelurahanref.getTable().getSelectedRow(), 1).toString());
+                    kdkel = "";
+                    Kelurahan.setText(kelurahanref.getTable()
+                        .getValueAt(kelurahanref.getTable().getSelectedRow(), 2).toString().toUpperCase());
+
+                    // Selesai! Semua field terisi
+                    JOptionPane.showMessageDialog(null, 
+                        "Alamat berhasil dipilih:\n" +
+                        Propinsi.getText() + " → " + Kabupaten.getText() + 
+                        " → " + Kecamatan.getText() + " → " + Kelurahan.getText());
+
+                    // Fokus ke field Alamat berikutnya jika ada
+                    Alamat.requestFocus();
+                } else {
+                    JOptionPane.showMessageDialog(null, "Kelurahan belum dipilih, proses dibatalkan.");
+                }
+                kelurahanref = null;
+            }
+        });
+
+        kelurahanref.getTable().addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_SPACE) kelurahanref.dispose();
+            }
+        });
+
+        kelurahanref.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        kelurahanref.setLocationRelativeTo(internalFrame1);
+        kelurahanref.setVisible(true);
+    }
+    
+    // -------------------------------------------------------
+    // Wizard universal - terima parameter field tujuan
+    // -------------------------------------------------------
+    private void bukaWizardAlamat(TextBox fPropinsi, TextBox fKabupaten,
+                                   TextBox fKecamatan, TextBox fKelurahan,
+                                   TextBox fAlamat) {
+        int confirm = JOptionPane.showConfirmDialog(null,
+            "Pilih wilayah dari awal (Propinsi → Kabupaten → Kecamatan → Kelurahan)?",
+            "Pilih Alamat", JOptionPane.YES_NO_OPTION);
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        bukaWizardStep1(fPropinsi, fKabupaten, fKecamatan, fKelurahan, fAlamat);
+    }
+
+    private void bukaWizardStep1(TextBox fPropinsi, TextBox fKabupaten,
+                                  TextBox fKecamatan, TextBox fKelurahan,
+                                  TextBox fAlamat) {
+        propinsiref = new YaskiReferensiPropinsi(null, false);
+        propinsiref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        propinsiref.setTitle("Langkah 1/4 - Pilih Propinsi");
+
+        propinsiref.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if (propinsiref != null && propinsiref.getTable() != null
+                        && propinsiref.getTable().getSelectedRow() != -1) {
+                    KdProp.setText(propinsiref.getTable()
+                        .getValueAt(propinsiref.getTable().getSelectedRow(), 1).toString());
+                    kdprop = "";
+                    fPropinsi.setText(propinsiref.getTable()
+                        .getValueAt(propinsiref.getTable().getSelectedRow(), 2).toString().toUpperCase());
+
+                    // Lanjut step 2
+                    bukaWizardStep2(fPropinsi, fKabupaten, fKecamatan, fKelurahan, fAlamat);
+                } else {
+                    JOptionPane.showMessageDialog(null, "Propinsi belum dipilih, proses dibatalkan.");
+                }
+                propinsiref = null;
+            }
+        });
+
+        propinsiref.getTable().addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_SPACE) propinsiref.dispose();
+            }
+        });
+
+        propinsiref.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        propinsiref.setLocationRelativeTo(internalFrame1);
+        propinsiref.setVisible(true);
+    }
+
+    private void bukaWizardStep2(TextBox fPropinsi, TextBox fKabupaten,
+                                  TextBox fKecamatan, TextBox fKelurahan,
+                                  TextBox fAlamat) {
+        kabupatenref = new YaskiReferensiKabupaten(null, false);
+        kabupatenref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        kabupatenref.setTitle("Langkah 2/4 - Pilih Kabupaten");
+        kabupatenref.setPropinsi(KdProp.getText(), fPropinsi.getText());
+
+        kabupatenref.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if (kabupatenref != null && kabupatenref.getTable() != null
+                        && kabupatenref.getTable().getSelectedRow() != -1) {
+                    KdKab.setText(kabupatenref.getTable()
+                        .getValueAt(kabupatenref.getTable().getSelectedRow(), 1).toString());
+                    kdkab = "";
+                    fKabupaten.setText(kabupatenref.getTable()
+                        .getValueAt(kabupatenref.getTable().getSelectedRow(), 2).toString().toUpperCase());
+
+                    // Lanjut step 3
+                    bukaWizardStep3(fKabupaten, fKecamatan, fKelurahan, fAlamat);
+                } else {
+                    JOptionPane.showMessageDialog(null, "Kabupaten belum dipilih, proses dibatalkan.");
+                }
+                kabupatenref = null;
+            }
+        });
+
+        kabupatenref.getTable().addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_SPACE) kabupatenref.dispose();
+            }
+        });
+
+        kabupatenref.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        kabupatenref.setLocationRelativeTo(internalFrame1);
+        kabupatenref.setVisible(true);
+    }
+
+    private void bukaWizardStep3(TextBox fKabupaten, TextBox fKecamatan,
+                                  TextBox fKelurahan, TextBox fAlamat) {
+        kecamatanref = new YaskiReferensiKecamatan(null, false);
+        kecamatanref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        kecamatanref.setTitle("Langkah 3/4 - Pilih Kecamatan");
+        kecamatanref.setPropinsi(KdKab.getText(), fKabupaten.getText());
+
+        kecamatanref.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if (kecamatanref != null && kecamatanref.getTable() != null
+                        && kecamatanref.getTable().getSelectedRow() != -1) {
+                    KdKec.setText(kecamatanref.getTable()
+                        .getValueAt(kecamatanref.getTable().getSelectedRow(), 1).toString());
+                    kdkec = "";
+                    fKecamatan.setText(kecamatanref.getTable()
+                        .getValueAt(kecamatanref.getTable().getSelectedRow(), 2).toString().toUpperCase());
+
+                    // Lanjut step 4
+                    bukaWizardStep4(fKecamatan, fKelurahan, fAlamat);
+                } else {
+                    JOptionPane.showMessageDialog(null, "Kecamatan belum dipilih, proses dibatalkan.");
+                }
+                kecamatanref = null;
+            }
+        });
+
+        kecamatanref.getTable().addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_SPACE) kecamatanref.dispose();
+            }
+        });
+
+        kecamatanref.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        kecamatanref.setLocationRelativeTo(internalFrame1);
+        kecamatanref.setVisible(true);
+    }
+
+    private void bukaWizardStep4(TextBox fKecamatan, TextBox fKelurahan,
+                                  TextBox fAlamat) {
+        kelurahanref = new YaskiReferensiKelurahan(null, false);
+        kelurahanref.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        kelurahanref.setTitle("Langkah 4/4 - Pilih Kelurahan");
+        kelurahanref.setPropinsi(KdKec.getText(), fKecamatan.getText());
+
+        kelurahanref.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if (kelurahanref != null && kelurahanref.getTable() != null
+                        && kelurahanref.getTable().getSelectedRow() != -1) {
+                    KdKel.setText(kelurahanref.getTable()
+                        .getValueAt(kelurahanref.getTable().getSelectedRow(), 1).toString());
+                    kdkel = "";
+                    fKelurahan.setText(kelurahanref.getTable()
+                        .getValueAt(kelurahanref.getTable().getSelectedRow(), 2).toString().toUpperCase());
+
+                    JOptionPane.showMessageDialog(null, "Alamat berhasil dipilih!");
+                    fAlamat.requestFocus(); // ← fokus ke field Alamat/AlamatPj
+                } else {
+                    JOptionPane.showMessageDialog(null, "Kelurahan belum dipilih, proses dibatalkan.");
+                }
+                kelurahanref = null;
+            }
+        });
+
+        kelurahanref.getTable().addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_SPACE) kelurahanref.dispose();
+            }
+        });
+
+        kelurahanref.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        kelurahanref.setLocationRelativeTo(internalFrame1);
+        kelurahanref.setVisible(true);
+    }
+    
 }

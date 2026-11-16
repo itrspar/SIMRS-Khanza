@@ -295,6 +295,16 @@
                     </Property>
                   </Properties>
                 </Component>
+                <Component class="widget.Button" name="BtnCekMapping">
+                  <Properties>
+                    <Property name="text" type="java.lang.String" value="Cek Kamar Belum Dimapping"/>
+                    <Property name="toolTipText" type="java.lang.String" value="Cek kamar aktif di tab Lokasi Ranap yang belum dimapping ke SatuSehat"/>
+                    <Property name="name" type="java.lang.String" value="BtnCekMapping" noResource="true"/>
+                  </Properties>
+                  <Events>
+                    <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="BtnCekMappingActionPerformed"/>
+                  </Events>
+                </Component>
               </SubComponents>
             </Container>
           </SubComponents>

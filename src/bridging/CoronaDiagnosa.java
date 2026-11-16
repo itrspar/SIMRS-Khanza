@@ -44,7 +44,7 @@ public class CoronaDiagnosa extends javax.swing.JDialog {
     private String link="",idrs="",body="";
     private HttpHeaders headers ;
     private HttpEntity requestEntity;
-    private ObjectMapper mapper = new ObjectMapper();
+    private ObjectMapper mapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
     private JsonNode root;
     private JsonNode response;
     private ApiKemenkesCorona api=new ApiKemenkesCorona();

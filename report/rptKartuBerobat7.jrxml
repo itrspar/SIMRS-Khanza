@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="rptKartuBerobat7" language="groovy" pageWidth="255" pageHeight="155" orientation="Landscape" columnWidth="215" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+<!-- Created with Jaspersoft Studio version 6.8.0.final using JasperReports Library version 6.8.0-2ed8dfabb690ff337a5797129f2cd92902b0c87b  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="rptKartuBerobat7" language="groovy" pageWidth="611" pageHeight="166" columnWidth="591" leftMargin="10" rightMargin="10" topMargin="10" bottomMargin="10" uuid="1bda0e98-45c4-43f5-a8dd-9aaaccbb82ba">
 	<property name="ireport.zoom" value="2.1435888100000016"/>
 	<property name="ireport.x" value="0"/>
 	<property name="ireport.y" value="0"/>
+	<property name="com.jaspersoft.studio.unit." value="cm"/>
+	<property name="com.jaspersoft.studio.unit.pageHeight" value="cm"/>
+	<property name="com.jaspersoft.studio.unit.pageWidth" value="cm"/>
+	<property name="com.jaspersoft.studio.unit.topMargin" value="cm"/>
+	<property name="com.jaspersoft.studio.unit.bottomMargin" value="cm"/>
+	<property name="com.jaspersoft.studio.unit.leftMargin" value="cm"/>
+	<property name="com.jaspersoft.studio.unit.rightMargin" value="cm"/>
+	<property name="com.jaspersoft.studio.unit.columnWidth" value="cm"/>
+	<property name="com.jaspersoft.studio.unit.columnSpacing" value="cm"/>
 	<parameter name="logo" class="java.io.InputStream"/>
 	<parameter name="namars" class="java.lang.String"/>
 	<parameter name="alamatrs" class="java.lang.String"/>
@@ -71,58 +81,108 @@ pasien.pnd, pasien.keluarga, pasien.namakeluarga from pasien inner join keluraha
 		<fieldDescription><![CDATA[]]></fieldDescription>
 	</field>
 	<background>
-		<band splitType="Stretch"/>
+		<band height="5" splitType="Stretch"/>
 	</background>
 	<title>
-		<band height="115">
-			<textField>
-				<reportElement x="0" y="0" width="215" height="22"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle" lineSpacing="Single">
+		<band height="135">
+			<textField isStretchWithOverflow="true">
+				<reportElement x="220" y="0" width="183" height="19" uuid="9b7f834c-b4f0-4108-9b93-ddf7099634c8"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
 					<font size="12" isBold="true"/>
+					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression class="java.lang.String"><![CDATA[$P{namars}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="0" y="16" width="215" height="13"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle" lineSpacing="Single">
-					<font size="7" isBold="true"/>
+				<reportElement x="220" y="15" width="183" height="14" uuid="670f4fcd-09c9-48c5-adf3-715b822142a6"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="8" isBold="true"/>
+					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression class="java.lang.String"><![CDATA[$P{alamatrs}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{alamatrs}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="0" y="27" width="215" height="10"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle" lineSpacing="Single">
-					<font size="7" isBold="true" isUnderline="true"/>
+				<reportElement x="220" y="27" width="183" height="11" uuid="1e15cb40-b519-42a3-aaab-e2825214bf02"/>
+				<textElement textAlignment="Left" verticalAlignment="Middle">
+					<font size="8" isBold="true" isUnderline="false"/>
+					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression class="java.lang.String"><![CDATA[$P{kontakrs}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{kontakrs}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="0" y="50" width="215" height="13"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle" lineSpacing="Single">
-					<font isBold="true"/>
+				<reportElement x="176" y="37" width="230" height="21" uuid="50920914-5b33-46ab-8f08-57dd51bcd805"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="11" isBold="true"/>
+					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression class="java.lang.String"><![CDATA[$F{nm_pasien}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{nm_pasien}]]></textFieldExpression>
 			</textField>
-			<textField>
-				<reportElement x="0" y="62" width="215" height="10"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle" lineSpacing="Single">
-					<font size="6"/>
+			<textField isStretchWithOverflow="true">
+				<reportElement x="176" y="70" width="230" height="23" uuid="dc94aa42-e817-4f22-9e5f-35031faec0c4"/>
+				<textElement textAlignment="Center" verticalAlignment="Top">
+					<font size="8"/>
+					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression class="java.lang.String"><![CDATA[$F{alamat}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{alamat}]]></textFieldExpression>
 			</textField>
 			<componentElement>
-				<reportElement x="71" y="83" width="105" height="27"/>
-				<jr:Code39 xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" textPosition="top">
+				<reportElement x="300" y="95" width="105" height="27" uuid="57f533f5-10f9-4779-9588-7368559fd207"/>
+				<jr:Code39 xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" textPosition="none">
 					<jr:codeExpression><![CDATA[$F{no_rkm_medis}]]></jr:codeExpression>
 				</jr:Code39>
 			</componentElement>
-			<textField>
-				<reportElement x="0" y="71" width="215" height="12"/>
-				<textElement textAlignment="Center" verticalAlignment="Middle" lineSpacing="Single">
+			<textField pattern="dd/MM/yyyy" isBlankWhenNull="true">
+				<reportElement x="176" y="58" width="230" height="12" uuid="be8ea68c-ff31-41ba-8461-68ec96f1f853"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{tmp_lahir}+" , "+$F{tgl_lahir}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true">
+				<reportElement x="181" y="105" width="103" height="16" uuid="9092b4b5-ec7a-4f8c-b935-54893799bdb5"/>
+				<box topPadding="0" leftPadding="0" bottomPadding="0" rightPadding="0">
+					<topPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<leftPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<bottomPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+					<rightPen lineWidth="1.0" lineStyle="Solid" lineColor="#000000"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="11" isBold="true"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{no_rkm_medis}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="183" y="96" width="100" height="10" uuid="5d3c8a9a-1c32-4658-8f79-01a1d1ce5bb1"/>
+				<textElement textAlignment="Center">
+					<font size="7"/>
+				</textElement>
+				<text><![CDATA[No. Rekam Medis]]></text>
+			</staticText>
+			<image scaleImage="FillFrame" onErrorType="Blank">
+				<reportElement x="179" y="5" width="37" height="34" uuid="7cc317a6-e8f5-4470-93c2-0b7aadb79245"/>
+				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
+			</image>
+			<staticText>
+				<reportElement x="176" y="124" width="230" height="10" uuid="fcfaf1c0-94ec-487a-a616-203ab949686d"/>
+				<textElement verticalAlignment="Bottom">
 					<font size="6"/>
 				</textElement>
-				<textFieldExpression class="java.lang.String"><![CDATA[$F{umur}]]></textFieldExpression>
-			</textField>
+				<text><![CDATA[*SIMPAN DAN BAWALAH KARTU INI SETIAP BEROBAT KE RS PARINDU]]></text>
+			</staticText>
+			<line>
+				<reportElement x="407" y="2" width="1" height="133" uuid="c599bce6-3871-423c-b728-22a02dd60901"/>
+			</line>
+			<line>
+				<reportElement x="174" y="2" width="1" height="133" uuid="af9b8407-3c70-426b-a71a-3d6155b1fc82"/>
+			</line>
+			<line>
+				<reportElement x="174" y="2" width="233" height="1" uuid="2188a600-0e3d-416a-9525-ecd32c1cb784"/>
+			</line>
+			<line>
+				<reportElement x="174" y="134" width="234" height="1" uuid="c5554a94-26c5-4ec9-bf20-934740da4846"/>
+			</line>
 		</band>
 	</title>
 </jasperReport>

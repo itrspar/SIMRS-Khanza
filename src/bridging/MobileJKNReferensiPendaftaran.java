@@ -24,11 +24,24 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
+import com.fasterxml.jackson.databind.JsonNode;//custom
+import com.fasterxml.jackson.databind.ObjectMapper;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 /**
  *
@@ -42,6 +55,15 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;    
     private int i=0;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
+    private ApiMobileJKN api = new ApiMobileJKN();
+    private String URL = "", link = "", utc = "", requestJson = "";
+    private HttpHeaders headers;
+    private HttpEntity requestEntity;
+    private ObjectMapper mapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
+    private JsonNode root;
+    private JsonNode nameNode;
 
     /** Creates new form DlgJnsPerawatanRalan
      * @param parent
@@ -51,7 +73,14 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
         initComponents();
 
         this.setLocation(8,1);
-        setSize(628,674);
+        setSize(628,702);
+        
+        // ← LETAKKAN DI SINI
+        try {
+            link = koneksiDB.URLAPIMOBILEJKN();
+        } catch (Exception e) {
+            System.out.println("Error load link API: " + e);
+        }
 
         tabMode=new DefaultTableModel(null,new Object[]{
                 "No.Rawat","No.RM","Nama Pasien","No.HP","No.Kartu","NIK","Tanggal","Poliklinik","Dokter","Jam Praktek","Jenis Kunjungan","Nomor Referensi","Status","Validasi Checkin","No.Booking"
@@ -100,31 +129,6 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
         tbJnsPerawatan.setDefaultRenderer(Object.class, new WarnaTable());
 
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }  
-        
-        
     }
 
     /** This method is called from within the constructor to
@@ -157,10 +161,18 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
         TCari = new widget.TextBox();
         BtnCari = new widget.Button();
         BtnAll = new widget.Button();
+        LBelum = new widget.Label();
+        LCheckin = new widget.Label();
+        LBatal = new widget.Label();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Referensi Pendaftaran Mobile JKN ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setName("internalFrame1"); // NOI18N
@@ -177,7 +189,7 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
 
         jPanel3.setName("jPanel3"); // NOI18N
         jPanel3.setOpaque(false);
-        jPanel3.setPreferredSize(new java.awt.Dimension(44, 100));
+        jPanel3.setPreferredSize(new java.awt.Dimension(44, 128));
         jPanel3.setLayout(new java.awt.BorderLayout(1, 1));
 
         panelGlass8.setName("panelGlass8"); // NOI18N
@@ -231,7 +243,7 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
         });
         panelGlass8.add(BtnBelum);
 
-        BtnBatal.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/stop_f2.png"))); // NOI18N
+        BtnBatal.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/pasienbatal.png"))); // NOI18N
         BtnBatal.setMnemonic('H');
         BtnBatal.setText("Batal");
         BtnBatal.setToolTipText("Alt+H");
@@ -288,7 +300,7 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
         jPanel3.add(panelGlass8, java.awt.BorderLayout.CENTER);
 
         panelGlass10.setName("panelGlass10"); // NOI18N
-        panelGlass10.setPreferredSize(new java.awt.Dimension(44, 44));
+        panelGlass10.setPreferredSize(new java.awt.Dimension(44, 72));
         panelGlass10.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 9));
 
         jLabel19.setText("Tanggal :");
@@ -297,7 +309,7 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
         panelGlass10.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "08-02-2022" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "09-02-2026" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -311,7 +323,7 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
         panelGlass10.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "08-02-2022" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "09-02-2026" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -365,6 +377,30 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
             }
         });
         panelGlass10.add(BtnAll);
+
+        LBelum.setForeground(new java.awt.Color(200, 120, 0));
+        LBelum.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        LBelum.setText("Belum : 0");
+        LBelum.setToolTipText("Jumlah data dengan status Belum");
+        LBelum.setName("LBelum"); // NOI18N
+        LBelum.setPreferredSize(new java.awt.Dimension(80, 23));
+        panelGlass10.add(LBelum);
+
+        LCheckin.setForeground(new java.awt.Color(0, 140, 70));
+        LCheckin.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        LCheckin.setText("Checkin : 0");
+        LCheckin.setToolTipText("Jumlah data dengan status Checkin");
+        LCheckin.setName("LCheckin"); // NOI18N
+        LCheckin.setPreferredSize(new java.awt.Dimension(85, 23));
+        panelGlass10.add(LCheckin);
+
+        LBatal.setForeground(new java.awt.Color(200, 30, 30));
+        LBatal.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        LBatal.setText("Batal : 0");
+        LBatal.setToolTipText("Jumlah data dengan status Batal");
+        LBatal.setName("LBatal"); // NOI18N
+        LBatal.setPreferredSize(new java.awt.Dimension(75, 23));
+        panelGlass10.add(LBatal);
 
         jPanel3.add(panelGlass10, java.awt.BorderLayout.PAGE_START);
 
@@ -444,7 +480,7 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -457,12 +493,12 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            tampil();
+            runBackground(() ->tampil());
             TCari.setText("");
         }else{
             Valid.pindah(evt, BtnPrint, BtnKeluar);
@@ -470,18 +506,126 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnAllKeyPressed
 
     private void BtnBatalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnBatalActionPerformed
-        if(tbJnsPerawatan.getSelectedRow()!= -1){
-            if(Sequel.mengedittf("referensi_mobilejkn_bpjs","nobooking=?","status='Batal',validasi=now()",1,new String[]{
-                tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),14).toString()
-            })==true){
-                Sequel.menyimpan2("referensi_mobilejkn_bpjs_batal","?,?,?,now(),?,?,?",6,new String[]{
-                    tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),1).toString(),tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),0).toString(), 
-                    tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),11).toString(),"Dibatalkan Oleh Admin","Belum",tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),14).toString()
-                });
-                tampil();
+        if (tbJnsPerawatan.getSelectedRow() != -1) {
+            // Konfirmasi pembatalan
+            int pilihan = JOptionPane.showConfirmDialog(null,
+                "Apakah Anda yakin ingin membatalkan antrean ini?",
+                "Konfirmasi Pembatalan",
+                JOptionPane.YES_NO_OPTION);
+
+            if (pilihan == JOptionPane.YES_OPTION) {
+                // Ambil data dari tabel
+                // Kolom: 0=No.Rawat, 1=No.RM, 11=nomorreferensi, 14=nobooking
+                String noRawat    = tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(), 0).toString();
+                String noRM       = tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(), 1).toString();
+                String noReferensi= tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(), 11).toString();
+                String nobooking  = tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(), 14).toString();
+
+                // ========== INPUT KETERANGAN DENGAN SUGGESTION DEFAULT ==========
+                String defaultKeterangan = "Mohon maaf atas ketidaknyamanannya, pendaftaran online Anda telah dibatalkan. " +
+                                           "Untuk informasi lebih lanjut, silakan hubungi petugas";
+
+                JTextArea textAreaKeterangan = new widget.TextArea(defaultKeterangan, 4, 40);
+                textAreaKeterangan.setLineWrap(true);
+                textAreaKeterangan.setWrapStyleWord(true);
+                JScrollPane scrollPane = new JScrollPane(textAreaKeterangan);
+
+                int option = JOptionPane.showConfirmDialog(null,
+                    scrollPane,
+                    "Masukkan keterangan pembatalan (bisa diubah/dihapus):",
+                    JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.QUESTION_MESSAGE);
+
+                String keterangan = null;
+                if (option == JOptionPane.OK_OPTION) {
+                    keterangan = textAreaKeterangan.getText().trim();
+                }
+
+                if (keterangan != null && !keterangan.isEmpty()) {
+                    this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                    try {
+                        // === KIRIM BATAL KE API BPJS ===
+                        headers = new HttpHeaders();
+                        headers.setContentType(MediaType.APPLICATION_JSON);
+                        headers.add("x-cons-id", koneksiDB.CONSIDAPIMOBILEJKN());
+                        utc = String.valueOf(api.GetUTCdatetimeAsString());
+                        headers.add("x-timestamp", utc);
+                        headers.add("x-signature", api.getHmac(utc));
+                        headers.add("user_key", koneksiDB.USERKEYAPIMOBILEJKN());
+
+                        requestJson = "{"
+                            + "\"kodebooking\": \"" + nobooking + "\","
+                            + "\"keterangan\": \"" + keterangan + "\""
+                            + "}";
+
+                        requestEntity = new HttpEntity(requestJson, headers);
+                        URL = link + "/antrean/batal";
+                        System.out.println("URL Batal: " + URL);
+                        System.out.println("Request: " + requestJson);
+
+                        // Kirim ke server BPJS dan ambil response body
+                        ResponseEntity<String> responseEntity = api.getRest().exchange(URL, HttpMethod.POST, requestEntity, String.class);
+                        String responseBody = responseEntity.getBody();
+                        System.out.println("Response dari BPJS: " + responseBody); // Cetak response ke console
+
+                        // Parse response
+                        root = mapper.readTree(responseBody);
+                        nameNode = root.path("metadata");
+
+                        if (nameNode.path("code").asText().equals("200")) {
+                            // === UPDATE DATABASE LOKAL ===
+                            // Update status di referensi_mobilejkn_bpjs
+                            Sequel.mengedittf("referensi_mobilejkn_bpjs", "nobooking=?",
+                                "status='Batal',validasi=now()", 1,
+                                new String[]{ nobooking });
+
+                            // Insert ke tabel batal
+                            Sequel.menyimpan2("referensi_mobilejkn_bpjs_batal",
+                                "?,?,?,now(),?,?,?", 6,
+                                new String[]{
+                                    noRM, noRawat, noReferensi,
+                                    keterangan, "Belum", nobooking
+                                });
+
+                            JOptionPane.showMessageDialog(null,
+                                "Antrean berhasil dibatalkan!\n"
+                                + nameNode.path("message").asText());
+
+                            // Refresh tabel
+                            runBackground(() -> tampil());
+
+                        } else {
+                            JOptionPane.showMessageDialog(null,
+                                "Gagal membatalkan antrean di BPJS!\n"
+                                + "Kode: " + nameNode.path("code").asText() + "\n"
+                                + "Pesan: " + nameNode.path("message").asText(),
+                                "Error", JOptionPane.ERROR_MESSAGE);
+                        }
+
+                    } catch (Exception ex) {
+                        System.out.println("Error membatalkan antrean: " + ex);
+                        String errorMessage = "Gagal membatalkan antrean: " + ex.getMessage();
+                        if (ex.toString().contains("UnknownHostException")) {
+                            errorMessage = "Koneksi ke server BPJS terputus!";
+                        } else if (ex.toString().contains("SocketTimeoutException")) {
+                            errorMessage = "Timeout koneksi ke server BPJS!";
+                        }
+                        JOptionPane.showMessageDialog(null, errorMessage, "Error", JOptionPane.ERROR_MESSAGE);
+                    } finally {
+                        this.setCursor(Cursor.getDefaultCursor());
+                    }
+
+                } else {
+                    JOptionPane.showMessageDialog(null,
+                        "Keterangan pembatalan tidak boleh kosong!",
+                        "Peringatan", JOptionPane.WARNING_MESSAGE);
+                }
             }
-        }else{
-            JOptionPane.showMessageDialog(null,"Silahkan pilih dulu data yang mau dibatalkan..!!");
+        } else {
+            JOptionPane.showMessageDialog(null,
+                "Silahkan pilih dulu data yang mau dibatalkan..!!",
+                "Peringatan", JOptionPane.WARNING_MESSAGE);
+            tbJnsPerawatan.requestFocus();
         }
     }//GEN-LAST:event_BtnBatalActionPerformed
 
@@ -494,11 +638,17 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
     }//GEN-LAST:event_BtnBatalKeyPressed
 
     private void BtnCheckinActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCheckinActionPerformed
+        if(tbJnsPerawatan.getSelectedRow()==-1){
+            return;
+        }
+        String noRawatCheckin = tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),0).toString();
         if(Sequel.mengedittf("referensi_mobilejkn_bpjs","nobooking=?","status='Checkin',validasi=now()",1,new String[]{
             tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),14).toString()
         })==true){
             Sequel.meghapus("referensi_mobilejkn_bpjs_batal","nobooking",tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),14).toString());
-            tampil();
+            // Seragamkan dengan Check-in di DlgReg: jam registrasi = jam Check-in
+            Sequel.queryu("update reg_periksa set jam_reg=current_time() where no_rawat=?", noRawatCheckin);
+            runBackground(() ->tampil());
         }
     }//GEN-LAST:event_BtnCheckinActionPerformed
 
@@ -515,7 +665,7 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
             tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),14).toString()
         })==true){
             Sequel.meghapus("referensi_mobilejkn_bpjs_batal","nobooking",tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),14).toString());
-            tampil();
+            runBackground(() ->tampil());
         }
     }//GEN-LAST:event_BtnBelumActionPerformed
 
@@ -524,6 +674,31 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
             BtnBelumActionPerformed(null);
         }else{Valid.pindah(evt, BtnCheckin, BtnBatal);}
     }//GEN-LAST:event_BtnBelumKeyPressed
+
+    private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }  
+    }//GEN-LAST:event_formWindowOpened
 
     /**
     * @param args the command line arguments
@@ -552,6 +727,9 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
     private widget.Tanggal DTPCari1;
     private widget.Tanggal DTPCari2;
     private widget.Label LCount;
+    private widget.Label LBelum;
+    private widget.Label LCheckin;
+    private widget.Label LBatal;
     private widget.ScrollPane Scroll;
     private widget.TextBox TCari;
     private widget.InternalFrame internalFrame1;
@@ -567,6 +745,11 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
 
     private void tampil() {
         Valid.tabelKosong(tabMode);
+        SwingUtilities.invokeLater(() -> {
+            LBelum.setText("Belum : 0");
+            LCheckin.setText("Checkin : 0");
+            LBatal.setText("Batal : 0");
+        });
         try{
             ps=koneksi.prepareStatement(
                    "SELECT referensi_mobilejkn_bpjs.no_rawat,referensi_mobilejkn_bpjs.norm,pasien.nm_pasien,referensi_mobilejkn_bpjs.nohp,referensi_mobilejkn_bpjs.nomorkartu,"+
@@ -594,7 +777,18 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
                 }
                     
                 rs=ps.executeQuery();
+                int jmlBelum=0, jmlCheckin=0, jmlBatal=0;
                 while(rs.next()){
+                    String st=rs.getString("status");
+                    if(st!=null){
+                        if(st.equalsIgnoreCase("Belum")){
+                            jmlBelum++;
+                        }else if(st.equalsIgnoreCase("Checkin")){
+                            jmlCheckin++;
+                        }else if(st.equalsIgnoreCase("Batal")){
+                            jmlBatal++;
+                        }
+                    }
                     tabMode.addRow(new Object[]{
                         rs.getString("no_rawat"),rs.getString("norm"),rs.getString("nm_pasien"),
                         rs.getString("nohp"),rs.getString("nomorkartu"),rs.getString("nik"),
@@ -604,6 +798,12 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
                         rs.getString("status"),rs.getString("validasi"),rs.getString("nobooking")
                     });
                 }
+                final int fBelum=jmlBelum, fCheckin=jmlCheckin, fBatal=jmlBatal;
+                SwingUtilities.invokeLater(() -> {
+                    LBelum.setText("Belum : "+fBelum);
+                    LCheckin.setText("Checkin : "+fCheckin);
+                    LBatal.setText("Batal : "+fBatal);
+                });
             } catch (Exception e) {
                 System.out.println("Notif : "+e);
             } finally{
@@ -618,5 +818,37 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
             System.out.println("Notifikasi : "+e);
         }
         LCount.setText(""+tabMode.getRowCount());
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

@@ -9,6 +9,7 @@ import fungsi.akses;
 import fungsi.koneksiDB;
 import fungsi.sekuel;
 import fungsi.validasi;
+import java.awt.Font;
 import java.awt.Cursor;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -22,6 +23,8 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import javax.swing.Timer;
+import javax.swing.JFrame;
+
 
 /**
  *
@@ -33,13 +36,16 @@ public class frmUtama extends javax.swing.JFrame {
     private final sekuel Sequel=new sekuel();
     private PreparedStatement ps;
     private ResultSet rs;
+    private boolean isFullScreen = false;
     /**
      * Creates new form frmUtama
      */
     public frmUtama() {
         initComponents();
-        this.setExtendedState(MAXIMIZED_BOTH);
-        
+        // Ukuran default
+        this.setSize(575, 580);
+        this.setLocationRelativeTo(null); // Tampil di tengah layar
+        updateFontLabelNomor();
         jam();
     }
 
@@ -56,6 +62,7 @@ public class frmUtama extends javax.swing.JFrame {
         BtnCetak = new widget.Button();
         LabelNomor = new widget.Label();
         LabelTanggal = new widget.Label();
+        btnMode = new widget.Button();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         setTitle("SIMKES Khanza Cetak Antrian Loket");
@@ -69,10 +76,12 @@ public class frmUtama extends javax.swing.JFrame {
         internalFrame1.setWarnaBawah(new java.awt.Color(0, 130, 0));
         internalFrame1.setLayout(new java.awt.BorderLayout());
 
-        BtnCetak.setForeground(new java.awt.Color(255, 255, 51));
+        BtnCetak.setBackground(new java.awt.Color(255, 163, 253));
+        BtnCetak.setForeground(new java.awt.Color(255, 255, 255));
         BtnCetak.setText("Cetak");
         BtnCetak.setFont(new java.awt.Font("Tahoma", 1, 80)); // NOI18N
         BtnCetak.setGlassColor(new java.awt.Color(255, 255, 204));
+        BtnCetak.setOpaque(true);
         BtnCetak.setPreferredSize(new java.awt.Dimension(158, 125));
         BtnCetak.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -81,17 +90,34 @@ public class frmUtama extends javax.swing.JFrame {
         });
         internalFrame1.add(BtnCetak, java.awt.BorderLayout.PAGE_END);
 
-        LabelNomor.setForeground(new java.awt.Color(255, 255, 255));
+        LabelNomor.setBackground(new java.awt.Color(255, 249, 191));
+        LabelNomor.setForeground(new java.awt.Color(0, 0, 0));
         LabelNomor.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         LabelNomor.setText("001");
         LabelNomor.setFont(new java.awt.Font("Tahoma", 0, 350)); // NOI18N
+        LabelNomor.setOpaque(true);
         internalFrame1.add(LabelNomor, java.awt.BorderLayout.CENTER);
 
-        LabelTanggal.setForeground(new java.awt.Color(255, 255, 51));
+        LabelTanggal.setBackground(new java.awt.Color(203, 157, 240));
+        LabelTanggal.setForeground(new java.awt.Color(255, 255, 255));
         LabelTanggal.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         LabelTanggal.setText("Antrian Loket Pendaftaran Tanggal :");
-        LabelTanggal.setFont(new java.awt.Font("Tahoma", 0, 30)); // NOI18N
+        LabelTanggal.setFont(new java.awt.Font("Tahoma", 1, 24)); // NOI18N
+        LabelTanggal.setOpaque(true);
         internalFrame1.add(LabelTanggal, java.awt.BorderLayout.PAGE_START);
+
+        btnMode.setBackground(new java.awt.Color(255, 249, 191));
+        btnMode.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+        btnMode.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/exit-full-screen_17692141.png"))); // NOI18N
+        btnMode.setText("Mini");
+        btnMode.setFocusPainted(false);
+        btnMode.setOpaque(true);
+        btnMode.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnModeActionPerformed(evt);
+            }
+        });
+        internalFrame1.add(btnMode, java.awt.BorderLayout.LINE_END);
 
         getContentPane().add(internalFrame1, java.awt.BorderLayout.CENTER);
 
@@ -99,7 +125,26 @@ public class frmUtama extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void BtnCetakActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCetakActionPerformed
-        if(Sequel.menyimpantf("antriloketcetak","current_date(),current_time(),'"+LabelNomor.getText()+"'","Nomor Antrian")==true){
+        // INSERT menyebut nama kolom secara eksplisit supaya tetap aman walau tabel antriloketcetak
+        // ditambah kolom lain (mis. jam_panggil & no_rawat untuk bridging antrean Mobile JKN).
+        String nomorCetak = "";
+        boolean tersimpan = false;
+        for(int percobaan = 0; percobaan < 3 && !tersimpan; percobaan++){
+            nomorCetak = LabelNomor.getText();
+            try (PreparedStatement psIns = koneksi.prepareStatement(
+                "INSERT INTO antriloketcetak (tanggal,jam,nomor,status) "+
+                "VALUES (current_date(),current_time(),?,'belum')")) {
+                psIns.setString(1, nomorCetak);
+                psIns.executeUpdate();
+                tersimpan = true;
+            } catch (Exception e) {
+                // nomor kemungkinan sudah dipakai, ambil nomor berikutnya lalu coba lagi
+                System.out.println("Notif Nomor Antrian : "+e);
+                autonomer();
+            }
+        }
+
+        if(tersimpan){
             this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
             Map<String, Object> param = new HashMap<>();
             param.put("namars",akses.getnamars());
@@ -109,41 +154,9 @@ public class frmUtama extends javax.swing.JFrame {
             param.put("kontakrs",akses.getkontakrs());
             param.put("emailrs",akses.getemailrs());
             Valid.MyReportqry("rptAntriLoket.jasper","report","::[ Antrian Loket ]::",
-                   "select date_format(antriloketcetak.tanggal,'%d-%m-%Y') as tanggal,antriloketcetak.nomor,antriloketcetak.jam from antriloketcetak where antriloketcetak.tanggal=current_date and antriloketcetak.nomor='"+LabelNomor.getText()+"' ",param);
+                   "select date_format(antriloketcetak.tanggal,'%d-%m-%Y') as tanggal,antriloketcetak.nomor,antriloketcetak.jam from antriloketcetak where antriloketcetak.tanggal=current_date and antriloketcetak.nomor='"+nomorCetak+"' ",param);
             this.setCursor(Cursor.getDefaultCursor());
             autonomer();
-        }else{
-            autonomer();
-            if(Sequel.menyimpantf("antriloketcetak","current_date(),current_time(),'"+LabelNomor.getText()+"'","Nomor Antrian")==true){
-                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-                Map<String, Object> param = new HashMap<>();
-                param.put("namars",akses.getnamars());
-                param.put("alamatrs",akses.getalamatrs());
-                param.put("kotars",akses.getkabupatenrs());
-                param.put("propinsirs",akses.getpropinsirs());
-                param.put("kontakrs",akses.getkontakrs());
-                param.put("emailrs",akses.getemailrs());
-                Valid.MyReportqry("rptAntriLoket.jasper","report","::[ Antrian Loket ]::",
-                       "select date_format(antriloketcetak.tanggal,'%d-%m-%Y') as tanggal,antriloketcetak.nomor,antriloketcetak.jam from antriloketcetak where antriloketcetak.tanggal=current_date and antriloketcetak.nomor='"+LabelNomor.getText()+"' ",param);
-                this.setCursor(Cursor.getDefaultCursor());
-                autonomer();
-            }else{
-                autonomer();
-                if(Sequel.menyimpantf("antriloketcetak","current_date(),current_time(),'"+LabelNomor.getText()+"'","Nomor Antrian")==true){
-                    this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-                    Map<String, Object> param = new HashMap<>();
-                    param.put("namars",akses.getnamars());
-                    param.put("alamatrs",akses.getalamatrs());
-                    param.put("kotars",akses.getkabupatenrs());
-                    param.put("propinsirs",akses.getpropinsirs());
-                    param.put("kontakrs",akses.getkontakrs());
-                    param.put("emailrs",akses.getemailrs());
-                    Valid.MyReportqry("rptAntriLoket.jasper","report","::[ Antrian Loket ]::",
-                           "select date_format(antriloketcetak.tanggal,'%d-%m-%Y') as tanggal,antriloketcetak.nomor,antriloketcetak.jam from antriloketcetak where antriloketcetak.tanggal=current_date and antriloketcetak.nomor='"+LabelNomor.getText()+"' ",param);
-                    this.setCursor(Cursor.getDefaultCursor());
-                    autonomer();
-                }
-            }
         }
     }//GEN-LAST:event_BtnCetakActionPerformed
 
@@ -175,6 +188,36 @@ public class frmUtama extends javax.swing.JFrame {
             System.out.println("Notifikasi : Silahkan Set Aplikasi "+e);
         }
     }//GEN-LAST:event_formWindowOpened
+
+    private void updateFontLabelNomor() {
+        int tinggiFrame = this.getHeight();
+
+        int fontSizeNomor = tinggiFrame / 3;     // Untuk angka besar (001, 002, dst)
+        int fontSizeTanggal = tinggiFrame / 30;  // Ukuran lebih kecil untuk tanggal
+
+        LabelNomor.setFont(new Font("SansSerif", Font.BOLD, fontSizeNomor));
+        LabelTanggal.setFont(new Font("SansSerif", Font.BOLD, fontSizeTanggal));
+    }
+    
+    private void toggleFullScreen() {
+        if (!isFullScreen) {
+            this.setExtendedState(JFrame.MAXIMIZED_BOTH);
+            btnMode.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/full-screen_9534078.png")));
+            btnMode.setText("Full");
+            updateFontLabelNomor();
+        } else {
+            this.setSize(575, 588);
+            this.setLocationRelativeTo(null);
+            btnMode.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/exit-full-screen_17692141.png"))); 
+            btnMode.setText("Mini");
+            updateFontLabelNomor();
+        }
+        isFullScreen = !isFullScreen;
+    }
+    
+    private void btnModeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnModeActionPerformed
+        toggleFullScreen();// TODO add your handling code here:
+    }//GEN-LAST:event_btnModeActionPerformed
 
     /**
      * @param args the command line arguments
@@ -216,6 +259,7 @@ public class frmUtama extends javax.swing.JFrame {
     private widget.Button BtnCetak;
     private widget.Label LabelNomor;
     private widget.Label LabelTanggal;
+    private widget.Button btnMode;
     private widget.InternalFrame internalFrame1;
     // End of variables declaration//GEN-END:variables
     private void jam(){

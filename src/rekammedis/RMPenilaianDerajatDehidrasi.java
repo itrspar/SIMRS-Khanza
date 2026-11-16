@@ -16,6 +16,7 @@ import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.sql.Connection;
@@ -26,9 +27,14 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -47,7 +53,9 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;
     private int i=0;    
-    private DlgCariDokter dokter=new DlgCariDokter(null,false);
+    private DlgCariDokter dokter;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
     private String finger="";
     private String TANGGALMUNDUR="yes";
     /** Creates new form DlgRujuk
@@ -60,9 +68,9 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         setSize(628,674);
 
         tabMode=new DefaultTableModel(null,new Object[]{
-            "No.Rawat","No.R.M.","Nama Pasien","Tgl.Lahir","JK","Tanggal","Penilaian 1","N.P. 1",
-            "Penilaian 2","N.P. 2","Penilaian 3","N.P. 3","Penilaian 4","N.P. 4","Penilaian 5","N.P. 5",
-            "Penilaian 6","N.P. 6","Total","Hasil Penilaian","Kode Dokter","Nama Dokter"
+            "No.Rawat","No.R.M.","Nama Pasien","Tgl.Lahir","JK","Tanggal","Pengkajian 1","N.P. 1",
+            "Pengkajian 2","N.P. 2","Pengkajian 3","N.P. 3","Pengkajian 4","N.P. 4","Pengkajian 5","N.P. 5",
+            "Pengkajian 6","N.P. 6","Total","Hasil Pengkajian","Kode Dokter","Nama Dokter"
         }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -85,37 +93,37 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
             }else if(i==4){
                 column.setPreferredWidth(25);
             }else if(i==5){
-                column.setPreferredWidth(124);
+                column.setPreferredWidth(115);
             }else if(i==6){
-                column.setPreferredWidth(124);
+                column.setPreferredWidth(180);
             }else if(i==7){
                 column.setPreferredWidth(40);
             }else if(i==8){
-                column.setPreferredWidth(124);
+                column.setPreferredWidth(80);
             }else if(i==9){
                 column.setPreferredWidth(40);
             }else if(i==10){
-                column.setPreferredWidth(124);
+                column.setPreferredWidth(80);
             }else if(i==11){
                 column.setPreferredWidth(40);
             }else if(i==12){
-                column.setPreferredWidth(124);
+                column.setPreferredWidth(80);
             }else if(i==13){
                 column.setPreferredWidth(40);
             }else if(i==14){
-                column.setPreferredWidth(124);
+                column.setPreferredWidth(80);
             }else if(i==15){
                 column.setPreferredWidth(40);
             }else if(i==16){
-                column.setPreferredWidth(124);
+                column.setPreferredWidth(90);
             }else if(i==17){
                 column.setPreferredWidth(40);
             }else if(i==18){
-                column.setPreferredWidth(124);
+                column.setPreferredWidth(50);
             }else if(i==19){
-                column.setPreferredWidth(40);
+                column.setPreferredWidth(200);
             }else if(i==20){
-                column.setPreferredWidth(40);
+                column.setPreferredWidth(90);
             }else if(i==21){
                 column.setPreferredWidth(200);
             }
@@ -126,52 +134,6 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         KdDokter.setDocument(new batasInput((byte)20).getKata(KdDokter));
         HasilPenilaian.setDocument(new batasInput((int)200).getKata(HasilPenilaian));
         TCari.setDocument(new batasInput((int)124).getKata(TCari));
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        dokter.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(dokter.getTable().getSelectedRow()!= -1){                   
-                    KdDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
-                    NamaDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
-                }  
-                KdDokter.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
         
         ChkInput.setSelected(false);
         isForm();
@@ -236,8 +198,8 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         ChkKejadian = new widget.CekBox();
         jLabel18 = new widget.Label();
         KdDokter = new widget.TextBox();
-        NamaDokter = new widget.TextBox();
-        btnDokter = new widget.Button();
+        NmDokter = new widget.TextBox();
+        BtnDokter = new widget.Button();
         jLabel8 = new widget.Label();
         TglLahir = new widget.TextBox();
         jLabel57 = new widget.Label();
@@ -273,7 +235,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         MnPenilaianDehidrasi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         MnPenilaianDehidrasi.setForeground(new java.awt.Color(50, 50, 50));
         MnPenilaianDehidrasi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
-        MnPenilaianDehidrasi.setText("Formulir Penilaian Dehidrasi");
+        MnPenilaianDehidrasi.setText("Formulir Pengkajian Dehidrasi");
         MnPenilaianDehidrasi.setName("MnPenilaianDehidrasi"); // NOI18N
         MnPenilaianDehidrasi.setPreferredSize(new java.awt.Dimension(290, 26));
         MnPenilaianDehidrasi.addActionListener(new java.awt.event.ActionListener() {
@@ -292,8 +254,13 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
-        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Penilaian Derajat Dehidrasi Berdasarkan WHO ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
+        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Pengkajian Derajat Dehidrasi Berdasarkan WHO ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
         internalFrame1.setName("internalFrame1"); // NOI18N
         internalFrame1.setLayout(new java.awt.BorderLayout(1, 1));
@@ -459,7 +426,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "20-01-2025" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "06-02-2026" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -473,7 +440,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "20-01-2025" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "06-02-2026" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -594,7 +561,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         TPasien.setBounds(326, 10, 295, 23);
 
         Tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "20-01-2025" }));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "06-02-2026" }));
         Tanggal.setDisplayFormat("dd-MM-yyyy");
         Tanggal.setName("Tanggal"); // NOI18N
         Tanggal.setOpaque(false);
@@ -673,27 +640,27 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         FormInput.add(KdDokter);
         KdDokter.setBounds(464, 40, 104, 23);
 
-        NamaDokter.setEditable(false);
-        NamaDokter.setName("NamaDokter"); // NOI18N
-        FormInput.add(NamaDokter);
-        NamaDokter.setBounds(570, 40, 187, 23);
+        NmDokter.setEditable(false);
+        NmDokter.setName("NmDokter"); // NOI18N
+        FormInput.add(NmDokter);
+        NmDokter.setBounds(570, 40, 187, 23);
 
-        btnDokter.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
-        btnDokter.setMnemonic('2');
-        btnDokter.setToolTipText("ALt+2");
-        btnDokter.setName("btnDokter"); // NOI18N
-        btnDokter.addActionListener(new java.awt.event.ActionListener() {
+        BtnDokter.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
+        BtnDokter.setMnemonic('2');
+        BtnDokter.setToolTipText("ALt+2");
+        BtnDokter.setName("BtnDokter"); // NOI18N
+        BtnDokter.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnDokterActionPerformed(evt);
+                BtnDokterActionPerformed(evt);
             }
         });
-        btnDokter.addKeyListener(new java.awt.event.KeyAdapter() {
+        BtnDokter.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
-                btnDokterKeyPressed(evt);
+                BtnDokterKeyPressed(evt);
             }
         });
-        FormInput.add(btnDokter);
-        btnDokter.setBounds(761, 40, 28, 23);
+        FormInput.add(BtnDokter);
+        BtnDokter.setBounds(761, 40, 28, 23);
 
         jLabel8.setText("Tgl.Lahir :");
         jLabel8.setName("jLabel8"); // NOI18N
@@ -706,7 +673,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         TglLahir.setBounds(689, 10, 100, 23);
 
         jLabel57.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
-        jLabel57.setText("Item Penilaian :");
+        jLabel57.setText("Item Pengkajian :");
         jLabel57.setName("jLabel57"); // NOI18N
         FormInput.add(jLabel57);
         jLabel57.setBounds(11, 70, 130, 23);
@@ -852,7 +819,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         FormInput.add(jLabel232);
         jLabel232.setBounds(530, 120, 70, 23);
 
-        Skala6.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "< 120 x/menit", "120 -140 x/menit", "> 140 x/menit" }));
+        Skala6.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "< 120 x/menit", "120 - 140 x/menit", "> 140 x/menit" }));
         Skala6.setName("Skala6"); // NOI18N
         Skala6.addItemListener(new java.awt.event.ItemListener() {
             public void itemStateChanged(java.awt.event.ItemEvent evt) {
@@ -885,15 +852,14 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         NilaiTotal.setBounds(749, 150, 40, 23);
 
         jLabel30.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
-        jLabel30.setText("Hasil :");
+        jLabel30.setText("Hasil Pengkajian :");
         jLabel30.setName("jLabel30"); // NOI18N
         FormInput.add(jLabel30);
-        jLabel30.setBounds(11, 210, 80, 23);
+        jLabel30.setBounds(11, 210, 130, 23);
 
         scrollPane1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
         scrollPane1.setName("scrollPane1"); // NOI18N
 
-        HasilPenilaian.setEditable(false);
         HasilPenilaian.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
         HasilPenilaian.setColumns(20);
         HasilPenilaian.setRows(5);
@@ -948,7 +914,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
         if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"pasien");
-        }else if(KdDokter.getText().trim().equals("")||NamaDokter.getText().trim().equals("")){
+        }else if(KdDokter.getText().trim().equals("")||NmDokter.getText().trim().equals("")){
             Valid.textKosong(KdDokter,"Dokter");
         }else{
             if(akses.getkode().equals("Admin Utama")){
@@ -1013,7 +979,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
     private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnEditActionPerformed
         if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"pasien");
-        }else if(KdDokter.getText().trim().equals("")||NamaDokter.getText().trim().equals("")){
+        }else if(KdDokter.getText().trim().equals("")||NmDokter.getText().trim().equals("")){
             Valid.textKosong(KdDokter,"Dokter");
         }else{
             if(tbObat.getSelectedRow()>-1){
@@ -1048,7 +1014,6 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnEditKeyPressed
 
     private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
-        dokter.dispose();
         dispose();
 }//GEN-LAST:event_BtnKeluarActionPerformed
 
@@ -1073,7 +1038,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
             param.put("emailrs",akses.getemailrs());   
             param.put("logo",Sequel.cariGambar("select setting.logo from setting")); 
             if(TCari.getText().trim().equals("")){
-                Valid.MyReportqry("rptPenilaianDehidrasi.jasper","report","::[ Data Penilaian Dehidrasi ]::",
+                Valid.MyReportqry("rptPenilaianDehidrasi.jasper","report","::[ Data Pengkajian Dehidrasi ]::",
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,penilaian_dehidrasi.tanggal,"+
                     "penilaian_dehidrasi.penilaian1,penilaian_dehidrasi.penilaian_nilai1,"+
                     "penilaian_dehidrasi.penilaian2,penilaian_dehidrasi.penilaian_nilai2,"+
@@ -1089,7 +1054,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
                     "penilaian_dehidrasi.tanggal between '"+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:00' and '"+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59' "+
                     "order by penilaian_dehidrasi.tanggal",param);
             }else{
-                Valid.MyReportqry("rptPenilaianDehidrasi.jasper","report","::[ Data Penilaian Dehidrasi ]::",
+                Valid.MyReportqry("rptPenilaianDehidrasi.jasper","report","::[ Data Pengkajian Dehidrasi ]::",
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,penilaian_dehidrasi.tanggal,"+
                     "penilaian_dehidrasi.penilaian1,penilaian_dehidrasi.penilaian_nilai1,"+
                     "penilaian_dehidrasi.penilaian2,penilaian_dehidrasi.penilaian_nilai2,"+
@@ -1130,7 +1095,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -1143,13 +1108,13 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
             TCari.setText("");
-            tampil();
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -1196,20 +1161,39 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
     }//GEN-LAST:event_MenitKeyPressed
 
     private void DetikKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DetikKeyPressed
-        Valid.pindah(evt,Menit,btnDokter);
+        Valid.pindah(evt,Menit,BtnDokter);
     }//GEN-LAST:event_DetikKeyPressed
 
-    private void btnDokterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDokterActionPerformed
-        dokter.emptTeks();
+    private void BtnDokterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnDokterActionPerformed
+        if (dokter == null || !dokter.isDisplayable()) {
+            dokter=new DlgCariDokter(null,false);
+            dokter.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            dokter.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(dokter.getTable().getSelectedRow()!= -1){        
+                         KdDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
+                         NmDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                    }  
+                    BtnDokter.requestFocus();
+                    dokter=null;
+                }
+            });
+            dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            dokter.setLocationRelativeTo(internalFrame1);
+        }   
+        if (dokter == null) return;
         dokter.isCek();
-        dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        dokter.setLocationRelativeTo(internalFrame1);
+        if (dokter.isVisible()) {
+            dokter.toFront();
+            return;
+        }
         dokter.setVisible(true);
-    }//GEN-LAST:event_btnDokterActionPerformed
+    }//GEN-LAST:event_BtnDokterActionPerformed
 
-    private void btnDokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnDokterKeyPressed
+    private void BtnDokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnDokterKeyPressed
         Valid.pindah(evt,Detik,Skala1);
-    }//GEN-LAST:event_btnDokterKeyPressed
+    }//GEN-LAST:event_BtnDokterKeyPressed
 
     private void MnPenilaianDehidrasiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnPenilaianDehidrasiActionPerformed
         if(tbObat.getSelectedRow()>-1){
@@ -1223,7 +1207,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
             param.put("logo",Sequel.cariGambar("select setting.logo from setting")); 
             finger=Sequel.cariIsi("select sha1(sidikjari.sidikjari) from sidikjari inner join pegawai on pegawai.id=sidikjari.id where pegawai.nik=?",tbObat.getValueAt(tbObat.getSelectedRow(),20).toString());
             param.put("finger","Dikeluarkan di "+akses.getnamars()+", Kabupaten/Kota "+akses.getkabupatenrs()+"\nDitandatangani secara elektronik oleh "+tbObat.getValueAt(tbObat.getSelectedRow(),21).toString()+"\nID "+(finger.equals("")?tbObat.getValueAt(tbObat.getSelectedRow(),21).toString():finger)+"\n"+Tanggal.getSelectedItem());
-            Valid.MyReportqry("rptFormulirPenilaianDehidrasi.jasper","report","::[ Formulir Penilaian Dehidrasi ]::",
+            Valid.MyReportqry("rptFormulirPenilaianDehidrasi.jasper","report","::[ Formulir Pengkajian Dehidrasi ]::",
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,penilaian_dehidrasi.tanggal,"+
                     "penilaian_dehidrasi.penilaian1,penilaian_dehidrasi.penilaian_nilai1,"+
                     "penilaian_dehidrasi.penilaian2,penilaian_dehidrasi.penilaian_nilai2,"+
@@ -1251,7 +1235,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
     }//GEN-LAST:event_Skala1ItemStateChanged
 
     private void Skala1KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Skala1KeyPressed
-        Valid.pindah(evt,btnDokter,Skala2);
+        Valid.pindah(evt,BtnDokter,Skala2);
     }//GEN-LAST:event_Skala1KeyPressed
 
     private void Skala2ItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_Skala2ItemStateChanged
@@ -1333,6 +1317,31 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         Valid.pindah2(evt,NilaiTotal,BtnSimpan);
     }//GEN-LAST:event_HasilPenilaianKeyPressed
 
+    private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
+
     /**
     * @param args the command line arguments
     */
@@ -1353,6 +1362,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
     private widget.Button BtnAll;
     private widget.Button BtnBatal;
     private widget.Button BtnCari;
+    private widget.Button BtnDokter;
     private widget.Button BtnEdit;
     private widget.Button BtnHapus;
     private widget.Button BtnKeluar;
@@ -1371,7 +1381,6 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
     private widget.Label LCount;
     private widget.ComboBox Menit;
     private javax.swing.JMenuItem MnPenilaianDehidrasi;
-    private widget.TextBox NamaDokter;
     private widget.TextBox Nilai1;
     private widget.TextBox Nilai2;
     private widget.TextBox Nilai3;
@@ -1379,6 +1388,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
     private widget.TextBox Nilai5;
     private widget.TextBox Nilai6;
     private widget.TextBox NilaiTotal;
+    private widget.TextBox NmDokter;
     private javax.swing.JPanel PanelInput;
     private widget.ScrollPane Scroll;
     private widget.ComboBox Skala1;
@@ -1394,7 +1404,6 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
     private widget.Tanggal Tanggal;
     private widget.TextBox TanggalRegistrasi;
     private widget.TextBox TglLahir;
-    private widget.Button btnDokter;
     private widget.InternalFrame internalFrame1;
     private widget.Label jLabel16;
     private widget.Label jLabel18;
@@ -1424,10 +1433,10 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
     
-    public void tampil() {
+    private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
-            if(TCari.getText().toString().trim().equals("")){
+            if(TCari.getText().trim().equals("")){
                 ps=koneksi.prepareStatement(
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,penilaian_dehidrasi.tanggal,"+
                     "penilaian_dehidrasi.penilaian1,penilaian_dehidrasi.penilaian_nilai1,"+
@@ -1461,7 +1470,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
             }
                 
             try {
-                if(TCari.getText().toString().trim().equals("")){
+                if(TCari.getText().trim().equals("")){
                     ps.setString(1,Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:00");
                     ps.setString(2,Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59");
                 }else{
@@ -1476,8 +1485,8 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
                     
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode.addRow(new String[]{
-                        rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("tgl_lahir"),rs.getString("jk"),rs.getString("tanggal"),
+                    tabMode.addRow(new Object[]{
+                        rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getDate("tgl_lahir"),rs.getString("jk"),rs.getString("tanggal"),
                         rs.getString("penilaian1"),rs.getString("penilaian_nilai1"),rs.getString("penilaian2"),rs.getString("penilaian_nilai2"),
                         rs.getString("penilaian3"),rs.getString("penilaian_nilai3"),rs.getString("penilaian4"),rs.getString("penilaian_nilai4"),
                         rs.getString("penilaian5"),rs.getString("penilaian_nilai5"),rs.getString("penilaian6"),rs.getString("penilaian_nilai6"),
@@ -1516,7 +1525,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         Skala6.setSelectedIndex(0);
         Nilai6.setText("1");
         NilaiTotal.setText("6");
-        HasilPenilaian.setText("");
+        HasilPenilaian.setText("Interpretasi : Tanpa Dehidrasi");
         Skala1.requestFocus();
     } 
 
@@ -1585,6 +1594,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         isRawat();
         ChkInput.setSelected(true);
         isForm();
+        runBackground(() ->tampil());
     }
     
     private void isForm(){
@@ -1596,7 +1606,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
                 ChkInput.setVisible(true);
             }else{
                 ChkInput.setVisible(false);
-                PanelInput.setPreferredSize(new Dimension(WIDTH,internalFrame1.getHeight()-172));
+                PanelInput.setPreferredSize(new Dimension(WIDTH,internalFrame1.getHeight()-175));
                 FormInput.setVisible(true);      
                 ChkInput.setVisible(true);
             }
@@ -1615,10 +1625,10 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
         BtnPrint.setEnabled(akses.getpenilaian_derajat_dehidrasi()); 
         if(akses.getjml2()>=1){
             KdDokter.setEditable(false);
-            btnDokter.setEnabled(false);
+            BtnDokter.setEnabled(false);
             KdDokter.setText(akses.getkode());
-            NamaDokter.setText(dokter.tampil3(KdDokter.getText()));
-            if(NamaDokter.getText().equals("")){
+            NmDokter.setText(Sequel.CariDokter(KdDokter.getText()));
+            if(NmDokter.getText().equals("")){
                 KdDokter.setText("");
                 JOptionPane.showMessageDialog(null,"User login bukan dokter...!!");
             }
@@ -1722,7 +1732,7 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
             tbObat.setValueAt(NilaiTotal.getText(),tbObat.getSelectedRow(),18);
             tbObat.setValueAt(HasilPenilaian.getText(),tbObat.getSelectedRow(),19);
             tbObat.setValueAt(KdDokter.getText(),tbObat.getSelectedRow(),20);
-            tbObat.setValueAt(NamaDokter.getText(),tbObat.getSelectedRow(),21);
+            tbObat.setValueAt(NmDokter.getText(),tbObat.getSelectedRow(),21);
             emptTeks();
         }
     }
@@ -1741,20 +1751,13 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
     
     private void isTotalDerajat() {
         try {
-            // Menghitung total nilai
-            int total = Integer.parseInt(Nilai1.getText())
-                      + Integer.parseInt(Nilai2.getText())
-                      + Integer.parseInt(Nilai3.getText())
-                      + Integer.parseInt(Nilai4.getText())
-                      + Integer.parseInt(Nilai5.getText())
-                      + Integer.parseInt(Nilai6.getText());
-
-            NilaiTotal.setText(String.valueOf(total));
-            if (total >= 13) {
+            i = Integer.parseInt(Nilai1.getText())+Integer.parseInt(Nilai2.getText())+Integer.parseInt(Nilai3.getText())+Integer.parseInt(Nilai4.getText())+Integer.parseInt(Nilai5.getText())+Integer.parseInt(Nilai6.getText());
+            NilaiTotal.setText(String.valueOf(i));
+            if (i >= 13) {
                 HasilPenilaian.setText("Interpretasi : Dehidrasi Berat");
-            } else if (total >= 7 && total <= 12) {
+            } else if (i >= 7 && i <= 12) {
                 HasilPenilaian.setText("Interpretasi : Dehidrasi Ringan-Sedang");
-            } else if (total < 7) {
+            } else if (i < 7) {
                 HasilPenilaian.setText("Interpretasi : Tanpa Dehidrasi");
             }
         } catch (NumberFormatException e) {
@@ -1771,14 +1774,46 @@ public final class RMPenilaianDerajatDehidrasi extends javax.swing.JDialog {
             Skala5.getSelectedItem().toString(),Nilai5.getText(),Skala6.getSelectedItem().toString(),Nilai6.getText(),
             NilaiTotal.getText(),HasilPenilaian.getText(),KdDokter.getText()
         })==true){
-            tabMode.addRow(new String[]{
+            tabMode.addRow(new Object[]{
                 TNoRw.getText(),TNoRM.getText(),TPasien.getText(),TglLahir.getText(),JK.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
                 Skala1.getSelectedItem().toString(),Nilai1.getText(),Skala2.getSelectedItem().toString(),Nilai2.getText(),Skala3.getSelectedItem().toString(),Nilai3.getText(),
                 Skala4.getSelectedItem().toString(),Nilai4.getText(),Skala5.getSelectedItem().toString(),Nilai5.getText(),Skala6.getSelectedItem().toString(),Nilai6.getText(),
-                NilaiTotal.getText(),HasilPenilaian.getText(),KdDokter.getText(),NamaDokter.getText()
+                NilaiTotal.getText(),HasilPenilaian.getText(),KdDokter.getText(),NmDokter.getText()
             });
             emptTeks();
             LCount.setText(""+tabMode.getRowCount());
         }  
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

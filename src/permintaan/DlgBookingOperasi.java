@@ -6,10 +6,12 @@ import fungsi.koneksiDB;
 import fungsi.sekuel;
 import fungsi.validasi;
 import fungsi.akses;
+import fungsi.lokasidepoutama;
 import inventory.DlgPeresepanDokter;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.sql.Connection;
@@ -18,19 +20,28 @@ import java.sql.ResultSet;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 import kepegawaian.DlgCariDokter;
 import keuangan.DlgCariDaftarOperasi;
+import permintaan.DlgPermintaanLaboratorium;
 import rekammedis.RMCatatanAnastesiSedasi;
+import rekammedis.RMCatatanPengkajianPaskaOperasi;
 import rekammedis.RMChecklistPostOperasi;
 import rekammedis.RMChecklistPreOperasi;
+import rekammedis.RMDataCatatanObservasiRuangOperasi;
 import rekammedis.RMMonitoringAldrettePascaAnestesi;
 import rekammedis.RMMonitoringBromagePascaAnestesi;
 import rekammedis.RMMonitoringStewardPascaAnestesi;
+import rekammedis.RMPenandaanAreaOperasi;
 import rekammedis.RMPenilaianPreAnastesi;
 import rekammedis.RMPenilaianPreInduksi;
 import rekammedis.RMPenilaianPreOperasi;
@@ -40,8 +51,16 @@ import rekammedis.RMSignInSebelumAnastesi;
 import rekammedis.RMSignOutSebelumMenutupLuka;
 import rekammedis.RMTimeOutSebelumInsisi;
 import rekammedis.RMTransferPasienAntarRuang;
+import rekammedis.RMLaporanOperasi;
+import rekammedis.RMDataCatatanMonitoringPascaAnastesi;
+import rekammedis.RMDataCatatanMonitoringIntraAnastesi;
 import setting.DlgCariRuangOperasi;
 import simrskhanza.DlgTagihanOperasi;
+import java.text.SimpleDateFormat;
+import rekammedis.RMAsesmenKeperawatanPerioperatif;
+import rekammedis.RMChecklistKesiapanAnestesi;
+import rekammedis.RMFormRobsonKlasifikasi;
+import rekammedis.DlgPemberianObatPasien;
 
 /**
  *
@@ -52,14 +71,15 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
     private Connection koneksi=koneksiDB.condb();
     private sekuel Sequel=new sekuel();
     private validasi Valid=new validasi();
-    private PreparedStatement ps;
+    private PreparedStatement ps,psbooking;
+	private DlgCariDokter dokter;
+    private DlgCariDaftarOperasi operasi;
+    private DlgCariRuangOperasi ruangok;
     private ResultSet rs;
     private int i=0;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
     private String status="",bangsal="",lokasistok="",kamar="",diagnosa="",order="",kelas="",penjab="",norawatibu="",posisi="",DEPOAKTIFOBAT="",norm="";
-    private DlgCariDokter dokter=new DlgCariDokter(null,false);
-    private DlgCariRuangOperasi ruangok=new DlgCariRuangOperasi(null,false);
-    private DlgCariDaftarOperasi operasi=new DlgCariDaftarOperasi(null,false);
-    
     
 
     /** Creates new form DlgPemberianInfus
@@ -131,97 +151,9 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         TNoRw.setDocument(new batasInput((byte)17).getKata(TNoRw));
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
         KdDokter.setDocument(new batasInput((byte)3).getKata(KdDokter));
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        } 
         
         ChkInput.setSelected(false);
         isForm();
-        
-        dokter.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {;}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(dokter.getTable().getSelectedRow()!= -1){                    
-                    KdDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
-                    NmDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        ruangok.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {;}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(ruangok.getTable().getSelectedRow()!= -1){                    
-                    KdRuangOperasi.setText(ruangok.getTable().getValueAt(ruangok.getTable().getSelectedRow(),0).toString());
-                    NmRuangOperasi.setText(ruangok.getTable().getValueAt(ruangok.getTable().getSelectedRow(),1).toString());
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        operasi.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {;}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(operasi.getTable().getSelectedRow()!= -1){                    
-                    KdOperasi.setText(operasi.getTable().getValueAt(operasi.getTable().getSelectedRow(),0).toString());
-                    NmOperasi.setText(operasi.getTable().getValueAt(operasi.getTable().getSelectedRow(),1).toString());
-                }
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
         
         ChkAccor.setSelected(false);
         isMenu();
@@ -273,6 +205,10 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         DTPCari3 = new widget.Tanggal();
         jLabel25 = new widget.Label();
         DTPCari4 = new widget.Tanggal();
+        R5 = new widget.RadioButton();
+        DTPCari5 = new widget.Tanggal();
+        jLabel26 = new widget.Label();
+        DTPCari6 = new widget.Tanggal();
         PanelInput = new javax.swing.JPanel();
         ChkInput = new widget.CekBox();
         FormInput = new widget.PanelBiasa();
@@ -326,6 +262,15 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         BtnSkorAldrettePascaAnestesi = new widget.Button();
         BtnSkorStewardPascaAnestesi = new widget.Button();
         BtnSkorBromagePascaAnestesi = new widget.Button();
+        BtnPenandaanOperasi = new widget.Button();
+        BtnPengkajianPaskaOperasi = new widget.Button();
+        BtnMonitoringPascaAnastesi = new widget.Button();
+        BtnMonitoringIntraAnastesi = new widget.Button();
+        BtnCatatanObservasiRuangOperasi = new widget.Button();
+        BtnAssKepOpe = new widget.Button();
+        BtnChecklistKesiapanAnestesi = new widget.Button();
+        BtnKlasifikasiRobson = new widget.Button();
+        BtnPemberianObat = new widget.Button();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
@@ -343,7 +288,7 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         Scroll.setName("Scroll"); // NOI18N
         Scroll.setOpaque(true);
 
-        tbObat.setAutoCreateRowSorter(true);
+        tbObat.setAutoCreateRowSorter(false);
         tbObat.setToolTipText("Silahkan klik untuk memilih data yang mau diedit ataupun dihapus");
         tbObat.setName("tbObat"); // NOI18N
         tbObat.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -548,7 +493,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         panelCari.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 2, 9));
 
         buttonGroup1.add(R1);
-        R1.setSelected(true);
         R1.setText("Menunggu");
         R1.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         R1.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
@@ -557,6 +501,7 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         panelCari.add(R1);
 
         buttonGroup1.add(R2);
+        R2.setSelected(true);
         R2.setText("Tanggal :");
         R2.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         R2.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
@@ -564,7 +509,7 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         R2.setPreferredSize(new java.awt.Dimension(90, 23));
         panelCari.add(R2);
 
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "22-10-2024" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "08-04-2026" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -587,7 +532,7 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         jLabel22.setPreferredSize(new java.awt.Dimension(30, 23));
         panelCari.add(jLabel22);
 
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "22-10-2024" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "08-04-2026" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -615,7 +560,7 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         R3.setPreferredSize(new java.awt.Dimension(75, 23));
         panelCari.add(R3);
 
-        DTPCari3.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "22-10-2024" }));
+        DTPCari3.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "08-04-2026" }));
         DTPCari3.setDisplayFormat("dd-MM-yyyy");
         DTPCari3.setName("DTPCari3"); // NOI18N
         DTPCari3.setOpaque(false);
@@ -638,7 +583,7 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         jLabel25.setPreferredSize(new java.awt.Dimension(30, 23));
         panelCari.add(jLabel25);
 
-        DTPCari4.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "22-10-2024" }));
+        DTPCari4.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "08-04-2026" }));
         DTPCari4.setDisplayFormat("dd-MM-yyyy");
         DTPCari4.setName("DTPCari4"); // NOI18N
         DTPCari4.setOpaque(false);
@@ -654,6 +599,59 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
             }
         });
         panelCari.add(DTPCari4);
+
+        buttonGroup1.add(R5);
+        R5.setText("Batal :");
+        R5.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        R5.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        R5.setName("R5"); // NOI18N
+        R5.setPreferredSize(new java.awt.Dimension(122, 23));
+        R5.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                R5ActionPerformed(evt);
+            }
+        });
+        panelCari.add(R5);
+
+        DTPCari5.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "08-04-2026" }));
+        DTPCari5.setDisplayFormat("dd-MM-yyyy");
+        DTPCari5.setName("DTPCari5"); // NOI18N
+        DTPCari5.setOpaque(false);
+        DTPCari5.setPreferredSize(new java.awt.Dimension(90, 23));
+        DTPCari5.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                DTPCari5ItemStateChanged(evt);
+            }
+        });
+        DTPCari5.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                DTPCari5KeyPressed(evt);
+            }
+        });
+        panelCari.add(DTPCari5);
+
+        jLabel26.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        jLabel26.setText("s.d");
+        jLabel26.setName("jLabel26"); // NOI18N
+        jLabel26.setPreferredSize(new java.awt.Dimension(30, 23));
+        panelCari.add(jLabel26);
+
+        DTPCari6.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "08-04-2026" }));
+        DTPCari6.setDisplayFormat("dd-MM-yyyy");
+        DTPCari6.setName("DTPCari6"); // NOI18N
+        DTPCari6.setOpaque(false);
+        DTPCari6.setPreferredSize(new java.awt.Dimension(90, 23));
+        DTPCari6.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                DTPCari6ItemStateChanged(evt);
+            }
+        });
+        DTPCari6.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                DTPCari6KeyPressed(evt);
+            }
+        });
+        panelCari.add(DTPCari6);
 
         jPanel3.add(panelCari, java.awt.BorderLayout.PAGE_START);
 
@@ -721,7 +719,7 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         TPasien.setBounds(195, 10, 208, 23);
 
         DTPTgl.setForeground(new java.awt.Color(50, 70, 50));
-        DTPTgl.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "22-10-2024" }));
+        DTPTgl.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "08-04-2026" }));
         DTPTgl.setDisplayFormat("dd-MM-yyyy");
         DTPTgl.setName("DTPTgl"); // NOI18N
         DTPTgl.setOpaque(false);
@@ -733,7 +731,7 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         FormInput.add(DTPTgl);
         DTPTgl.setBounds(73, 40, 90, 23);
 
-        Status.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Menunggu", "Proses Operasi", "Selesai" }));
+        Status.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Menunggu", "Proses Operasi", "Selesai", "Batal" }));
         Status.setName("Status"); // NOI18N
         Status.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -951,16 +949,16 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         ScrollMenu.setBorder(null);
         ScrollMenu.setName("ScrollMenu"); // NOI18N
         ScrollMenu.setOpaque(true);
+        ScrollMenu.setPreferredSize(new java.awt.Dimension(100, 300));
 
         FormMenu.setBackground(new java.awt.Color(255, 255, 255));
         FormMenu.setBorder(null);
         FormMenu.setName("FormMenu"); // NOI18N
-        FormMenu.setPreferredSize(new java.awt.Dimension(115, 440));
+        FormMenu.setPreferredSize(new java.awt.Dimension(120, 670));
         FormMenu.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 1, 1));
 
         BtnKamarInap.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnKamarInap.setText("Kamar Inap");
-        BtnKamarInap.setFocusPainted(false);
         BtnKamarInap.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnKamarInap.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnKamarInap.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -977,7 +975,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnPermintaanLab.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnPermintaanLab.setText("Permintaan Lab");
-        BtnPermintaanLab.setFocusPainted(false);
         BtnPermintaanLab.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnPermintaanLab.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnPermintaanLab.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -994,7 +991,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnRiwayatPasien.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnRiwayatPasien.setText("Riwayat Perawatan");
-        BtnRiwayatPasien.setFocusPainted(false);
         BtnRiwayatPasien.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnRiwayatPasien.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnRiwayatPasien.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1011,7 +1007,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnPenilaianPreInduksi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnPenilaianPreInduksi.setText("Penilaian Pre Induksi");
-        BtnPenilaianPreInduksi.setFocusPainted(false);
         BtnPenilaianPreInduksi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnPenilaianPreInduksi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnPenilaianPreInduksi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1028,7 +1023,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnChecklistPreOperasi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnChecklistPreOperasi.setText("Check List Pre Operasi");
-        BtnChecklistPreOperasi.setFocusPainted(false);
         BtnChecklistPreOperasi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnChecklistPreOperasi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnChecklistPreOperasi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1045,7 +1039,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnSignInSebelumAnestesi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnSignInSebelumAnestesi.setText("Sign-In Sebelum Anestesi");
-        BtnSignInSebelumAnestesi.setFocusPainted(false);
         BtnSignInSebelumAnestesi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnSignInSebelumAnestesi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnSignInSebelumAnestesi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1062,7 +1055,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnTimeOutSebelumInsisi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnTimeOutSebelumInsisi.setText("Time-Out Sebelum Insisi");
-        BtnTimeOutSebelumInsisi.setFocusPainted(false);
         BtnTimeOutSebelumInsisi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnTimeOutSebelumInsisi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnTimeOutSebelumInsisi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1079,7 +1071,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnSignOutSebelumMenutupLuka.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnSignOutSebelumMenutupLuka.setText("Sign-Out Sebelum Menutup Luka");
-        BtnSignOutSebelumMenutupLuka.setFocusPainted(false);
         BtnSignOutSebelumMenutupLuka.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnSignOutSebelumMenutupLuka.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnSignOutSebelumMenutupLuka.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1096,7 +1087,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnChecklistPostOperasi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnChecklistPostOperasi.setText("Check List Post Operasi");
-        BtnChecklistPostOperasi.setFocusPainted(false);
         BtnChecklistPostOperasi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnChecklistPostOperasi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnChecklistPostOperasi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1113,7 +1103,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnPreOperasi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnPreOperasi.setText("Penilaian Pre Operasi");
-        BtnPreOperasi.setFocusPainted(false);
         BtnPreOperasi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnPreOperasi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnPreOperasi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1130,7 +1119,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnCatatanAnastesiSedasi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnCatatanAnastesiSedasi.setText("Catatan Anestesi-Sedasi");
-        BtnCatatanAnastesiSedasi.setFocusPainted(false);
         BtnCatatanAnastesiSedasi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnCatatanAnastesiSedasi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnCatatanAnastesiSedasi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1147,7 +1135,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnPreAnastesi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnPreAnastesi.setText("Penilaian Pre Anestesi");
-        BtnPreAnastesi.setFocusPainted(false);
         BtnPreAnastesi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnPreAnastesi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnPreAnastesi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1163,8 +1150,7 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
         FormMenu.add(BtnPreAnastesi);
 
         BtnTagihanOperasi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
-        BtnTagihanOperasi.setText("Tagihan Operasi/VK");
-        BtnTagihanOperasi.setFocusPainted(false);
+        BtnTagihanOperasi.setText("Tagihan & Lap Operasi / VK");
         BtnTagihanOperasi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnTagihanOperasi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnTagihanOperasi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1181,7 +1167,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnObatBhp.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnObatBhp.setText("Permintaan Resep");
-        BtnObatBhp.setFocusPainted(false);
         BtnObatBhp.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnObatBhp.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnObatBhp.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1198,7 +1183,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnTransferAntarRuang.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnTransferAntarRuang.setText("Transfer Antar Ruang");
-        BtnTransferAntarRuang.setFocusPainted(false);
         BtnTransferAntarRuang.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnTransferAntarRuang.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnTransferAntarRuang.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1215,7 +1199,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnSkorAldrettePascaAnestesi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnSkorAldrettePascaAnestesi.setText("Skor Aldrette Pasca Anestesi");
-        BtnSkorAldrettePascaAnestesi.setFocusPainted(false);
         BtnSkorAldrettePascaAnestesi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnSkorAldrettePascaAnestesi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnSkorAldrettePascaAnestesi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1232,7 +1215,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnSkorStewardPascaAnestesi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnSkorStewardPascaAnestesi.setText("Skor Steward Pasca Anestesi");
-        BtnSkorStewardPascaAnestesi.setFocusPainted(false);
         BtnSkorStewardPascaAnestesi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnSkorStewardPascaAnestesi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnSkorStewardPascaAnestesi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1249,7 +1231,6 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
         BtnSkorBromagePascaAnestesi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnSkorBromagePascaAnestesi.setText("Skor Bromage Pasca Anestesi");
-        BtnSkorBromagePascaAnestesi.setFocusPainted(false);
         BtnSkorBromagePascaAnestesi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnSkorBromagePascaAnestesi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnSkorBromagePascaAnestesi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1263,6 +1244,150 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
             }
         });
         FormMenu.add(BtnSkorBromagePascaAnestesi);
+
+        BtnPenandaanOperasi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnPenandaanOperasi.setText("Penandaan Area Operasi");
+        BtnPenandaanOperasi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnPenandaanOperasi.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnPenandaanOperasi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnPenandaanOperasi.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnPenandaanOperasi.setName("BtnPenandaanOperasi"); // NOI18N
+        BtnPenandaanOperasi.setPreferredSize(new java.awt.Dimension(190, 23));
+        BtnPenandaanOperasi.setRoundRect(false);
+        BtnPenandaanOperasi.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnPenandaanOperasiActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnPenandaanOperasi);
+
+        BtnPengkajianPaskaOperasi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnPengkajianPaskaOperasi.setText("Pengkajian Paska Operasi");
+        BtnPengkajianPaskaOperasi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnPengkajianPaskaOperasi.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnPengkajianPaskaOperasi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnPengkajianPaskaOperasi.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnPengkajianPaskaOperasi.setName("BtnPengkajianPaskaOperasi"); // NOI18N
+        BtnPengkajianPaskaOperasi.setPreferredSize(new java.awt.Dimension(190, 23));
+        BtnPengkajianPaskaOperasi.setRoundRect(false);
+        BtnPengkajianPaskaOperasi.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnPengkajianPaskaOperasiActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnPengkajianPaskaOperasi);
+
+        BtnMonitoringPascaAnastesi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnMonitoringPascaAnastesi.setText("Monitoring Pasca Anastesi");
+        BtnMonitoringPascaAnastesi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnMonitoringPascaAnastesi.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnMonitoringPascaAnastesi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnMonitoringPascaAnastesi.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnMonitoringPascaAnastesi.setName("BtnMonitoringPascaAnastesi"); // NOI18N
+        BtnMonitoringPascaAnastesi.setPreferredSize(new java.awt.Dimension(190, 23));
+        BtnMonitoringPascaAnastesi.setRoundRect(false);
+        BtnMonitoringPascaAnastesi.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnMonitoringPascaAnastesiActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnMonitoringPascaAnastesi);
+
+        BtnMonitoringIntraAnastesi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnMonitoringIntraAnastesi.setText("Monitoring Intra Anastesi");
+        BtnMonitoringIntraAnastesi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnMonitoringIntraAnastesi.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnMonitoringIntraAnastesi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnMonitoringIntraAnastesi.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnMonitoringIntraAnastesi.setName("BtnMonitoringIntraAnastesi"); // NOI18N
+        BtnMonitoringIntraAnastesi.setPreferredSize(new java.awt.Dimension(190, 23));
+        BtnMonitoringIntraAnastesi.setRoundRect(false);
+        BtnMonitoringIntraAnastesi.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnMonitoringIntraAnastesiActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnMonitoringIntraAnastesi);
+
+        BtnCatatanObservasiRuangOperasi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnCatatanObservasiRuangOperasi.setText("Observasi Ruang Operasi");
+        BtnCatatanObservasiRuangOperasi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnCatatanObservasiRuangOperasi.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnCatatanObservasiRuangOperasi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnCatatanObservasiRuangOperasi.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnCatatanObservasiRuangOperasi.setName("BtnCatatanObservasiRuangOperasi"); // NOI18N
+        BtnCatatanObservasiRuangOperasi.setPreferredSize(new java.awt.Dimension(190, 23));
+        BtnCatatanObservasiRuangOperasi.setRoundRect(false);
+        BtnCatatanObservasiRuangOperasi.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnCatatanObservasiRuangOperasiActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnCatatanObservasiRuangOperasi);
+
+        BtnAssKepOpe.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnAssKepOpe.setText("Assesmen Keperawatan Perioperatif");
+        BtnAssKepOpe.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnAssKepOpe.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnAssKepOpe.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnAssKepOpe.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnAssKepOpe.setName("BtnAssKepOpe"); // NOI18N
+        BtnAssKepOpe.setPreferredSize(new java.awt.Dimension(190, 23));
+        BtnAssKepOpe.setRoundRect(false);
+        BtnAssKepOpe.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnAssKepOpeActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnAssKepOpe);
+
+        BtnChecklistKesiapanAnestesi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnChecklistKesiapanAnestesi.setText("Check List Kesiapan Anestesi");
+        BtnChecklistKesiapanAnestesi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnChecklistKesiapanAnestesi.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnChecklistKesiapanAnestesi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnChecklistKesiapanAnestesi.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnChecklistKesiapanAnestesi.setName("BtnChecklistKesiapanAnestesi"); // NOI18N
+        BtnChecklistKesiapanAnestesi.setPreferredSize(new java.awt.Dimension(190, 23));
+        BtnChecklistKesiapanAnestesi.setRoundRect(false);
+        BtnChecklistKesiapanAnestesi.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnChecklistKesiapanAnestesiActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnChecklistKesiapanAnestesi);
+
+        BtnKlasifikasiRobson.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnKlasifikasiRobson.setText("Klasifikasi Robson");
+        BtnKlasifikasiRobson.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnKlasifikasiRobson.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnKlasifikasiRobson.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnKlasifikasiRobson.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnKlasifikasiRobson.setName("BtnKlasifikasiRobson"); // NOI18N
+        BtnKlasifikasiRobson.setPreferredSize(new java.awt.Dimension(190, 23));
+        BtnKlasifikasiRobson.setRoundRect(false);
+        BtnKlasifikasiRobson.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnKlasifikasiRobsonActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnKlasifikasiRobson);
+
+        BtnPemberianObat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnPemberianObat.setText("Pemberian Obat /  BHP");
+        BtnPemberianObat.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnPemberianObat.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnPemberianObat.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnPemberianObat.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnPemberianObat.setName("BtnPemberianObat"); // NOI18N
+        BtnPemberianObat.setPreferredSize(new java.awt.Dimension(190, 23));
+        BtnPemberianObat.setRoundRect(false);
+        BtnPemberianObat.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnPemberianObatActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnPemberianObat);
 
         ScrollMenu.setViewportView(FormMenu);
 
@@ -1310,7 +1435,7 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
                     JamSelesai.getSelectedItem()+":"+MenitSelesai.getSelectedItem()+":"+DetikSelesai.getSelectedItem(),
                     Status.getSelectedItem().toString(),KdDokter.getText(),KdRuangOperasi.getText()
                     })==true){
-                    tampil();
+                    runBackground(() ->tampil());
                     emptTeks();
                 }
             }   
@@ -1354,7 +1479,7 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
                             "and kd_dokter='"+KdDokter.getText()+"' "+
                             "and status='"+Status.getSelectedItem()+"' "+
                             "and kode_paket='"+KdOperasi.getText()+"'");
-                    tampil();
+                    runBackground(() ->tampil());
                     emptTeks();
                 }catch(Exception e){
                     JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih terlebih dulu data yang mau anda hapus...\n Klik data pada table untuk memilih data...!!!!");
@@ -1443,7 +1568,7 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -1456,13 +1581,13 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            tampil();
             TCari.setText("");
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -1489,11 +1614,30 @@ public class DlgBookingOperasi extends javax.swing.JDialog {
 }//GEN-LAST:event_tbObatKeyPressed
 
 private void BtnOperatorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnOperatorActionPerformed
-    dokter.isCek();
-    dokter.TCari.requestFocus();
-    dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-    dokter.setLocationRelativeTo(internalFrame1);
-    dokter.setVisible(true);
+    if (dokter == null || !dokter.isDisplayable()) {
+            dokter=new DlgCariDokter(null,false);
+            dokter.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            dokter.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(dokter.getTable().getSelectedRow()!= -1){        
+                         KdDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
+                         NmDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                    }  
+                    KdDokter.requestFocus();
+                    dokter=null;
+                }
+            });
+            dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            dokter.setLocationRelativeTo(internalFrame1);
+        }   
+        if (dokter == null) return;
+        dokter.isCek();
+        if (dokter.isVisible()) {
+            dokter.toFront();
+            return;
+        }
+        dokter.setVisible(true);
 }//GEN-LAST:event_BtnOperatorActionPerformed
 
 private void BtnOperatorKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnOperatorKeyPressed
@@ -1537,22 +1681,48 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             (Sequel.cariInteger("select count(booking_operasi.no_rawat) from booking_operasi where booking_operasi.tanggal='"+Valid.SetTgl(DTPTgl.getSelectedItem()+"")+"' "+
             "and booking_operasi.kd_ruang_ok='"+KdRuangOperasi.getText()+"' and booking_operasi.no_rawat<>'"+TNoRw.getText()+"' and "+
             "booking_operasi.jam_mulai between '"+JamMulai.getSelectedItem()+":"+MenitMulai.getSelectedItem()+":"+DetikMulai.getSelectedItem()+"' and '"+JamSelesai.getSelectedItem()+":"+MenitSelesai.getSelectedItem()+":"+DetikSelesai.getSelectedItem()+"'")>0)){
-            JOptionPane.showMessageDialog(rootPane,"Jadwal bentrok dengan jam mulai operasi yang lain..!!");
+            JOptionPane.showMessageDialog(rootPane,"Jadwal beririsan dengan jam mulai operasi yang lain..!!");
             JamMulai.requestFocus();
         }else{
             if(tbObat.getSelectedRow()!= -1){
+                // Ambil data lama dari tabel
+                String noRawatLama = tbObat.getValueAt(tbObat.getSelectedRow(),1).toString();
+                String tanggalLama = tbObat.getValueAt(tbObat.getSelectedRow(),5).toString();
+                String jamMulaiLama = tbObat.getValueAt(tbObat.getSelectedRow(),6).toString();
+                String jamSelesaiLama = tbObat.getValueAt(tbObat.getSelectedRow(),7).toString();
+
+                // Data baru untuk booking_operasi
+                String tanggalBaru = Valid.SetTgl(DTPTgl.getSelectedItem()+"");
+                String jamMulaiBaru = JamMulai.getSelectedItem()+":"+MenitMulai.getSelectedItem()+":"+DetikMulai.getSelectedItem();
+                String jamSelesaiBaru = JamSelesai.getSelectedItem()+":"+MenitSelesai.getSelectedItem()+":"+DetikSelesai.getSelectedItem();
+
+                // Data baru untuk laporan_operasi_casemix (format DATETIME)
+                String jamMulaiOperasiBaru = tanggalBaru + " " + jamMulaiBaru;
+                String jamSelesaiOperasiBaru = tanggalBaru + " " + jamSelesaiBaru;
+
                 if(Sequel.mengedittf("booking_operasi","no_rawat=? and kode_paket=? and tanggal=? and jam_mulai=? and jam_selesai=? and status=? and kd_dokter=? and kd_ruang_ok=?",
                         "no_rawat=?,kode_paket=?,tanggal=?,jam_mulai=?,jam_selesai=?,status=?,kd_dokter=?,kd_ruang_ok=?",16,new String[]{
-                        TNoRw.getText(),KdOperasi.getText(),Valid.SetTgl(DTPTgl.getSelectedItem()+""),
-                        JamMulai.getSelectedItem()+":"+MenitMulai.getSelectedItem()+":"+DetikMulai.getSelectedItem(),
-                        JamSelesai.getSelectedItem()+":"+MenitSelesai.getSelectedItem()+":"+DetikSelesai.getSelectedItem(),
-                        Status.getSelectedItem().toString(),KdDokter.getText(),KdRuangOperasi.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),1).toString(),
-                        tbObat.getValueAt(tbObat.getSelectedRow(),11).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),5).toString(),
-                        tbObat.getValueAt(tbObat.getSelectedRow(),6).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),7).toString(),
+                        TNoRw.getText(),KdOperasi.getText(),tanggalBaru,
+                        jamMulaiBaru,
+                        jamSelesaiBaru,
+                        Status.getSelectedItem().toString(),KdDokter.getText(),KdRuangOperasi.getText(),noRawatLama,
+                        tbObat.getValueAt(tbObat.getSelectedRow(),11).toString(),tanggalLama,
+                        jamMulaiLama,jamSelesaiLama,
                         tbObat.getValueAt(tbObat.getSelectedRow(),8).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),13).toString(),
                         tbObat.getValueAt(tbObat.getSelectedRow(),16).toString()
                      })==true){
-                    tampil();
+
+                    // Cek apakah ada data di laporan_operasi_casemix dengan no_rawat yang sama
+                    // Gunakan kondisi no_rawat dan tanggal lama untuk mencari data yang akan diupdate
+                    String tanggalLamaLaporan = tanggalLama + " " + jamMulaiLama;
+                    if(Sequel.cariInteger("select count(*) from laporan_operasi_casemix where no_rawat='"+noRawatLama+"' and DATE(jammulaioperasi)='"+tanggalLama+"'")>0){
+                        // Update data di laporan_operasi_casemix
+                        Sequel.mengedit("laporan_operasi_casemix","no_rawat='"+noRawatLama+"' and DATE(jammulaioperasi)='"+tanggalLama+"'",
+                            "jammulaioperasi='"+jamMulaiOperasiBaru+"',"+
+                            "jamselesaioperasi='"+jamSelesaiOperasiBaru+"'");
+                    }
+
+                    runBackground(() ->tampil());
                     emptTeks();
                 }
             }
@@ -1587,10 +1757,34 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             kelas="Rawat Jalan";
         }
     
-        operasi.setBayar(penjab, kelas);
-        operasi.isCek();
-        operasi.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        operasi.setLocationRelativeTo(internalFrame1);
+        if (operasi == null || !operasi.isDisplayable()) {
+            operasi=new DlgCariDaftarOperasi(null,false);
+            operasi.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            operasi.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(operasi.getTable().getSelectedRow()!= -1){                   
+                        KdOperasi.setText(operasi.getTable().getValueAt(operasi.getTable().getSelectedRow(),0).toString());
+                        NmOperasi.setText(operasi.getTable().getValueAt(operasi.getTable().getSelectedRow(),1).toString());
+                    } 
+                    KdOperasi.requestFocus();
+                    operasi=null;
+                }
+            });
+
+            operasi.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            operasi.setLocationRelativeTo(internalFrame1);
+        }
+            
+        if (operasi == null) return;
+        if (!operasi.isVisible()) {
+            operasi.isCek();    
+            operasi.setBayar(penjab, kelas);
+        }  
+        if (operasi.isVisible()) {
+            operasi.toFront();
+            return;
+        }    
         operasi.setVisible(true);
     }//GEN-LAST:event_BtnOperasiActionPerformed
 
@@ -1627,7 +1821,28 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
     }//GEN-LAST:event_DetikSelesaiKeyPressed
 
     private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
-        tampil();
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
     }//GEN-LAST:event_formWindowOpened
 
     private void DTPCari1ItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_DTPCari1ItemStateChanged
@@ -1724,13 +1939,80 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                     TCari.requestFocus();
                 }else{ 
                     this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-                    DlgTagihanOperasi dlgro=new DlgTagihanOperasi(null,false);
-                    dlgro.SetCariOperasi(KdOperasi.getText(),KdDokter.getText(),NmDokter.getText());
-                    dlgro.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-                    dlgro.setLocationRelativeTo(internalFrame1);
-                    dlgro.setNoRm(TNoRw.getText(),TPasien.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),15).toString(),KdDokter.getText(),NmDokter.getText());
-                    dlgro.setVisible(true);
-                    this.setCursor(Cursor.getDefaultCursor());
+                    try {
+                        // Ambil data booking operasi
+                        psbooking = koneksi.prepareStatement(
+                            "SELECT tanggal, jam_mulai, jam_selesai FROM booking_operasi WHERE no_rawat=?"
+                        );
+                        psbooking.setString(1, TNoRw.getText());
+                        ResultSet rs = psbooking.executeQuery();
+
+                        if(rs.next()) {
+                            // Format tanggal dan waktu dari database
+                            SimpleDateFormat sdfDatabase = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+                            SimpleDateFormat sdfDisplay = new SimpleDateFormat("dd-MM-yyyy HH:mm:ss");
+
+                            // Gabungkan tanggal dan jam
+                            String tanggal = rs.getString("tanggal");
+                            String jamMulai = rs.getString("jam_mulai");
+                            String jamSelesai = rs.getString("jam_selesai");
+
+                            // Tampilkan dialog konfirmasi
+                            int confirm = JOptionPane.showConfirmDialog(
+                                null, 
+                                "Data Jadwal Operasi Pasien:\n" +
+                                "Tanggal: " + tanggal + "\n" +
+                                "Jam Mulai: " + jamMulai + "\n" +
+                                "Jam Selesai: " + jamSelesai + "\n\n" +
+                                "Apakah data jadwal sudah sesuai?",
+                                "Konfirmasi Jadwal Operasi",
+                                JOptionPane.YES_NO_OPTION
+                            );
+
+                            if(confirm == JOptionPane.YES_OPTION) {
+                                // Parse ke Date
+                                String dateTimeMulai = tanggal + " " + jamMulai;
+                                String dateTimeSelesai = tanggal + " " + jamSelesai;
+                                Date mulai = sdfDatabase.parse(dateTimeMulai);
+                                Date selesai = sdfDatabase.parse(dateTimeSelesai);
+
+                                // Buat dialog tagihan operasi
+                                DlgTagihanOperasi dlgro = new DlgTagihanOperasi(null, false);
+                                dlgro.SetCariOperasi(KdOperasi.getText(), KdDokter.getText(), NmDokter.getText());
+                                dlgro.setSize(internalFrame1.getWidth()-20, internalFrame1.getHeight()-20);
+                                dlgro.setLocationRelativeTo(internalFrame1);
+                                dlgro.setNoRm(TNoRw.getText(), TPasien.getText(), 
+                                             tbObat.getValueAt(tbObat.getSelectedRow(),15).toString(), 
+                                             KdDokter.getText(), NmDokter.getText());
+
+                                // Set tanggal menggunakan method yang tersedia
+                                dlgro.setTgl(mulai);
+                                dlgro.setTgl2(selesai);
+                                dlgro.setTglFormat(sdfDisplay);
+                                dlgro.setTgl2Format(sdfDisplay);
+
+                                dlgro.setVisible(true);
+                            } else {
+                                JOptionPane.showMessageDialog(null, "Proses dibatalkan, silahkan periksa kembali jadwal operasi pasien.");
+                            }
+                        } else {
+                            JOptionPane.showMessageDialog(null, "Data booking operasi tidak ditemukan.");
+                        }
+
+                        rs.close();
+                    } catch (Exception e) {
+                        JOptionPane.showMessageDialog(null, "Terjadi kesalahan: " + e.getMessage());
+                        e.printStackTrace();
+                    } finally {
+                        if(psbooking != null) {
+                            try {
+                                psbooking.close();
+                            } catch (Exception e) {
+                                System.out.println("Notif : "+e);
+                            }
+                        }
+                        this.setCursor(Cursor.getDefaultCursor());
+                    }
                 }
             }else{
                 JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data...!!!!");
@@ -1759,10 +2041,13 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                                 "where kamar_inap.no_rawat=? and kamar_inap.stts_pulang='-' order by STR_TO_DATE(concat(kamar_inap.tgl_masuk,' ',jam_masuk),'%Y-%m-%d %H:%i:%s') desc limit 1",TNoRw.getText());
                             lokasistok=Sequel.cariIsi("select set_depo_ranap.kd_depo from set_depo_ranap where set_depo_ranap.kd_bangsal=?",bangsal);
                             if(lokasistok.equals("")){
-                                if(Sequel.cariIsi("select set_lokasi.asal_stok from set_lokasi").equals("Gunakan Stok Bangsal")){
+                                if(lokasidepoutama.getDepoDefault().equals("")){
+                                    lokasidepoutama.SetLokasiDepoUtama();
+                                }
+                                if(lokasidepoutama.getAsalStok().equals("Gunakan Stok Bangsal")){
                                     lokasistok=bangsal;
                                 }else{
-                                    lokasistok=Sequel.cariIsi("select set_lokasi.kd_bangsal from set_lokasi");
+                                    lokasistok=lokasidepoutama.getDepoDefault();
                                 }
                             }
                             akses.setkdbangsal(lokasistok);
@@ -1786,9 +2071,33 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
     }//GEN-LAST:event_BtnObatBhpActionPerformed
 
     private void BtnRuangOperasiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnRuangOperasiActionPerformed
-        ruangok.isCek();
-        ruangok.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        ruangok.setLocationRelativeTo(internalFrame1);
+        if (ruangok == null || !ruangok.isDisplayable()) {
+            ruangok=new DlgCariRuangOperasi(null,false);
+            ruangok.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            ruangok.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(ruangok.getTable().getSelectedRow()!= -1){                   
+                        KdRuangOperasi.setText(ruangok.getTable().getValueAt(ruangok.getTable().getSelectedRow(),0).toString());
+                        NmRuangOperasi.setText(ruangok.getTable().getValueAt(ruangok.getTable().getSelectedRow(),1).toString());
+                    } 
+                    KdRuangOperasi.requestFocus();
+                    ruangok=null;
+                }
+            });
+
+            ruangok.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            ruangok.setLocationRelativeTo(internalFrame1);
+        }
+            
+        if (ruangok == null) return;
+        if (!ruangok.isVisible()) {
+            ruangok.isCek();    
+        }  
+        if (ruangok.isVisible()) {
+            ruangok.toFront();
+            return;
+        }    
         ruangok.setVisible(true);
     }//GEN-LAST:event_BtnRuangOperasiActionPerformed
 
@@ -1978,7 +2287,6 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                 form.setVisible(true);
                 form.emptTeks();
                 form.setNoRm(TNoRw.getText(),DTPCari2.getDate());
-                form.tampil();
                 this.setCursor(Cursor.getDefaultCursor());
             }else{
                 JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data...!!!!");
@@ -2000,7 +2308,6 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                 form.setVisible(true);
                 form.emptTeks();
                 form.setNoRm(TNoRw.getText(),DTPCari2.getDate());
-                form.tampil();
                 this.setCursor(Cursor.getDefaultCursor());
             }else{
                 JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data...!!!!");
@@ -2022,7 +2329,6 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                 form.setVisible(true);
                 form.emptTeks();
                 form.setNoRm(TNoRw.getText(),DTPCari2.getDate());
-                form.tampil();
                 this.setCursor(Cursor.getDefaultCursor());
             }else{
                 JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data...!!!!");
@@ -2051,7 +2357,27 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         }
     }//GEN-LAST:event_BtnPenilaianPreInduksiActionPerformed
 
-    private void BtnCatatanAnastesiSedasiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCatatanAnastesiSedasiActionPerformed
+    private void DTPCari5ItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_DTPCari5ItemStateChanged
+        R5.setSelected(true);
+    }//GEN-LAST:event_DTPCari5ItemStateChanged
+
+    private void DTPCari5KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DTPCari5KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_DTPCari5KeyPressed
+
+    private void DTPCari6ItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_DTPCari6ItemStateChanged
+        R5.setSelected(true);
+    }//GEN-LAST:event_DTPCari6ItemStateChanged
+
+    private void DTPCari6KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_DTPCari6KeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_DTPCari6KeyPressed
+
+    private void R5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_R5ActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_R5ActionPerformed
+	
+	private void BtnCatatanAnastesiSedasiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCatatanAnastesiSedasiActionPerformed
         if(tabMode.getRowCount()==0){
             JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
             TCari.requestFocus();
@@ -2072,6 +2398,196 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         }
     }//GEN-LAST:event_BtnCatatanAnastesiSedasiActionPerformed
 
+    private void BtnPenandaanOperasiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPenandaanOperasiActionPerformed
+        if(tabMode.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
+            TCari.requestFocus();
+        }else{
+            if(tbObat.getSelectedRow()!= -1){
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                RMPenandaanAreaOperasi form=new RMPenandaanAreaOperasi(null,false);
+                form.isCek();
+                form.emptTeks();
+                form.setNoRm(TNoRw.getText(),DTPCari2.getDate());
+                form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                form.setLocationRelativeTo(internalFrame1);
+                form.setVisible(true);
+                this.setCursor(Cursor.getDefaultCursor());
+            }else{
+                JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data...!!!!");
+            }
+        }// TODO add your handling code here:
+    }//GEN-LAST:event_BtnPenandaanOperasiActionPerformed
+	
+	private void BtnPengkajianPaskaOperasiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPengkajianPaskaOperasiActionPerformed
+        if(tabMode.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
+            TCari.requestFocus();
+        }else{            
+            if(tbObat.getSelectedRow()!= -1){
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                RMCatatanPengkajianPaskaOperasi form=new RMCatatanPengkajianPaskaOperasi(null,false);
+                form.isCek();
+                form.emptTeks();
+                form.setNoRm(TNoRw.getText(),DTPCari2.getDate(),KdDokter.getText(),NmDokter.getText(),NmOperasi.getText());
+                form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                form.setLocationRelativeTo(internalFrame1);
+                form.setVisible(true);
+                this.setCursor(Cursor.getDefaultCursor());
+            }else{
+                JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data...!!!!");
+            }
+        }
+    }//GEN-LAST:event_BtnPengkajianPaskaOperasiActionPerformed
+
+    private void BtnMonitoringPascaAnastesiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnMonitoringPascaAnastesiActionPerformed
+        if(tabMode.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
+            TCari.requestFocus();
+        }else{            
+            if(tbObat.getSelectedRow()!= -1){                               
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                RMDataCatatanMonitoringPascaAnastesi form=new RMDataCatatanMonitoringPascaAnastesi(null,false);
+                form.isCek();
+                form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                form.setLocationRelativeTo(internalFrame1);
+                form.setVisible(true);
+                form.emptTeks();
+                form.setNoRm(TNoRw.getText(),DTPCari2.getDate());                
+                this.setCursor(Cursor.getDefaultCursor());                
+            }else{
+                JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data...!!!!");
+            }
+        }// TODO add your handling code here:
+    }//GEN-LAST:event_BtnMonitoringPascaAnastesiActionPerformed
+
+    private void BtnMonitoringIntraAnastesiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnMonitoringIntraAnastesiActionPerformed
+        if(tabMode.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
+            TCari.requestFocus();
+        }else{            
+            if(tbObat.getSelectedRow()!= -1){                               
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                RMDataCatatanMonitoringIntraAnastesi form=new RMDataCatatanMonitoringIntraAnastesi(null,false);
+                form.isCek();
+                form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                form.setLocationRelativeTo(internalFrame1);
+                form.setVisible(true);
+                form.emptTeks();
+                form.setNoRm(TNoRw.getText(),DTPCari2.getDate());                
+                this.setCursor(Cursor.getDefaultCursor());                
+            }else{
+                JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data...!!!!");
+            }
+        }// TODO add your handling code here:
+    }//GEN-LAST:event_BtnMonitoringIntraAnastesiActionPerformed
+
+    private void BtnAssKepOpeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAssKepOpeActionPerformed
+        if (tabMode.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(null, "Maaf, table masih kosong...!!!!");
+            TCari.requestFocus();
+        } else {
+            if (tbObat.getSelectedRow() != -1) {
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                RMAsesmenKeperawatanPerioperatif form = new RMAsesmenKeperawatanPerioperatif(null, false);
+                form.emptTeks();
+                form.isCek();
+                form.setData(TNoRw.getText(), TPasien.getText(), Kamar.getText());
+                form.setSize(internalFrame1.getWidth(), internalFrame1.getHeight());
+                form.setLocationRelativeTo(internalFrame1);
+                form.setVisible(true);
+                this.setCursor(Cursor.getDefaultCursor());
+            } else {
+                JOptionPane.showMessageDialog(null, "Maaf, silahkan pilih data...!!!!");
+            }
+        }// TODO add your handling code here:
+    }//GEN-LAST:event_BtnAssKepOpeActionPerformed
+
+    private void BtnChecklistKesiapanAnestesiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnChecklistKesiapanAnestesiActionPerformed
+        if (tabMode.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(null, "Maaf, table masih kosong...!!!!");
+            TCari.requestFocus();
+        } else {
+            if (tbObat.getSelectedRow() != -1) {
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                RMChecklistKesiapanAnestesi form=new RMChecklistKesiapanAnestesi(null,false);
+                form.isCek();
+                form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                form.setLocationRelativeTo(internalFrame1);
+                form.setVisible(true);
+                form.emptTeks();
+                form.setNoRm(TNoRw.getText(),DTPCari2.getDate());
+                this.setCursor(Cursor.getDefaultCursor());
+            } else {
+                JOptionPane.showMessageDialog(null, "Maaf, silahkan pilih data...!!!!");
+            }
+        }// TODO add your handling code here:            
+    }//GEN-LAST:event_BtnChecklistKesiapanAnestesiActionPerformed
+
+    private void BtnKlasifikasiRobsonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKlasifikasiRobsonActionPerformed
+        if (tabMode.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(null, "Maaf, table masih kosong...!!!!");
+            TCari.requestFocus();
+        } else {
+            if (tbObat.getSelectedRow() != -1) {
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                RMFormRobsonKlasifikasi form=new RMFormRobsonKlasifikasi(null,false);
+                form.isCek();
+                form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                form.setLocationRelativeTo(internalFrame1);
+                form.setVisible(true);
+                form.emptTeks();
+                form.setNoRm(TNoRw.getText(),DTPCari2.getDate());
+                this.setCursor(Cursor.getDefaultCursor());
+            } else {
+                JOptionPane.showMessageDialog(null, "Maaf, silahkan pilih data...!!!!");
+            }
+        }
+    }//GEN-LAST:event_BtnKlasifikasiRobsonActionPerformed
+
+    private void BtnPemberianObatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPemberianObatActionPerformed
+        if (tabMode.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(null, "Maaf, table masih kosong...!!!!");
+            TCari.requestFocus();
+        } else {
+            if (tbObat.getSelectedRow() != -1) {
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                DlgPemberianObatPasien form=new DlgPemberianObatPasien(null,false);
+                form.isCek();
+                form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                form.setLocationRelativeTo(internalFrame1);
+                form.setVisible(true);
+                form.emptTeks();
+                norm=Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat=?",TNoRw.getText());
+                form.setData(TNoRw.getText(), norm, TPasien.getText(), "ranap",tbObat.getValueAt(tbObat.getSelectedRow(),17).toString());
+                this.setCursor(Cursor.getDefaultCursor());
+            } else {
+                JOptionPane.showMessageDialog(null, "Maaf, silahkan pilih data...!!!!");
+            }
+        }
+    }//GEN-LAST:event_BtnPemberianObatActionPerformed
+
+    private void BtnCatatanObservasiRuangOperasiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCatatanObservasiRuangOperasiActionPerformed
+        if(tabMode.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
+            TCari.requestFocus();
+        }else{            
+            if(tbObat.getSelectedRow()!= -1){
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                RMDataCatatanObservasiRuangOperasi form=new RMDataCatatanObservasiRuangOperasi(null,false);
+                form.isCek();
+                form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                form.setLocationRelativeTo(internalFrame1);
+                form.setVisible(true);
+                form.emptTeks();
+                form.setNoRm(TNoRw.getText(),DTPCari2.getDate());
+                this.setCursor(Cursor.getDefaultCursor());
+            }else{
+                JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data...!!!!");
+            }
+        }
+    }//GEN-LAST:event_BtnCatatanObservasiRuangOperasiActionPerformed
+
     /**
     * @param args the command line arguments
     */
@@ -2090,18 +2606,27 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private widget.Button BtnAll;
+    private widget.Button BtnAssKepOpe;
     private widget.Button BtnBatal;
     private widget.Button BtnCari;
     private widget.Button BtnCatatanAnastesiSedasi;
+    private widget.Button BtnCatatanObservasiRuangOperasi;
+    private widget.Button BtnChecklistKesiapanAnestesi;
     private widget.Button BtnChecklistPostOperasi;
     private widget.Button BtnChecklistPreOperasi;
     private widget.Button BtnEdit;
     private widget.Button BtnHapus;
     private widget.Button BtnKamarInap;
     private widget.Button BtnKeluar;
+    private widget.Button BtnKlasifikasiRobson;
+    private widget.Button BtnMonitoringIntraAnastesi;
+    private widget.Button BtnMonitoringPascaAnastesi;
     private widget.Button BtnObatBhp;
     private widget.Button BtnOperasi;
     private widget.Button BtnOperator;
+    private widget.Button BtnPemberianObat;
+    private widget.Button BtnPenandaanOperasi;
+    private widget.Button BtnPengkajianPaskaOperasi;
     private widget.Button BtnPenilaianPreInduksi;
     private widget.Button BtnPermintaanLab;
     private widget.Button BtnPreAnastesi;
@@ -2124,6 +2649,8 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
     private widget.Tanggal DTPCari2;
     private widget.Tanggal DTPCari3;
     private widget.Tanggal DTPCari4;
+    private widget.Tanggal DTPCari5;
+    private widget.Tanggal DTPCari6;
     private widget.Tanggal DTPTgl;
     private widget.ComboBox DetikMulai;
     private widget.ComboBox DetikSelesai;
@@ -2147,6 +2674,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
     private widget.RadioButton R2;
     private widget.RadioButton R3;
     private widget.RadioButton R4;
+    private widget.RadioButton R5;
     private widget.ScrollPane Scroll;
     private widget.ScrollPane ScrollMenu;
     private widget.ComboBox Status;
@@ -2160,6 +2688,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
     private widget.Label jLabel12;
     private widget.Label jLabel22;
     private widget.Label jLabel25;
+    private widget.Label jLabel26;
     private widget.Label jLabel35;
     private widget.Label jLabel36;
     private widget.Label jLabel37;
@@ -2174,7 +2703,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
 
-    public void tampil() {     
+    private void tampil() {     
         if(R1.isSelected()==true){
             status=" booking_operasi.status='Menunggu' ";
         }else if(R4.isSelected()==true){
@@ -2183,6 +2712,8 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             status=" booking_operasi.tanggal between '"+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+"' and '"+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+"' ";
         }else if(R3.isSelected()==true){
             status=" booking_operasi.status='Selesai' and booking_operasi.tanggal between '"+Valid.SetTgl(DTPCari3.getSelectedItem()+"")+"' and '"+Valid.SetTgl(DTPCari4.getSelectedItem()+"")+"' ";           
+        }else if(R5.isSelected()==true){
+            status=" booking_operasi.status='Batal' and booking_operasi.tanggal between '"+Valid.SetTgl(DTPCari5.getSelectedItem()+"")+"' and '"+Valid.SetTgl(DTPCari6.getSelectedItem()+"")+"' ";           
         }
         Valid.tabelKosong(tabMode);
         try {
@@ -2294,9 +2825,14 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         TPasien.setText(norm+" "+nama);
         Kamar.setText(lokasi);
         this.posisi=posisi;
-        TCari.setText(norwt);
+        TCari.setText(norm);
+    
+        // Cek dan update jadwal operasi jika ada
+        checkAndUpdateOperationSchedule(norm, norwt);
+
         ChkInput.setSelected(true);
         isForm();
+        runBackground(() ->tampil());
     }
     
     private void isForm(){
@@ -2335,12 +2871,14 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         BtnSkorStewardPascaAnestesi.setVisible(akses.getskor_steward_pasca_anestesi());
         BtnSkorBromagePascaAnestesi.setVisible(akses.getskor_bromage_pasca_anestesi());
         BtnCatatanAnastesiSedasi.setVisible(akses.getcatatan_anestesi_sedasi());
+        BtnPengkajianPaskaOperasi.setVisible(akses.getcatatan_pengkajian_paska_operasi());
+        BtnCatatanObservasiRuangOperasi.setVisible(akses.getcatatan_observasi_ruang_ok());
     }
 
     private void isMenu(){
         if(ChkAccor.isSelected()==true){
             ChkAccor.setVisible(false);
-            PanelAccor.setPreferredSize(new Dimension(205,HEIGHT));
+            PanelAccor.setPreferredSize(new Dimension(215,HEIGHT));
             FormMenu.setVisible(true); 
             ChkAccor.setVisible(true);
         }else if(ChkAccor.isSelected()==false){  
@@ -2349,5 +2887,135 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             FormMenu.setVisible(false);    
             ChkAccor.setVisible(true);
         }
+    }
+    
+    // Fungsi untuk mengecek dan update jadwal operasi
+    private void checkAndUpdateOperationSchedule(String noRM, String newNoRawat) {
+        try {
+            // Cari jadwal operasi yang menunggu untuk pasien ini
+            String sql = "SELECT booking_operasi.no_rawat, booking_operasi.tanggal, " +
+                        "booking_operasi.jam_mulai, pasien.no_rkm_medis, pasien.nm_pasien, " +
+                        "paket_operasi.nm_perawatan " +
+                        "FROM booking_operasi " +
+                        "INNER JOIN reg_periksa ON booking_operasi.no_rawat = reg_periksa.no_rawat " +
+                        "INNER JOIN pasien ON reg_periksa.no_rkm_medis = pasien.no_rkm_medis " +
+                        "INNER JOIN paket_operasi ON booking_operasi.kode_paket = paket_operasi.kode_paket " +
+                        "WHERE reg_periksa.no_rkm_medis = ? " +
+                        "AND booking_operasi.status = 'Menunggu' " +
+                        "AND booking_operasi.no_rawat != ?";
+
+            PreparedStatement ps = koneksi.prepareStatement(sql);
+            ps.setString(1, noRM);
+            ps.setString(2, newNoRawat);
+            ResultSet rs = ps.executeQuery();
+
+            if (rs.next()) {
+                String oldNoRawat = rs.getString("no_rawat");
+                String tanggalOperasi = rs.getString("tanggal");
+                String jamMulai = rs.getString("jam_mulai");
+                String noRkm = rs.getString("no_rkm_medis");
+                String nmPasien = rs.getString("nm_pasien");
+                String nmOperasi = rs.getString("nm_perawatan");
+
+                // Format tanggal untuk tampilan yang lebih rapi
+                String tanggalFormatted = tanggalOperasi;
+                try {
+                    SimpleDateFormat inputFormat = new SimpleDateFormat("yyyy-MM-dd");
+                    SimpleDateFormat outputFormat = new SimpleDateFormat("dd-MM-yyyy");
+                    Date date = inputFormat.parse(tanggalOperasi);
+                    tanggalFormatted = outputFormat.format(date);
+                } catch (Exception e) {
+                    // Jika parsing gagal, gunakan format asli
+                    tanggalFormatted = tanggalOperasi;
+                }
+
+                // Konfirmasi update dengan informasi lengkap
+                String message = String.format(
+                    "Ditemukan jadwal operasi dengan:\n\n" +
+                    "No. RM: %s\n" +
+                    "Nama Pasien: %s\n" +
+                    "Nama Operasi: %s\n" +
+                    "No. Rawat Lama: %s\n" +
+                    "Tanggal Operasi: %s\n" +
+                    "Jam Mulai: %s\n\n" +
+                    "Update ke No. Rawat baru: %s ?",
+                    noRkm, nmPasien, nmOperasi, oldNoRawat, tanggalFormatted, jamMulai, newNoRawat
+                );
+
+                int choice = JOptionPane.showConfirmDialog(
+                    this,
+                    message,
+                    "Update Jadwal Operasi",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE
+                );
+
+                if (choice == JOptionPane.YES_OPTION) {
+                    // Update no rawat di booking_operasi
+                    String updateSql = "UPDATE booking_operasi SET no_rawat = ? WHERE no_rawat = ?";
+                    PreparedStatement psUpdate = koneksi.prepareStatement(updateSql);
+                    psUpdate.setString(1, newNoRawat);
+                    psUpdate.setString(2, oldNoRawat);
+
+                    int updated = psUpdate.executeUpdate();
+
+                    if (updated > 0) {
+                        JOptionPane.showMessageDialog(this, 
+                            String.format("Jadwal operasi berhasil diupdate!\n\n" +
+                                        "Pasien: %s (%s)\n" +
+                                        "Operasi: %s\n" +
+                                        "Tanggal Operasi: %s\n" +
+                                        "No. Rawat Lama: %s\n" +
+                                        "No. Rawat Baru: %s", 
+                                        nmPasien, noRkm, nmOperasi, tanggalFormatted, oldNoRawat, newNoRawat),
+                            "Update Berhasil", 
+                            JOptionPane.INFORMATION_MESSAGE);
+                    }
+
+                    psUpdate.close();
+                }
+            }
+
+            rs.close();
+            ps.close();
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, 
+                "Error: " + e.getMessage(),
+                "Error", 
+                JOptionPane.ERROR_MESSAGE);
+        }
+    }
+	
+	private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

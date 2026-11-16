@@ -11,22 +11,27 @@
 
 package simrskhanza;
 
-import fungsi.WarnaTable;
+import fungsi.WarnaTableMapingDiet;
 import fungsi.batasInput;
 import fungsi.koneksiDB;
 import fungsi.sekuel;
 import fungsi.validasi;
 import fungsi.akses;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -42,6 +47,8 @@ public class DlgDiet extends javax.swing.JDialog {
     private validasi Valid=new validasi();
     private PreparedStatement ps;
     private ResultSet rs;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
 
     /** Creates new form Dlgdiet
      * @param parent
@@ -51,63 +58,36 @@ public class DlgDiet extends javax.swing.JDialog {
         initComponents();
 
         this.setLocation(10,10);
-        setSize(459,539);
+        
 
-        Object[] row={"Kode Diet",
-                      "Nama Diet"};
+        Object[] row={"Kode Diet","Nama Diet","SNOMED (SATUSEHAT)"};
         tabMode=new DefaultTableModel(null,row){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
 
         tbSpesialis.setModel(tabMode);
-        //tampil();
+        //runBackground(() ->tampil());
         //tbJabatan.setDefaultRenderer(Object.class, new WarnaTable(Scroll.getBackground(),Color.GREEN));
         tbSpesialis.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbSpesialis.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 3; i++) {
             TableColumn column = tbSpesialis.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(110);
             }else if(i==1){
-                column.setPreferredWidth(370);
+                column.setPreferredWidth(320);
+            }else{
+                column.setPreferredWidth(430);
             }
         }
 
-        tbSpesialis.setDefaultRenderer(Object.class, new WarnaTable());
+        // Baris diet yang belum dipetakan ke SNOMED (kolom index 2 kosong) -> merah.
+        tbSpesialis.setDefaultRenderer(Object.class, new WarnaTableMapingDiet());
 
         TKd.setDocument(new batasInput((byte)3).getKata(TKd));
         TNm.setDocument(new batasInput((byte)50).getKata(TNm));
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        } 
-        try {
-            ps=koneksi.prepareStatement("select kd_diet, nama_diet "+
-                " from diet where  kd_diet like ? or "+
-                " nama_diet like ? order by kd_diet");
-        } catch (SQLException e) {
-            System.out.println(e);
-        }
     }
 
     /** This method is called from within the constructor to
@@ -158,7 +138,7 @@ public class DlgDiet extends javax.swing.JDialog {
         Scroll.setName("Scroll"); // NOI18N
         Scroll.setOpaque(true);
 
-        tbSpesialis.setAutoCreateRowSorter(true);
+        tbSpesialis.setAutoCreateRowSorter(false);
         tbSpesialis.setToolTipText("Silahkan klik untuk memilih data yang mau diedit ataupun dihapus");
         tbSpesialis.setName("tbSpesialis"); // NOI18N
         tbSpesialis.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -401,7 +381,7 @@ public class DlgDiet extends javax.swing.JDialog {
         }else{
             if(Sequel.menyimpantf("diet","'"+TKd.getText()+"','"+TNm.getText()+"'","Kode diet")==true){
                 tabMode.addRow(new Object[]{
-                    TKd.getText(),TNm.getText()
+                    TKd.getText(),TNm.getText(),""
                 });
                 emptTeks();
                 LCount.setText(""+tabMode.getRowCount());
@@ -496,7 +476,7 @@ public class DlgDiet extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -513,7 +493,7 @@ public class DlgDiet extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         emptTeks();
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
@@ -546,7 +526,29 @@ public class DlgDiet extends javax.swing.JDialog {
 
     private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
         emptTeks();
-        tampil();
+        runBackground(() ->tampil());
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        } 
     }//GEN-LAST:event_formWindowOpened
 
     /**
@@ -592,17 +594,59 @@ public class DlgDiet extends javax.swing.JDialog {
 
     private void tampil() {
         Valid.tabelKosong(tabMode);
+        String cari = TCari.getText().trim();
+        boolean adaCari = !cari.equals("");
+        // Utama: tampilkan sekalian status pemetaan SNOMED (SATUSEHAT).
+        // Kalau tabel satu_sehat_mapping_diet belum ada di database, jatuh ke
+        // query polos 2 kolom supaya form Data Diet tetap bisa dibuka.
         try{
-            ps.setString(1,"%"+TCari.getText().trim()+"%");
-            ps.setString(2,"%"+TCari.getText().trim()+"%");
-            rs=ps.executeQuery();
-            while(rs.next()){
-                tabMode.addRow(new Object[]{rs.getString(1),rs.getString(2)});
+            ps=koneksi.prepareStatement(
+                "select d.kd_diet,d.nama_diet,"
+              + "trim(concat(ifnull(m.snomed_code,''),' ',ifnull(m.snomed_display,''))) as snomed "
+              + "from diet d left join satu_sehat_mapping_diet m on m.kd_diet=d.kd_diet "
+              + (adaCari?"where d.kd_diet like ? or d.nama_diet like ? ":"")
+              + "order by d.kd_diet");
+            try {
+                if(adaCari){
+                    ps.setString(1,"%"+cari+"%");
+                    ps.setString(2,"%"+cari+"%");
+                }
+                rs=ps.executeQuery();
+                while(rs.next()){
+                    tabMode.addRow(new Object[]{rs.getString(1),rs.getString(2),rs.getString(3)});
+                }
+            } finally{
+                if(rs!=null){ rs.close(); }
+                if(ps!=null){ ps.close(); }
             }
         }catch(SQLException e){
-            System.out.println("Notifikasi : "+e);
+            System.out.println("Notifikasi (fallback tanpa kolom SNOMED) : "+e);
+            Valid.tabelKosong(tabMode);
+            try{
+                ps=koneksi.prepareStatement("select kd_diet,nama_diet from diet "+(adaCari?"where kd_diet like ? or nama_diet like ? ":"")+"order by kd_diet");
+                try {
+                    if(adaCari){
+                        ps.setString(1,"%"+cari+"%");
+                        ps.setString(2,"%"+cari+"%");
+                    }
+                    rs=ps.executeQuery();
+                    while(rs.next()){
+                        tabMode.addRow(new Object[]{rs.getString(1),rs.getString(2),""});
+                    }
+                } finally{
+                    if(rs!=null){ rs.close(); }
+                    if(ps!=null){ ps.close(); }
+                }
+            }catch(SQLException e2){
+                System.out.println("Notifikasi : "+e2);
+            }
         }
-        LCount.setText(""+tabMode.getRowCount());
+        int belum=0;
+        for(int r=0;r<tabMode.getRowCount();r++){
+            Object s=tabMode.getValueAt(r,2);
+            if(s==null||s.toString().trim().isEmpty()) belum++;
+        }
+        LCount.setText(belum>0 ? tabMode.getRowCount()+" ("+belum+" belum SNOMED)" : ""+tabMode.getRowCount());
     }
 
     public void emptTeks() {
@@ -633,5 +677,37 @@ public class DlgDiet extends javax.swing.JDialog {
         BtnSimpan.setEnabled(akses.getdiet_pasien());
         BtnHapus.setEnabled(akses.getdiet_pasien());
         BtnEdit.setEnabled(akses.getdiet_pasien());
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

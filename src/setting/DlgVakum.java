@@ -15,14 +15,19 @@ import fungsi.WarnaTable;
 import fungsi.batasInput;
 import fungsi.koneksiDB;
 import fungsi.validasi;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -36,6 +41,8 @@ public class DlgVakum extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;
     private int i=0;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
 
     /** Creates new form DlgVakum
      * @param parent
@@ -334,7 +341,7 @@ public class DlgVakum extends javax.swing.JDialog {
     }//GEN-LAST:event_BtnHapusKeyPressed
 
     private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
-        tampil();
+        runBackground(() ->tampil());
     }//GEN-LAST:event_formWindowOpened
 
     private void TCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TCariKeyPressed
@@ -350,7 +357,7 @@ public class DlgVakum extends javax.swing.JDialog {
     }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
     }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -367,14 +374,14 @@ public class DlgVakum extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
         TCari.requestFocus();
     }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
             TCari.setText("");
-            tampil();
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari,TCari);
         }
@@ -431,16 +438,122 @@ public class DlgVakum extends javax.swing.JDialog {
     private widget.Table tbAdmin;
     // End of variables declaration//GEN-END:variables
 
-    public void hapus(String nm_table){
-        int jawab=JOptionPane.showConfirmDialog(null, "Yakin anda mau menghapus isi tabel "+nm_table+" ????","Konfirmasi",JOptionPane.YES_NO_OPTION);
-            if(jawab==JOptionPane.YES_OPTION){
-                try{                    
+    /** Menampung nama tabel yang berhasil dikosongkan selama satu proses hapus berantai. */
+    private java.util.LinkedHashSet<String> tabelTerhapus;
+    /** true = lanjutkan hapus semua tabel relasi tanpa menanyakan tiap langkah. */
+    private boolean hapusOtomatis;
+
+    private void hapus(String nm_table){
+        Object[] opsi={"Otomatis Semua Relasi","Konfirmasi Tiap Relasi","Batal"};
+        int jawab=JOptionPane.showOptionDialog(null,
+            "Kosongkan isi tabel \""+nm_table+"\" ?\n\n"
+            + "Bila tabel ini punya relasi ke tabel lain, tabel-tabel tersebut\n"
+            + "perlu dikosongkan lebih dulu.\n\n"
+            + "  -  Otomatis Semua Relasi : kosongkan tabel ini beserta semua\n"
+            + "     tabel yang berelasi sekaligus, tanpa bertanya lagi (sekali klik).\n"
+            + "  -  Konfirmasi Tiap Relasi : tanya dulu setiap kali ketemu relasi.",
+            "Konfirmasi Hapus - "+nm_table,
+            JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opsi, opsi[1]);
+        if(jawab==2 || jawab==JOptionPane.CLOSED_OPTION){
+            return;
+        }
+        hapusOtomatis=(jawab==0);
+        tabelTerhapus=new java.util.LinkedHashSet<>();
+        boolean sukses=hapusBerantai(nm_table, new java.util.LinkedHashSet<String>(), 0);
+        if(sukses){
+            StringBuilder daftar=new StringBuilder();
+            for(String t:tabelTerhapus){
+                daftar.append("   -  ").append(t).append("\n");
+            }
+            JOptionPane.showMessageDialog(null,"Proses hapus tabel "+nm_table+" selesai..!!!!\n\n"
+                    + "Tabel yang ikut dikosongkan ("+tabelTerhapus.size()+") :\n"+daftar.toString());
+            runBackground(() ->tampil());
+        }
+    }
+
+    /**
+     * Mengosongkan isi satu tabel. Bila gagal karena relasi foreign key, tabel anak
+     * yang menahan relasi tersebut ditawarkan untuk dikosongkan lebih dulu (berlaku
+     * berantai/rekursif), lalu penghapusan tabel ini diulang sampai tuntas. Dengan
+     * begini user tidak perlu mencari sendiri tabel-tabel yang berelasi.
+     *
+     * @param nm_table nama tabel yang mau dikosongkan
+     * @param jalur    rantai tabel yang sedang diproses, untuk mendeteksi relasi berputar
+     * @param level    kedalaman rekursi, pengaman terakhir dari perulangan tak berujung
+     * @return true bila tabel (beserta semua relasinya) berhasil dikosongkan
+     */
+    private boolean hapusBerantai(String nm_table, java.util.LinkedHashSet<String> jalur, int level){
+        if(level>200){
+            JOptionPane.showMessageDialog(null,"Relasi tabel terlalu panjang. Proses dihentikan di tabel "+nm_table+".");
+            return false;
+        }
+        if(jalur.contains(nm_table.toLowerCase())){
+            JOptionPane.showMessageDialog(null,"Relasi tabel berputar (circular) pada tabel "+nm_table+". Proses dihentikan.");
+            return false;
+        }
+        jalur.add(nm_table.toLowerCase());
+        try{
+            while(true){
+                try{
                     koneksi.prepareStatement("delete from "+nm_table).executeUpdate();
-                    JOptionPane.showMessageDialog(null,"Proses hapus tabel "+nm_table+" selesai..!!!!");
-                }catch(Exception e){
-                    JOptionPane.showMessageDialog(null,"Maaf, gagal menghapus tabel "+nm_table+". "+e);
+                    tabelTerhapus.add(nm_table.toLowerCase());
+                    return true;
+                }catch(SQLException e){
+                    String tabelAnak=ambilTabelRelasi(e.getMessage());
+                    if(tabelAnak==null
+                            || tabelAnak.equalsIgnoreCase(nm_table)
+                            || tabelTerhapus.contains(tabelAnak.toLowerCase())){
+                        JOptionPane.showMessageDialog(null,"Maaf, gagal menghapus tabel "+nm_table+". "+e);
+                        return false;
+                    }
+                    if(!hapusOtomatis){
+                        Object[] opsi={"Ya","Ya, Lanjut Otomatis","Batal"};
+                        int pilih=JOptionPane.showOptionDialog(null,
+                            "Tabel \""+nm_table+"\" belum bisa dikosongkan karena masih dipakai\n"
+                            + "(relasi foreign key) oleh tabel :\n\n"
+                            + "        "+tabelAnak+"\n\n"
+                            + "Kosongkan dulu tabel \""+tabelAnak+"\" sekarang, lalu lanjut hapus\n"
+                            + "tabel \""+nm_table+"\" secara otomatis ?\n\n"
+                            + "  -  Ya : kosongkan tabel \""+tabelAnak+"\" saja dulu.\n"
+                            + "  -  Ya, Lanjut Otomatis : teruskan semua relasi tanpa bertanya lagi.",
+                            "Relasi Antar Tabel - "+nm_table,
+                            JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, opsi, opsi[0]);
+                        if(pilih==2 || pilih==JOptionPane.CLOSED_OPTION){
+                            return false;
+                        }
+                        if(pilih==1){
+                            hapusOtomatis=true;
+                        }
+                    }
+                    if(!hapusBerantai(tabelAnak, jalur, level+1)){
+                        return false;
+                    }
+                    // tabel anak sudah kosong, ulangi perulangan -> coba hapus nm_table lagi
+                    // (bila nm_table punya beberapa relasi, iterasi berikutnya menangani sisanya)
                 }
             }
+        }finally{
+            jalur.remove(nm_table.toLowerCase());
+        }
+    }
+
+    /**
+     * Mengambil nama tabel anak dari pesan error foreign key MySQL, contoh pesan :
+     * "Cannot delete or update a parent row: a foreign key constraint fails
+     *  (`namadb`.`bayar_piutang`, CONSTRAINT `bayar_piutang_ibfk_1` FOREIGN KEY ...)"
+     * menghasilkan "bayar_piutang".
+     */
+    private String ambilTabelRelasi(String pesan){
+        if(pesan==null){
+            return null;
+        }
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile(
+            "foreign key constraint fails \\((?:`[^`]+`\\.)?`([^`]+)`",
+            java.util.regex.Pattern.CASE_INSENSITIVE).matcher(pesan);
+        if(m.find()){
+            return m.group(1);
+        }
+        return null;
     }
     
     private void tampil() {
@@ -469,5 +582,37 @@ public class DlgVakum extends javax.swing.JDialog {
         }catch(SQLException e){
             System.out.println("Notifikasi : "+e);
         }
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

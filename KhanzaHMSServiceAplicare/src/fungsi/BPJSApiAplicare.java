@@ -17,7 +17,6 @@ import javax.net.ssl.X509TrustManager;
 import org.apache.http.conn.scheme.Scheme;
 import org.apache.http.conn.ssl.SSLSocketFactory;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
-import org.springframework.security.crypto.codec.Base64;
 import org.springframework.web.client.RestTemplate;
 
 public class BPJSApiAplicare {        
@@ -43,9 +42,9 @@ public class BPJSApiAplicare {
             System.out.println("Notifikasi : "+ex);
         }
     }
-    public String getHmac() {        
-        GetUTCdatetimeAsString = GetUTCdatetimeAsString();        
-        salt = Consid +"&"+String.valueOf(GetUTCdatetimeAsString);
+    
+    public String getHmac(String utc) {               
+        salt = Consid +"&"+utc;
 	generateHmacSHA256Signature = null;
 	try {
 	    generateHmacSHA256Signature = generateHmacSHA256Signature(salt,Key);
@@ -64,7 +63,7 @@ public class BPJSApiAplicare {
 	    mac = Mac.getInstance("HmacSHA256");
 	    mac.init(secretKey);
 	    hmacData = mac.doFinal(data.getBytes("UTF-8"));
-	    return new String(Base64.encode(hmacData), "UTF-8");
+	    return java.util.Base64.getEncoder().encodeToString(hmacData);
 	} catch (UnsupportedEncodingException e) {
             System.out.println("Error Generate HMac: e");
 	    throw new GeneralSecurityException(e);
@@ -89,7 +88,7 @@ public class BPJSApiAplicare {
         sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
         scheme=new Scheme("https",443,sslFactory);
         factory=new HttpComponentsClientHttpRequestFactory();
-        factory.getHttpClient().getConnectionManager().getSchemeRegistry().register(scheme);
+        factory.setHttpClient(org.apache.http.impl.client.HttpClients.custom().setSSLContext(sslContext).setSSLHostnameVerifier(org.apache.http.conn.ssl.NoopHostnameVerifier.INSTANCE).build());
         return new RestTemplate(factory);
     }
 

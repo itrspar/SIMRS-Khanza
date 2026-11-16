@@ -6,7 +6,7 @@
 package khanzahmsautoverify;
 
 import AESsecurity.EnkripsiAES;
-import com.mysql.jdbc.jdbc2.optional.MysqlDataSource;
+import com.mysql.cj.jdbc.MysqlDataSource;
 import java.awt.Dimension;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
@@ -127,7 +127,7 @@ public class frmUtama extends javax.swing.JFrame {
 
         Scroll.setOpaque(true);
 
-        tbTemporary.setAutoCreateRowSorter(true);
+        tbTemporary.setAutoCreateRowSorter(false);
         tbTemporary.setToolTipText("Silahkan klik untuk memilih data yang mau diedit ataupun dihapus");
         Scroll.setViewportView(tbTemporary);
 
@@ -314,12 +314,13 @@ public class frmUtama extends javax.swing.JFrame {
         try {
             prop.loadFromXML(new FileInputStream("setting/database.xml"));
             MysqlDataSource server=new MysqlDataSource();
+            server.setCharacterEncoding("Cp1252");
             server.setServerName(EnkripsiAES.decrypt(prop.getProperty("HOST")));
             server.setPort(Integer.parseInt(EnkripsiAES.decrypt(prop.getProperty("PORT"))));
             server.setUser(EnkripsiAES.decrypt(prop.getProperty("USER")));
             server.setPassword(EnkripsiAES.decrypt(prop.getProperty("PAS")));
             server.setDatabaseName(EnkripsiAES.decrypt(prop.getProperty("DATABASE")));
-            koneksi=server.getConnection();
+            koneksi=khanzahmsautoverify.KompatDriver.bungkus(server.getConnection(),false);
             textArea1.append("Tersambung ke server"+"  ");
         } catch (Exception e) {
             textArea1.append("Notifikasi : "+e+"  ");

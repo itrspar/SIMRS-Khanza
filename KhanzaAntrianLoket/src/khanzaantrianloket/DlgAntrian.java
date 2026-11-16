@@ -96,6 +96,8 @@ public class DlgAntrian extends javax.swing.JDialog implements ActionListener{
         label2 = new widget.Label();
         Antrian = new widget.TextBox();
         BtnBatal2 = new widget.Button();
+        comboBox1 = new widget.ComboBox();
+        label3 = new widget.Label();
 
         DlgDisplay.setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         DlgDisplay.setModalExclusionType(java.awt.Dialog.ModalExclusionType.APPLICATION_EXCLUDE);
@@ -233,7 +235,7 @@ public class DlgAntrian extends javax.swing.JDialog implements ActionListener{
             }
         });
         panelisi5.add(BtnAntri1);
-        BtnAntri1.setBounds(20, 60, 100, 30);
+        BtnAntri1.setBounds(20, 110, 100, 30);
 
         BtnBatal1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/cross.png"))); // NOI18N
         BtnBatal1.setMnemonic('8');
@@ -248,7 +250,7 @@ public class DlgAntrian extends javax.swing.JDialog implements ActionListener{
             }
         });
         panelisi5.add(BtnBatal1);
-        BtnBatal1.setBounds(130, 60, 100, 30);
+        BtnBatal1.setBounds(130, 110, 100, 30);
 
         label1.setText("Antrian :");
         label1.setName("label1"); // NOI18N
@@ -260,10 +262,10 @@ public class DlgAntrian extends javax.swing.JDialog implements ActionListener{
         panelisi5.add(cmbloket);
         cmbloket.setBounds(65, 12, 60, 23);
 
-        label2.setText("Loket :");
+        label2.setText("Display :");
         label2.setName("label2"); // NOI18N
         panelisi5.add(label2);
-        label2.setBounds(0, 12, 60, 23);
+        label2.setBounds(0, 50, 60, 23);
 
         Antrian.setText("1");
         Antrian.setName("Antrian"); // NOI18N
@@ -283,7 +285,17 @@ public class DlgAntrian extends javax.swing.JDialog implements ActionListener{
             }
         });
         panelisi5.add(BtnBatal2);
-        BtnBatal2.setBounds(20, 100, 100, 30);
+        BtnBatal2.setBounds(20, 150, 100, 30);
+
+        comboBox1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Display 1", "Display 2" }));
+        comboBox1.setName("comboBox1"); // NOI18N
+        panelisi5.add(comboBox1);
+        comboBox1.setBounds(70, 50, 150, 22);
+
+        label3.setText("Loket :");
+        label3.setName("label3"); // NOI18N
+        panelisi5.add(label3);
+        label3.setBounds(0, 12, 60, 23);
 
         internalFrame1.add(panelisi5, java.awt.BorderLayout.CENTER);
 
@@ -293,12 +305,27 @@ public class DlgAntrian extends javax.swing.JDialog implements ActionListener{
     }// </editor-fold>//GEN-END:initComponents
 
     private void BtnDisplayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnDisplayActionPerformed
-        Dimension screen=Toolkit.getDefaultToolkit().getScreenSize();
-        isTampil();
-        DlgDisplay.setSize(screen.width,screen.height);
-        DlgDisplay.setIconImage(new ImageIcon(super.getClass().getResource("/picture/addressbook-edit24.png")).getImage());
-        DlgDisplay.setAlwaysOnTop(false);
-        DlgDisplay.setVisible(true);
+        try {
+            int selectedDisplay = comboBox1.getSelectedIndex(); // 0 = Display 1, 1 = Display 2
+            GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
+            GraphicsDevice[] screens = ge.getScreenDevices();
+
+            if (selectedDisplay >= 0 && selectedDisplay < screens.length) {
+                Rectangle bounds = screens[selectedDisplay].getDefaultConfiguration().getBounds();
+
+                isTampil(); // method kamu sendiri untuk isi tampilan
+
+                DlgDisplay.setSize(bounds.width, bounds.height);
+                DlgDisplay.setLocation(bounds.x, bounds.y); // Geser jendela ke layar yang dipilih
+                DlgDisplay.setIconImage(new ImageIcon(super.getClass().getResource("/picture/addressbook-edit24.png")).getImage());
+                DlgDisplay.setAlwaysOnTop(false);
+                DlgDisplay.setVisible(true);
+            } else {
+                JOptionPane.showMessageDialog(this, "Display tidak tersedia.");
+            }
+        } catch (Exception e) {
+            System.out.println("Notifikasi : " + e);
+        }
     }//GEN-LAST:event_BtnDisplayActionPerformed
 
     private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
@@ -399,11 +426,13 @@ public class DlgAntrian extends javax.swing.JDialog implements ActionListener{
     private widget.Button BtnKeluar;
     private javax.swing.JDialog DlgDisplay;
     private widget.ComboBox cmbloket;
+    private widget.ComboBox comboBox1;
     private widget.InternalFrame form1;
     private widget.InternalFrame internalFrame1;
     private widget.InternalFrame internalFrame5;
     private widget.Label label1;
     private widget.Label label2;
+    private widget.Label label3;
     private widget.Label labelLoket;
     private widget.Label labelantri1;
     private widget.Label labelruntext;

@@ -27,7 +27,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
-import org.springframework.security.crypto.codec.Base64;
 import org.springframework.web.client.RestTemplate;
 
 public class ApiMEDQLAB {        
@@ -41,7 +40,7 @@ public class ApiMEDQLAB {
     private JsonNode root;
     private sekuel Sequel=new sekuel();
     private JsonNode response,response2,response3,response4;
-    private ObjectMapper mapper = new ObjectMapper();
+    private ObjectMapper mapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
     private int i=0;
     
     public ApiMEDQLAB(){
@@ -72,7 +71,7 @@ public class ApiMEDQLAB {
 	    Mac mac = Mac.getInstance("HmacSHA256");
 	    mac.init(secretKey);
 	    hmacData = mac.doFinal(data.getBytes("UTF-8"));
-	    return new String(Base64.encode(hmacData), "UTF-8");
+	    return java.util.Base64.getEncoder().encodeToString(hmacData);
 	} catch (UnsupportedEncodingException e) {
             System.out.println("Error Generate HMac: e");
 	    throw new GeneralSecurityException(e);
@@ -480,7 +479,7 @@ public class ApiMEDQLAB {
         SSLSocketFactory sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
         Scheme scheme=new Scheme("https",443,sslFactory);
         HttpComponentsClientHttpRequestFactory factory=new HttpComponentsClientHttpRequestFactory();
-        factory.getHttpClient().getConnectionManager().getSchemeRegistry().register(scheme);
+        factory.setHttpClient(fungsi.KlienHttp.percayaSemua(sslContext));
         return new RestTemplate(factory);
     }
 

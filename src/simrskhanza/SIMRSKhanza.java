@@ -23,6 +23,11 @@ public class SIMRSKhanza {
      * @param args the command line arguments
      */
     public static void main(String[] args) {
+        widget.TemaKhanza.pasang();
+        // JavaFX jangan mati sendiri saat form JavaFX (berkas digital, INACBG, dsb.) terakhir ditutup.
+        // Dulu terjaga karena INACBGHybrid dibuat saat startup; kini dibuat saat dipakai (frmUtama).
+        // Hanya mengubah penanda, tidak menyalakan JavaFX.
+        javafx.application.Platform.setImplicitExit(false);
         WidgetUtilities.invokeLater(() -> {
            frmUtama utama=frmUtama.getInstance();
            utama.isWall();

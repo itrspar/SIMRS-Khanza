@@ -25,8 +25,12 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
@@ -44,10 +48,12 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
     private validasi Valid=new validasi();
     private PreparedStatement ps;
     private ResultSet rs;
-    private int i=0;    
-    private DlgCariRuangAuditKepatuhan ruang=new DlgCariRuangAuditKepatuhan(null,false);
-    private double pencukuran_rambut=0,antibiotik=0,temperature=0,sugar=0,ttlpencukuran_rambut=0,
-                ttlantibiotik=0,ttltemperature=0,ttlsugar=0,ttlpenilaian=0;
+    private int i=0; 
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;   
+    private double pencukuran_rambut=0,antibiotik=0,temperature=0,sugar=0,pembagi=0,
+                   napencukuran_rambut=0,naantibiotik=0,natemperature=0,nasugar=0,
+                   ttlpencukuran_rambut=0,ttlantibiotik=0,ttltemperature=0,ttlsugar=0,ttlpenilaian=0;
     
     /** Creates new form DlgRujuk
      * @param parent
@@ -95,51 +101,6 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
         KdRuang.setDocument(new batasInput((byte)20).getKata(KdRuang));
         TCari.setDocument(new batasInput((int)100).getKata(TCari));
         
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        ruang.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(ruang.getTable().getSelectedRow()!= -1){                   
-                    KdRuang.setText(ruang.getTable().getValueAt(ruang.getTable().getSelectedRow(),0).toString());
-                    NmRuang.setText(ruang.getTable().getValueAt(ruang.getTable().getSelectedRow(),1).toString());
-                }  
-                KdRuang.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
         ChkInput.setSelected(false);
         isForm();
         
@@ -203,6 +164,11 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Audit Bundle Infeksi Daerah Operasi ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
@@ -369,7 +335,7 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "23-06-2022" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "10-02-2026" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -383,7 +349,7 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "23-06-2022" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "10-02-2026" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -453,7 +419,7 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
         FormInput.setLayout(null);
 
         Tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "23-06-2022" }));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "10-02-2026" }));
         Tanggal.setDisplayFormat("dd-MM-yyyy");
         Tanggal.setName("Tanggal"); // NOI18N
         Tanggal.setOpaque(false);
@@ -549,7 +515,7 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
         FormInput.add(jLabel14);
         jLabel14.setBounds(14, 40, 310, 23);
 
-        PencukuranRambut.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
+        PencukuranRambut.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak", "NA" }));
         PencukuranRambut.setName("PencukuranRambut"); // NOI18N
         PencukuranRambut.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -565,7 +531,7 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
         FormInput.add(jLabel17);
         jLabel17.setBounds(564, 40, 210, 23);
 
-        Antibiotik.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
+        Antibiotik.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak", "NA" }));
         Antibiotik.setName("Antibiotik"); // NOI18N
         Antibiotik.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -581,7 +547,7 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
         FormInput.add(jLabel23);
         jLabel23.setBounds(14, 70, 310, 23);
 
-        SuhuPasien.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
+        SuhuPasien.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak", "NA" }));
         SuhuPasien.setName("SuhuPasien"); // NOI18N
         SuhuPasien.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -596,7 +562,7 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
         FormInput.add(NmRuang);
         NmRuang.setBounds(647, 10, 200, 23);
 
-        GulaDarah.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak" }));
+        GulaDarah.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Ya", "Tidak", "NA" }));
         GulaDarah.setName("GulaDarah"); // NOI18N
         GulaDarah.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -650,7 +616,7 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
                 Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),KdRuang.getText(),PencukuranRambut.getSelectedItem().toString(),
                 Antibiotik.getSelectedItem().toString(),SuhuPasien.getSelectedItem().toString(),GulaDarah.getSelectedItem().toString()
             })==true){
-                tampil();
+                runBackground(() ->tampil());
                 emptTeks();
             }  
         }
@@ -681,7 +647,7 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
             if(Sequel.queryu2tf("delete from audit_bundle_ido where id_ruang=? and tanggal=?",2,new String[]{
                 tbObat.getValueAt(tbObat.getSelectedRow(),1).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
             })==true){
-                tampil();
+                runBackground(() ->tampil());
                 emptTeks();
             }else{
                 JOptionPane.showMessageDialog(null,"Gagal menghapus..!!");
@@ -707,7 +673,7 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
                 Antibiotik.getSelectedItem().toString(),SuhuPasien.getSelectedItem().toString(),GulaDarah.getSelectedItem().toString(),
                 tbObat.getValueAt(tbObat.getSelectedRow(),1).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
             });
-            if(tabMode.getRowCount()!=0){tampil();}
+            if(tabMode.getRowCount()!=0){runBackground(() ->tampil());}
             emptTeks();
         }
 }//GEN-LAST:event_BtnEditActionPerformed
@@ -721,7 +687,6 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnEditKeyPressed
 
     private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
-        ruang.dispose();
         dispose();
 }//GEN-LAST:event_BtnKeluarActionPerformed
 
@@ -785,7 +750,7 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -798,13 +763,13 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
             TCari.setText("");
-            tampil();
+            runBackground(() ->tampil());
         }else{
             //Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -861,6 +826,29 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
     }//GEN-LAST:event_KdRuangKeyPressed
 
     private void btnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPetugasActionPerformed
+        DlgCariRuangAuditKepatuhan ruang=new DlgCariRuangAuditKepatuhan(null,false);
+        ruang.addWindowListener(new WindowListener() {
+            @Override
+            public void windowOpened(WindowEvent e) {}
+            @Override
+            public void windowClosing(WindowEvent e) {}
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if(ruang.getTable().getSelectedRow()!= -1){                   
+                    KdRuang.setText(ruang.getTable().getValueAt(ruang.getTable().getSelectedRow(),0).toString());
+                    NmRuang.setText(ruang.getTable().getValueAt(ruang.getTable().getSelectedRow(),1).toString());
+                }  
+                KdRuang.requestFocus();
+            }
+            @Override
+            public void windowIconified(WindowEvent e) {}
+            @Override
+            public void windowDeiconified(WindowEvent e) {}
+            @Override
+            public void windowActivated(WindowEvent e) {}
+            @Override
+            public void windowDeactivated(WindowEvent e) {}
+        }); 
         ruang.emptTeks();
         ruang.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
         ruang.setLocationRelativeTo(internalFrame1);
@@ -886,6 +874,31 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
     private void GulaDarahKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_GulaDarahKeyPressed
         Valid.pindah(evt, SuhuPasien,BtnSimpan);
     }//GEN-LAST:event_GulaDarahKeyPressed
+
+    private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
 
     /**
     * @param args the command line arguments
@@ -952,7 +965,7 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
     private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
-            if(TCari.getText().toString().trim().equals("")){
+            if(TCari.getText().trim().equals("")){
                 ps=koneksi.prepareStatement(
                     "select audit_bundle_ido.id_ruang,ruang_audit_kepatuhan.nama_ruang,audit_bundle_ido.tanggal,audit_bundle_ido.pencukuran_rambut,"+
                     "audit_bundle_ido.antibiotik,audit_bundle_ido.temperature,"+
@@ -968,9 +981,9 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
                     "where audit_bundle_ido.tanggal between ? and ? "+
                     "and (audit_bundle_ido.id_ruang like ? or ruang_audit_kepatuhan.nama_ruang like ?) order by audit_bundle_ido.tanggal");
             }
-                
+
             try {
-                if(TCari.getText().toString().trim().equals("")){
+                if(TCari.getText().trim().equals("")){
                     ps.setString(1,Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:00");
                     ps.setString(2,Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59");
                 }else{
@@ -979,38 +992,69 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
                     ps.setString(3,"%"+TCari.getText()+"%");
                     ps.setString(4,"%"+TCari.getText()+"%");
                 }
-                    
+
                 rs=ps.executeQuery();
                 ttlpencukuran_rambut=0;ttlantibiotik=0;ttltemperature=0;ttlsugar=0;ttlpenilaian=0;
+                napencukuran_rambut=0;naantibiotik=0;natemperature=0;nasugar=0;
                 i=1;
                 while(rs.next()){
-                    pencukuran_rambut=Double.parseDouble(rs.getString("pencukuran_rambut").replaceAll("Ya","1").replaceAll("Tidak","0"));
-                    ttlpencukuran_rambut=ttlpencukuran_rambut+pencukuran_rambut;
-                    antibiotik=Double.parseDouble(rs.getString("antibiotik").replaceAll("Ya","1").replaceAll("Tidak","0"));
-                    ttlantibiotik=ttlantibiotik+antibiotik;
-                    temperature=Double.parseDouble(rs.getString("temperature").replaceAll("Ya","1").replaceAll("Tidak","0"));
-                    ttltemperature=ttltemperature+temperature;
-                    sugar=Double.parseDouble(rs.getString("sugar").replaceAll("Ya","1").replaceAll("Tidak","0"));
-                    ttlsugar=ttlsugar+sugar;
-                    ttlpenilaian=ttlpenilaian+(((pencukuran_rambut+antibiotik+temperature+sugar)/4)*100);
-                    tabMode.addRow(new String[]{
+                    pembagi=0;
+                    pencukuran_rambut=0;antibiotik=0;temperature=0;sugar=0;
+
+                    if(!rs.getString("pencukuran_rambut").equals("NA")){
+                        pencukuran_rambut=Double.parseDouble(rs.getString("pencukuran_rambut").replaceAll("Ya","1").replaceAll("Tidak","0"));
+                        ttlpencukuran_rambut=ttlpencukuran_rambut+pencukuran_rambut;
+                        pembagi++;
+                    }else{
+                        napencukuran_rambut++;
+                    }
+
+                    if(!rs.getString("antibiotik").equals("NA")){
+                        antibiotik=Double.parseDouble(rs.getString("antibiotik").replaceAll("Ya","1").replaceAll("Tidak","0"));
+                        ttlantibiotik=ttlantibiotik+antibiotik;
+                        pembagi++;
+                    }else{
+                        naantibiotik++;
+                    }
+
+                    if(!rs.getString("temperature").equals("NA")){
+                        temperature=Double.parseDouble(rs.getString("temperature").replaceAll("Ya","1").replaceAll("Tidak","0"));
+                        ttltemperature=ttltemperature+temperature;
+                        pembagi++;
+                    }else{
+                        natemperature++;
+                    }
+
+                    if(!rs.getString("sugar").equals("NA")){
+                        sugar=Double.parseDouble(rs.getString("sugar").replaceAll("Ya","1").replaceAll("Tidak","0"));
+                        ttlsugar=ttlsugar+sugar;
+                        pembagi++;
+                    }else{
+                        nasugar++;
+                    }
+
+                    ttlpenilaian=ttlpenilaian+(((pencukuran_rambut+antibiotik+temperature+sugar)/pembagi)*100);
+                    tabMode.addRow(new Object[]{
                         rs.getString("tanggal"),rs.getString("id_ruang"),rs.getString("nama_ruang"),rs.getString("pencukuran_rambut"),rs.getString("antibiotik"),
-                        rs.getString("temperature"),rs.getString("sugar"),Math.round(((pencukuran_rambut+antibiotik+temperature+sugar)/4)*100)+" %"
+                        rs.getString("temperature"),rs.getString("sugar"),Math.round(((pencukuran_rambut+antibiotik+temperature+sugar)/pembagi)*100)+" %"
                     });
                     i++;
                 }
                 i=i-1;
                 if(i>0){
-                    tabMode.addRow(new String[]{
+                    tabMode.addRow(new Object[]{
+                        "","NA",":",""+napencukuran_rambut,""+naantibiotik,""+natemperature,""+nasugar,""+(napencukuran_rambut+naantibiotik+natemperature+nasugar)
+                    });
+                    tabMode.addRow(new Object[]{
                         "","Ya",":",""+ttlpencukuran_rambut,""+ttlantibiotik,""+ttltemperature,""+ttlsugar,""+(ttlpencukuran_rambut+ttlantibiotik+ttltemperature+ttlsugar)
                     });
-                    tabMode.addRow(new String[]{
-                        "","Tidak",":",""+(i-ttlpencukuran_rambut),""+(i-ttlantibiotik),""+(i-ttltemperature),""+(i-ttlsugar),""+((i-ttlpencukuran_rambut)+
-                        (i-ttlantibiotik)+(i-ttltemperature)+(i-ttlsugar))
+                    tabMode.addRow(new Object[]{
+                        "","Tidak",":",""+(i-ttlpencukuran_rambut-napencukuran_rambut),""+(i-ttlantibiotik-naantibiotik),""+(i-ttltemperature-natemperature),""+(i-ttlsugar-nasugar),
+                        ""+((i-ttlpencukuran_rambut-napencukuran_rambut)+(i-ttlantibiotik-naantibiotik)+(i-ttltemperature-natemperature)+(i-ttlsugar-nasugar))
                     });
-                    tabMode.addRow(new String[]{
-                        "","Rata-rata",":",Math.round((ttlpencukuran_rambut/i)*100)+" %",Math.round((ttlantibiotik/i)*100)+" %",Math.round((ttltemperature/i)*100)+" %",
-                        Math.round((ttlsugar/i)*100)+" %",Math.round(ttlpenilaian/i)+" %"
+                    tabMode.addRow(new Object[]{
+                        "","Rata-rata",":",Math.round((ttlpencukuran_rambut/(i-napencukuran_rambut))*100)+" %",Math.round((ttlantibiotik/(i-naantibiotik))*100)+" %",Math.round((ttltemperature/(i-natemperature))*100)+" %",
+                        Math.round((ttlsugar/(i-nasugar))*100)+" %",Math.round(ttlpenilaian/i)+" %"
                     });
                 }
             } catch (Exception e) {
@@ -1126,5 +1170,37 @@ public final class DlgAuditBundleIDO extends javax.swing.JDialog {
         };
         // Timer
         new Timer(1000, taskPerformer).start();
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }

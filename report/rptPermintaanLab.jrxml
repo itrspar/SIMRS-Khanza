@@ -86,38 +86,6 @@
 	</background>
 	<title>
 		<band height="243" splitType="Stretch">
-			<textField isBlankWhenNull="true">
-				<reportElement x="2" y="14" width="520" height="25" forecolor="#000000" backcolor="#00FF00" uuid="d61a22d5-10f8-4e7f-92fe-ada290bc0c19"/>
-				<textElement textAlignment="Center">
-					<font fontName="Tahoma" size="20" isBold="false" isItalic="false"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
-			</textField>
-			<textField isBlankWhenNull="true">
-				<reportElement x="2" y="68" width="520" height="14" uuid="4cbe3031-3023-4892-9292-46a6b83b6e8c"/>
-				<textElement textAlignment="Center">
-					<font fontName="Tahoma" size="9"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA["E-mail : "+$P{emailrs}]]></textFieldExpression>
-			</textField>
-			<textField isBlankWhenNull="true">
-				<reportElement x="2" y="55" width="520" height="14" uuid="41b64534-a2af-49e7-93c7-546afc029620"/>
-				<textElement textAlignment="Center">
-					<font fontName="Tahoma" size="9"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$P{kontakrs}]]></textFieldExpression>
-			</textField>
-			<textField isBlankWhenNull="true">
-				<reportElement x="2" y="42" width="520" height="14" uuid="dbd80b99-377c-4e53-a944-f67c63cbe89b"/>
-				<textElement textAlignment="Center">
-					<font fontName="Tahoma" size="9"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$P{alamatrs}+", "+$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
-			</textField>
 			<staticText>
 				<reportElement x="-1" y="90" width="523" height="24" uuid="09ccebc3-0128-4c4a-afc4-a1f474a6851d"/>
 				<textElement textAlignment="Center">
@@ -359,11 +327,11 @@
 				<textFieldExpression><![CDATA[$P{kamar}]]></textFieldExpression>
 			</textField>
 			<image scaleImage="FillFrame" onErrorType="Blank">
-				<reportElement x="0" y="15" width="67" height="67" uuid="c9835f16-fe02-40f6-920f-bc4cbb4900f2"/>
+				<reportElement x="0" y="12" width="67" height="67" uuid="c9835f16-fe02-40f6-920f-bc4cbb4900f2"/>
 				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
 			</image>
 			<line>
-				<reportElement x="0" y="82" width="522" height="1" uuid="6c7a12d9-938e-42ed-8ad1-5410e8b6561b"/>
+				<reportElement x="0" y="83" width="522" height="1" uuid="6c7a12d9-938e-42ed-8ad1-5410e8b6561b"/>
 				<graphicElement>
 					<pen lineWidth="2.25" lineStyle="Double"/>
 				</graphicElement>
@@ -476,6 +444,53 @@
 				</textElement>
 				<text><![CDATA[Diagnosis Klinis]]></text>
 			</staticText>
+			<textField>
+				<reportElement x="382" y="26" width="137" height="15" uuid="f1bb2f1d-2095-4b3d-bf11-076d5fa47b43"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{alamatrs}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="382" y="60" width="137" height="18" uuid="77ad94ca-d207-4d78-8838-f52476145410"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{kontakrs}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="382" y="48" width="137" height="18" uuid="38d2403f-b572-4e50-a7c9-9b7940330149"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA["E-mail : "+$P{emailrs}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="382" y="12" width="137" height="15" forecolor="#000000" backcolor="#00FF00" uuid="99a5eca6-76d5-47dd-b477-dfc217f0c770"/>
+				<textElement textAlignment="Left" verticalAlignment="Bottom">
+					<font fontName="Tahoma" size="9" isBold="true" isItalic="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="382" y="37" width="137" height="19" uuid="6c87124d-e096-4d98-a0d0-a5ca65ec11b8"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="70" y="33" width="274" height="26" uuid="d3169f2f-b0fa-4b44-b327-d9cc95c1a4c1"/>
+				<textElement>
+					<font fontName="Tahoma" size="14" isBold="true"/>
+				</textElement>
+				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
+			</staticText>
 		</band>
 	</title>
 	<detail>
@@ -534,7 +549,7 @@
 		<band splitType="Stretch"/>
 	</columnFooter>
 	<summary>
-		<band height="117">
+		<band height="137">
 			<property name="com.jaspersoft.studio.unit.height" value="px"/>
 			<line>
 				<reportElement x="1" y="0" width="520" height="1" uuid="6874a298-e14d-4f99-b2da-48ba9f875bd6"/>
@@ -581,13 +596,20 @@
 				<text><![CDATA[Tgl.Cetak :]]></text>
 			</staticText>
 			<componentElement>
-				<reportElement x="310" y="37" width="210" height="57" isRemoveLineWhenBlank="true" uuid="fc1ccd8c-74e1-4bdd-9c2c-c1d1ec4bb674">
+				<reportElement x="310" y="37" width="210" height="57" isRemoveLineWhenBlank="true" uuid="1afd9cb5-c40e-443d-af55-228ad2c4efc5">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
 				<jr:QRCode xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" errorCorrectionLevel="H">
 					<jr:codeExpression><![CDATA[$P{finger}]]></jr:codeExpression>
 				</jr:QRCode>
 			</componentElement>
+			<staticText>
+				<reportElement x="1" y="120" width="128" height="15" uuid="237631a4-3c57-4b84-981f-4d3d7819be71"/>
+				<textElement>
+					<font fontName="Tahoma" size="9" isBold="true"/>
+				</textElement>
+				<text><![CDATA[www.kalmedikanusa.co.id]]></text>
+			</staticText>
 		</band>
 	</summary>
 </jasperReport>

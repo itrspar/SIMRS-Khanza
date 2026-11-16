@@ -17,6 +17,7 @@ import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.io.BufferedWriter;
@@ -29,9 +30,14 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -50,7 +56,9 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;
     private int i=0;    
-    private DlgCariPetugas petugas=new DlgCariPetugas(null,false);
+    private DlgCariPetugas petugas;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
     private String pilihan="";
     private StringBuilder htmlContent;
     private String TANGGALMUNDUR="yes";
@@ -64,8 +72,8 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         setSize(628,674);
 
         tabMode=new DefaultTableModel(null,new Object[]{
-            "No.Rawat","No.R.M.","Nama Pasien","Umur","JK","Tgl.Lahir","Tanggal","Jam","Produk/Jenis Darah",
-            "No.Kantong","Lokasi Insersi","TD(mmHg)","HR(x/menit)","RR(x/menit)","Suhu(°C)","Alergi","Keterangan",
+            "No.Rawat","No.R.M.","Nama Pasien","Umur","JK","Tgl.Lahir","Tanggal","Jam","Produk/Jenis Darah","Golongan Darah",
+            "No.Kantong","Tanggal Kadaluarsa","Lokasi Insersi","TD(mmHg)","HR(x/menit)","RR(x/menit)","Suhu(°C)","Alergi","Keterangan",
             "NIP","Nama Petugas"
         }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
@@ -76,7 +84,7 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 19; i++) {
+        for (i = 0; i < 21; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(105);
@@ -97,87 +105,46 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
             }else if(i==8){
                 column.setPreferredWidth(130);
             }else if(i==9){
-                column.setPreferredWidth(80);
+                column.setPreferredWidth(50);
             }else if(i==10){
-                column.setPreferredWidth(130);
+                column.setPreferredWidth(80);
             }else if(i==11){
-                column.setPreferredWidth(68);
+                column.setPreferredWidth(65);
             }else if(i==12){
-                column.setPreferredWidth(68);
+                column.setPreferredWidth(130);
             }else if(i==13){
                 column.setPreferredWidth(68);
             }else if(i==14){
-                column.setPreferredWidth(50);
+                column.setPreferredWidth(68);
             }else if(i==15){
-                column.setPreferredWidth(150);
+                column.setPreferredWidth(68);
             }else if(i==16){
-                column.setPreferredWidth(150);
+                column.setPreferredWidth(50);
             }else if(i==17){
-                column.setPreferredWidth(90);
+                column.setPreferredWidth(150);
             }else if(i==18){
+                column.setPreferredWidth(150);
+            }else if(i==19){
+                column.setPreferredWidth(90);
+            }else if(i==20){
                 column.setPreferredWidth(160);
             }
         }
         tbObat.setDefaultRenderer(Object.class, new WarnaTable());
 
         TNoRw.setDocument(new batasInput((byte)17).getKata(TNoRw));
-        NIP.setDocument(new batasInput((byte)20).getKata(NIP));
+        KdPetugas.setDocument(new batasInput((byte)20).getKata(KdPetugas));
         TD.setDocument(new batasInput((byte)8).getKata(TD));
         HR.setDocument(new batasInput((byte)5).getKata(HR));
         RR.setDocument(new batasInput((byte)5).getKata(RR));
         Suhu.setDocument(new batasInput((byte)5).getKata(Suhu));
         JenisDarah.setDocument(new batasInput((byte)40).getKata(JenisDarah));
+        goldar.setDocument(new batasInput((byte)6).getKata(goldar));
         NoKantong.setDocument(new batasInput((byte)20).getKata(NoKantong));
         LokasiInsersi.setDocument(new batasInput((byte)40).getKata(LokasiInsersi));
         Alergi.setDocument(new batasInput((byte)70).getKata(Alergi));
         Keterangan.setDocument(new batasInput((byte)70).getKata(Keterangan));
         TCari.setDocument(new batasInput((int)100).getKata(TCari));
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        petugas.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(petugas.getTable().getSelectedRow()!= -1){                   
-                    NIP.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
-                    NamaPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
-                }  
-                NIP.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
         
         ChkInput.setSelected(false);
         isForm();
@@ -240,8 +207,8 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         Detik = new widget.ComboBox();
         ChkKejadian = new widget.CekBox();
         jLabel18 = new widget.Label();
-        NIP = new widget.TextBox();
-        NamaPetugas = new widget.TextBox();
+        KdPetugas = new widget.TextBox();
+        NmPetugas = new widget.TextBox();
         btnPetugas = new widget.Button();
         jLabel8 = new widget.Label();
         TglLahir = new widget.TextBox();
@@ -267,6 +234,13 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         Alergi = new widget.TextBox();
         jLabel32 = new widget.Label();
         Keterangan = new widget.TextBox();
+        jLabel1 = new javax.swing.JLabel();
+        jLabel2 = new javax.swing.JLabel();
+        jLabel33 = new widget.Label();
+        goldar = new widget.TextBox();
+        jLabel34 = new widget.Label();
+        TanggalED = new widget.Tanggal();
+        jLabel3 = new javax.swing.JLabel();
         ChkInput = new widget.CekBox();
 
         jPopupMenu1.setName("jPopupMenu1"); // NOI18N
@@ -297,6 +271,11 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Data Monitoring Reaksi Tranfusi ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
@@ -464,7 +443,7 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-04-2024" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "14-08-2024" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -478,7 +457,7 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-04-2024" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "14-08-2024" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -574,7 +553,7 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         TPasien.setBounds(336, 10, 285, 23);
 
         Tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-04-2024" }));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "14-08-2024" }));
         Tanggal.setDisplayFormat("dd-MM-yyyy");
         Tanggal.setName("Tanggal"); // NOI18N
         Tanggal.setOpaque(false);
@@ -647,21 +626,21 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         FormInput.add(jLabel18);
         jLabel18.setBounds(400, 40, 70, 23);
 
-        NIP.setEditable(false);
-        NIP.setHighlighter(null);
-        NIP.setName("NIP"); // NOI18N
-        NIP.addKeyListener(new java.awt.event.KeyAdapter() {
+        KdPetugas.setEditable(false);
+        KdPetugas.setHighlighter(null);
+        KdPetugas.setName("KdPetugas"); // NOI18N
+        KdPetugas.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
-                NIPKeyPressed(evt);
+                KdPetugasKeyPressed(evt);
             }
         });
-        FormInput.add(NIP);
-        NIP.setBounds(474, 40, 94, 23);
+        FormInput.add(KdPetugas);
+        KdPetugas.setBounds(474, 40, 94, 23);
 
-        NamaPetugas.setEditable(false);
-        NamaPetugas.setName("NamaPetugas"); // NOI18N
-        FormInput.add(NamaPetugas);
-        NamaPetugas.setBounds(570, 40, 187, 23);
+        NmPetugas.setEditable(false);
+        NmPetugas.setName("NmPetugas"); // NOI18N
+        FormInput.add(NmPetugas);
+        NmPetugas.setBounds(570, 40, 187, 23);
 
         btnPetugas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
         btnPetugas.setMnemonic('2');
@@ -787,7 +766,7 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
             }
         });
         FormInput.add(JenisDarah);
-        JenisDarah.setBounds(84, 70, 200, 23);
+        JenisDarah.setBounds(84, 70, 80, 23);
 
         NoKantong.setFocusTraversalPolicyProvider(true);
         NoKantong.setName("NoKantong"); // NOI18N
@@ -797,17 +776,17 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
             }
         });
         FormInput.add(NoKantong);
-        NoKantong.setBounds(374, 70, 110, 23);
+        NoKantong.setBounds(580, 70, 110, 23);
 
         jLabel29.setText("No.Kantong :");
         jLabel29.setName("jLabel29"); // NOI18N
         FormInput.add(jLabel29);
-        jLabel29.setBounds(290, 70, 80, 23);
+        jLabel29.setBounds(490, 70, 80, 23);
 
         jLabel30.setText("Lokasi Insersi :");
         jLabel30.setName("jLabel30"); // NOI18N
         FormInput.add(jLabel30);
-        jLabel30.setBounds(505, 70, 80, 23);
+        jLabel30.setBounds(700, 70, 80, 23);
 
         LokasiInsersi.setFocusTraversalPolicyProvider(true);
         LokasiInsersi.setName("LokasiInsersi"); // NOI18N
@@ -817,12 +796,12 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
             }
         });
         FormInput.add(LokasiInsersi);
-        LokasiInsersi.setBounds(589, 70, 200, 23);
+        LokasiInsersi.setBounds(780, 70, 200, 23);
 
         jLabel31.setText("Alergi :");
         jLabel31.setName("jLabel31"); // NOI18N
         FormInput.add(jLabel31);
-        jLabel31.setBounds(0, 130, 80, 23);
+        jLabel31.setBounds(480, 130, 50, 23);
 
         Alergi.setFocusTraversalPolicyProvider(true);
         Alergi.setName("Alergi"); // NOI18N
@@ -832,12 +811,12 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
             }
         });
         FormInput.add(Alergi);
-        Alergi.setBounds(84, 130, 280, 23);
+        Alergi.setBounds(540, 130, 270, 23);
 
         jLabel32.setText("Keterangan :");
         jLabel32.setName("jLabel32"); // NOI18N
         FormInput.add(jLabel32);
-        jLabel32.setBounds(385, 130, 80, 23);
+        jLabel32.setBounds(0, 130, 80, 23);
 
         Keterangan.setFocusTraversalPolicyProvider(true);
         Keterangan.setName("Keterangan"); // NOI18N
@@ -847,7 +826,56 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
             }
         });
         FormInput.add(Keterangan);
-        Keterangan.setBounds(469, 130, 320, 23);
+        Keterangan.setBounds(90, 130, 370, 23);
+
+        jLabel1.setText("WB / PRC / TC *");
+        jLabel1.setName("jLabel1"); // NOI18N
+        FormInput.add(jLabel1);
+        jLabel1.setBounds(170, 70, 90, 16);
+
+        jLabel2.setText("Gatal, Syok*, Takikardi, Sesak nafas**");
+        jLabel2.setName("jLabel2"); // NOI18N
+        FormInput.add(jLabel2);
+        jLabel2.setBounds(820, 130, 290, 40);
+
+        jLabel33.setText("Golongan darah :");
+        jLabel33.setName("jLabel33"); // NOI18N
+        FormInput.add(jLabel33);
+        jLabel33.setBounds(260, 70, 100, 23);
+
+        goldar.setFocusTraversalPolicyProvider(true);
+        goldar.setName("goldar"); // NOI18N
+        goldar.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                goldarKeyPressed(evt);
+            }
+        });
+        FormInput.add(goldar);
+        goldar.setBounds(370, 70, 110, 23);
+
+        jLabel34.setText("Tanggal Kadaluarsa :");
+        jLabel34.setName("jLabel34"); // NOI18N
+        jLabel34.setVerifyInputWhenFocusTarget(false);
+        FormInput.add(jLabel34);
+        jLabel34.setBounds(810, 40, 130, 23);
+
+        TanggalED.setForeground(new java.awt.Color(50, 70, 50));
+        TanggalED.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "14-08-2024" }));
+        TanggalED.setDisplayFormat("dd-MM-yyyy");
+        TanggalED.setName("TanggalED"); // NOI18N
+        TanggalED.setOpaque(false);
+        TanggalED.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TanggalEDKeyPressed(evt);
+            }
+        });
+        FormInput.add(TanggalED);
+        TanggalED.setBounds(950, 40, 90, 23);
+
+        jLabel3.setText("Urtikaria, Nyeri dada, Demam, Nyeri kepala, ");
+        jLabel3.setName("jLabel3"); // NOI18N
+        FormInput.add(jLabel3);
+        jLabel3.setBounds(820, 110, 280, 40);
 
         PanelInput.add(FormInput, java.awt.BorderLayout.CENTER);
 
@@ -894,8 +922,8 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
         if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"pasien");
-        }else if(NIP.getText().trim().equals("")||NamaPetugas.getText().trim().equals("")){
-            Valid.textKosong(NIP,"Petugas");
+        }else if(KdPetugas.getText().trim().equals("")||NmPetugas.getText().trim().equals("")){
+            Valid.textKosong(KdPetugas,"Petugas");
         }else{
             if(akses.getkode().equals("Admin Utama")){
                 simpan();
@@ -935,7 +963,7 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
             if(akses.getkode().equals("Admin Utama")){
                 hapus();
             }else{
-                if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),17).toString())){
+                if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString())){
                     if(Sequel.cekTanggal48jam(tbObat.getValueAt(tbObat.getSelectedRow(),6).toString()+" "+tbObat.getValueAt(tbObat.getSelectedRow(),7).toString(),Sequel.ambiltanggalsekarang())==true){
                         hapus();
                     }
@@ -959,14 +987,14 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
     private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnEditActionPerformed
         if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"pasien");
-        }else if(NIP.getText().trim().equals("")||NamaPetugas.getText().trim().equals("")){
-            Valid.textKosong(NIP,"Petugas");
+        }else if(KdPetugas.getText().trim().equals("")||NmPetugas.getText().trim().equals("")){
+            Valid.textKosong(KdPetugas,"Petugas");
         }else{ 
             if(tbObat.getSelectedRow()>-1){
                 if(akses.getkode().equals("Admin Utama")){
                     ganti();
                 }else{
-                    if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),17).toString())){
+                    if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString())){
                         if(Sequel.cekTanggal48jam(tbObat.getValueAt(tbObat.getSelectedRow(),6).toString()+" "+tbObat.getValueAt(tbObat.getSelectedRow(),7).toString(),Sequel.ambiltanggalsekarang())==true){
                             if(TanggalRegistrasi.getText().equals("")){
                                 TanggalRegistrasi.setText(Sequel.cariIsi("select concat(reg_periksa.tgl_registrasi,' ',reg_periksa.jam_reg) from reg_periksa where reg_periksa.no_rawat=?",TNoRw.getText()));
@@ -994,7 +1022,6 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnEditKeyPressed
 
     private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
-        petugas.dispose();
         dispose();
 }//GEN-LAST:event_BtnKeluarActionPerformed
 
@@ -1222,7 +1249,7 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -1235,13 +1262,13 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            tampil();
             TCari.setText("");
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -1291,7 +1318,7 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         Valid.pindah(evt,Menit,btnPetugas);
     }//GEN-LAST:event_DetikKeyPressed
 
-    private void NIPKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NIPKeyPressed
+    private void KdPetugasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KdPetugasKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_PAGE_UP){
             Detik.requestFocus();
         }else if(evt.getKeyCode()==KeyEvent.VK_ENTER){
@@ -1299,13 +1326,37 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         }else if(evt.getKeyCode()==KeyEvent.VK_UP){
             btnPetugasActionPerformed(null);
         }
-    }//GEN-LAST:event_NIPKeyPressed
+    }//GEN-LAST:event_KdPetugasKeyPressed
 
     private void btnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPetugasActionPerformed
-        petugas.emptTeks();
-        petugas.isCek();
-        petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        petugas.setLocationRelativeTo(internalFrame1);
+        if (petugas == null || !petugas.isDisplayable()) {
+            petugas=new DlgCariPetugas(null,false);
+            petugas.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            petugas.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(petugas.getTable().getSelectedRow()!= -1){
+                        KdPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
+                        NmPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
+                    }   
+                    KdPetugas.requestFocus(); 
+                    petugas=null;
+                }
+            });
+
+            petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            petugas.setLocationRelativeTo(internalFrame1);
+        }
+            
+        if (petugas == null) return;
+        if (!petugas.isVisible()) {
+            petugas.isCek();    
+            petugas.emptTeks();
+        }  
+        if (petugas.isVisible()) {
+            petugas.toFront();
+            return;
+        }    
         petugas.setVisible(true);
     }//GEN-LAST:event_btnPetugasActionPerformed
 
@@ -1325,8 +1376,8 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
             param.put("logo",Sequel.cariGambar("select setting.logo from setting")); 
             Valid.MyReportqry("rptFormulirMonitoringReaksiTranfusi.jasper","report","::[ Formulir Monitoring Reaksi Tranfusi ]::",
                     "select reg_periksa.no_rawat,reg_periksa.tgl_registrasi,reg_periksa.jam_reg,pasien.no_rkm_medis,pasien.nm_pasien,reg_periksa.umurdaftar,reg_periksa.sttsumur,"+
-                    "pasien.jk,pasien.tgl_lahir,monitoring_reaksi_tranfusi.tgl_perawatan,monitoring_reaksi_tranfusi.jam_rawat,monitoring_reaksi_tranfusi.produk_darah,"+
-                    "monitoring_reaksi_tranfusi.no_kantong,monitoring_reaksi_tranfusi.lokasi_insersi,monitoring_reaksi_tranfusi.td,monitoring_reaksi_tranfusi.hr,"+
+                    "pasien.jk,pasien.tgl_lahir,pasien.tmp_lahir,monitoring_reaksi_tranfusi.tgl_perawatan,monitoring_reaksi_tranfusi.jam_rawat,monitoring_reaksi_tranfusi.produk_darah,monitoring_reaksi_tranfusi.goldar,"+
+                    "monitoring_reaksi_tranfusi.no_kantong,monitoring_reaksi_tranfusi.TED,monitoring_reaksi_tranfusi.lokasi_insersi,monitoring_reaksi_tranfusi.td,monitoring_reaksi_tranfusi.hr,"+
                     "monitoring_reaksi_tranfusi.rr,monitoring_reaksi_tranfusi.suhu,monitoring_reaksi_tranfusi.jenis_reaksi_alergi,monitoring_reaksi_tranfusi.keterangan,"+
                     "monitoring_reaksi_tranfusi.nip,petugas.nama from monitoring_reaksi_tranfusi inner join reg_periksa on monitoring_reaksi_tranfusi.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join petugas on monitoring_reaksi_tranfusi.nip=petugas.nip "+
@@ -1355,7 +1406,7 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
     }//GEN-LAST:event_JenisDarahKeyPressed
 
     private void NoKantongKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NoKantongKeyPressed
-        Valid.pindah(evt,JenisDarah,LokasiInsersi);
+        Valid.pindah(evt,goldar,LokasiInsersi);
     }//GEN-LAST:event_NoKantongKeyPressed
 
     private void LokasiInsersiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_LokasiInsersiKeyPressed
@@ -1369,6 +1420,39 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
     private void KeteranganKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KeteranganKeyPressed
         Valid.pindah(evt,Alergi,BtnSimpan);
     }//GEN-LAST:event_KeteranganKeyPressed
+
+    private void goldarKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_goldarKeyPressed
+        Valid.pindah(evt,JenisDarah,NoKantong);// TODO add your handling code here:
+    }//GEN-LAST:event_goldarKeyPressed
+
+    private void TanggalEDKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TanggalEDKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_TanggalEDKeyPressed
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
 
     /**
     * @param args the command line arguments
@@ -1411,8 +1495,8 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
     private widget.TextBox LokasiInsersi;
     private widget.ComboBox Menit;
     private javax.swing.JMenuItem MnMonitoringReaksiTranfusi;
-    private widget.TextBox NIP;
-    private widget.TextBox NamaPetugas;
+    private widget.TextBox KdPetugas;
+    private widget.TextBox NmPetugas;
     private widget.TextBox NoKantong;
     private javax.swing.JPanel PanelInput;
     private widget.TextBox RR;
@@ -1424,15 +1508,19 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
     private widget.TextBox TNoRw;
     private widget.TextBox TPasien;
     private widget.Tanggal Tanggal;
+    private widget.Tanggal TanggalED;
     private widget.TextBox TanggalRegistrasi;
     private widget.TextBox TglLahir;
     private widget.TextBox Umur;
     private widget.Button btnPetugas;
+    private widget.TextBox goldar;
     private widget.InternalFrame internalFrame1;
+    private javax.swing.JLabel jLabel1;
     private widget.Label jLabel16;
     private widget.Label jLabel17;
     private widget.Label jLabel18;
     private widget.Label jLabel19;
+    private javax.swing.JLabel jLabel2;
     private widget.Label jLabel20;
     private widget.Label jLabel21;
     private widget.Label jLabel22;
@@ -1443,9 +1531,12 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
     private widget.Label jLabel27;
     private widget.Label jLabel28;
     private widget.Label jLabel29;
+    private javax.swing.JLabel jLabel3;
     private widget.Label jLabel30;
     private widget.Label jLabel31;
     private widget.Label jLabel32;
+    private widget.Label jLabel33;
+    private widget.Label jLabel34;
     private widget.Label jLabel4;
     private widget.Label jLabel6;
     private widget.Label jLabel7;
@@ -1457,14 +1548,14 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
     
-    public void tampil() {
+    private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
             if(TCari.getText().toString().trim().equals("")){
                 ps=koneksi.prepareStatement(
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,reg_periksa.umurdaftar,reg_periksa.sttsumur,"+
-                    "pasien.jk,pasien.tgl_lahir,monitoring_reaksi_tranfusi.tgl_perawatan,monitoring_reaksi_tranfusi.jam_rawat,monitoring_reaksi_tranfusi.produk_darah,"+
-                    "monitoring_reaksi_tranfusi.no_kantong,monitoring_reaksi_tranfusi.lokasi_insersi,monitoring_reaksi_tranfusi.td,monitoring_reaksi_tranfusi.hr,"+
+                    "pasien.jk,pasien.tgl_lahir,monitoring_reaksi_tranfusi.tgl_perawatan,monitoring_reaksi_tranfusi.jam_rawat,monitoring_reaksi_tranfusi.produk_darah,monitoring_reaksi_tranfusi.goldar,"+
+                    "monitoring_reaksi_tranfusi.no_kantong,monitoring_reaksi_tranfusi.TED,monitoring_reaksi_tranfusi.lokasi_insersi,monitoring_reaksi_tranfusi.td,monitoring_reaksi_tranfusi.hr,"+
                     "monitoring_reaksi_tranfusi.rr,monitoring_reaksi_tranfusi.suhu,monitoring_reaksi_tranfusi.jenis_reaksi_alergi,monitoring_reaksi_tranfusi.keterangan,"+
                     "monitoring_reaksi_tranfusi.nip,petugas.nama from monitoring_reaksi_tranfusi inner join reg_periksa on monitoring_reaksi_tranfusi.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
@@ -1473,8 +1564,8 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
             }else{
                 ps=koneksi.prepareStatement(
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,reg_periksa.umurdaftar,reg_periksa.sttsumur,"+
-                    "pasien.jk,pasien.tgl_lahir,monitoring_reaksi_tranfusi.tgl_perawatan,monitoring_reaksi_tranfusi.jam_rawat,monitoring_reaksi_tranfusi.produk_darah,"+
-                    "monitoring_reaksi_tranfusi.no_kantong,monitoring_reaksi_tranfusi.lokasi_insersi,monitoring_reaksi_tranfusi.td,monitoring_reaksi_tranfusi.hr,"+
+                    "pasien.jk,pasien.tgl_lahir,monitoring_reaksi_tranfusi.tgl_perawatan,monitoring_reaksi_tranfusi.jam_rawat,monitoring_reaksi_tranfusi.produk_darah,monitoring_reaksi_tranfusi.goldar,"+
+                    "monitoring_reaksi_tranfusi.no_kantong,monitoring_reaksi_tranfusi.TED,monitoring_reaksi_tranfusi.lokasi_insersi,monitoring_reaksi_tranfusi.td,monitoring_reaksi_tranfusi.hr,"+
                     "monitoring_reaksi_tranfusi.rr,monitoring_reaksi_tranfusi.suhu,monitoring_reaksi_tranfusi.jenis_reaksi_alergi,monitoring_reaksi_tranfusi.keterangan,"+
                     "monitoring_reaksi_tranfusi.nip,petugas.nama from monitoring_reaksi_tranfusi inner join reg_periksa on monitoring_reaksi_tranfusi.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
@@ -1494,15 +1585,15 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
                     ps.setString(4,"%"+TCari.getText()+"%");
                     ps.setString(5,"%"+TCari.getText()+"%");
                     ps.setString(6,"%"+TCari.getText()+"%");
-                    ps.setString(7,"%"+TCari.getText()+"%");
+                    ps.setString(7,"%"+TCari.getText()+"%");                    
                 }
                     
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode.addRow(new String[]{
+                    tabMode.addRow(new Object[]{
                         rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),
-                        rs.getString("umurdaftar")+" "+rs.getString("sttsumur"),rs.getString("jk"),rs.getString("tgl_lahir"),
-                        rs.getString("tgl_perawatan"),rs.getString("jam_rawat"),rs.getString("produk_darah"),rs.getString("no_kantong"),
+                        rs.getString("umurdaftar")+" "+rs.getString("sttsumur"),rs.getString("jk"),rs.getDate("tgl_lahir"),
+                        rs.getString("tgl_perawatan"),rs.getString("jam_rawat"),rs.getString("produk_darah"),rs.getString("goldar"),rs.getString("no_kantong"),rs.getString("TED"),
                         rs.getString("lokasi_insersi"),rs.getString("td"),rs.getString("hr"),rs.getString("rr"),rs.getString("suhu"),
                         rs.getString("jenis_reaksi_alergi"),rs.getString("keterangan"),rs.getString("nip"),rs.getString("nama")
                     });
@@ -1529,11 +1620,13 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         RR.setText("");
         Suhu.setText("");
         JenisDarah.setText("");
+        goldar.setText("");
         NoKantong.setText("");
         LokasiInsersi.setText("");
         Alergi.setText("");
         Keterangan.setText("");
         Tanggal.setDate(new Date());
+        TanggalED.setDate(new Date());
         JenisDarah.requestFocus();
     } 
 
@@ -1549,15 +1642,17 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
             Menit.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),7).toString().substring(3,5));
             Detik.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),7).toString().substring(6,8));
             JenisDarah.setText(tbObat.getValueAt(tbObat.getSelectedRow(),8).toString());
-            NoKantong.setText(tbObat.getValueAt(tbObat.getSelectedRow(),9).toString());
-            LokasiInsersi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),10).toString());
-            TD.setText(tbObat.getValueAt(tbObat.getSelectedRow(),11).toString());
-            HR.setText(tbObat.getValueAt(tbObat.getSelectedRow(),12).toString());
-            RR.setText(tbObat.getValueAt(tbObat.getSelectedRow(),13).toString());
-            Suhu.setText(tbObat.getValueAt(tbObat.getSelectedRow(),14).toString());
-            Alergi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),15).toString());
-            Keterangan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),16).toString());
-            Valid.SetTgl(Tanggal,tbObat.getValueAt(tbObat.getSelectedRow(),6).toString());  
+            goldar.setText(tbObat.getValueAt(tbObat.getSelectedRow(),9).toString());
+            NoKantong.setText(tbObat.getValueAt(tbObat.getSelectedRow(),10).toString());
+            LokasiInsersi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),12).toString());
+            TD.setText(tbObat.getValueAt(tbObat.getSelectedRow(),13).toString());
+            HR.setText(tbObat.getValueAt(tbObat.getSelectedRow(),14).toString());
+            RR.setText(tbObat.getValueAt(tbObat.getSelectedRow(),15).toString());
+            Suhu.setText(tbObat.getValueAt(tbObat.getSelectedRow(),16).toString());
+            Alergi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),17).toString());
+            Keterangan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString());
+            Valid.SetTgl(Tanggal,tbObat.getValueAt(tbObat.getSelectedRow(),6).toString());
+            Valid.SetTgl(TanggalED,tbObat.getValueAt(tbObat.getSelectedRow(),11).toString());
         }
     }
     
@@ -1600,6 +1695,7 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         isRawat();
         ChkInput.setSelected(true);
         isForm();
+        runBackground(() ->tampil());
     }
     
     private void isForm(){
@@ -1622,12 +1718,12 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
         BtnEdit.setEnabled(akses.getmonitoring_reaksi_tranfusi());
         BtnPrint.setEnabled(akses.getmonitoring_reaksi_tranfusi()); 
         if(akses.getjml2()>=1){
-            NIP.setEditable(false);
+            KdPetugas.setEditable(false);
             btnPetugas.setEnabled(false);
-            NIP.setText(akses.getkode());
-            NamaPetugas.setText(petugas.tampil3(NIP.getText()));
-            if(NamaPetugas.getText().equals("")){
-                NIP.setText("");
+            KdPetugas.setText(akses.getkode());
+            NmPetugas.setText(Sequel.CariPetugas(KdPetugas.getText()));
+            if(NmPetugas.getText().equals("")){
+                KdPetugas.setText("");
                 JOptionPane.showMessageDialog(null,"User login bukan petugas...!!");
             }
         }  
@@ -1698,11 +1794,11 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
     }
 
     private void ganti() {
-        if(Sequel.mengedittf("monitoring_reaksi_tranfusi","tgl_perawatan=? and jam_rawat=? and no_rawat=?","no_rawat=?,tgl_perawatan=?,jam_rawat=?,produk_darah=?,"+
-            "no_kantong=?,lokasi_insersi=?,td=?,hr=?,rr=?,suhu=?,jenis_reaksi_alergi=?,keterangan=?,nip=?",16,new String[]{
+        if(Sequel.mengedittf("monitoring_reaksi_tranfusi","tgl_perawatan=? and jam_rawat=? and no_rawat=?","no_rawat=?,tgl_perawatan=?,jam_rawat=?,produk_darah=?,goldar=?,"+
+            "no_kantong=?,TED=?,lokasi_insersi=?,td=?,hr=?,rr=?,suhu=?,jenis_reaksi_alergi=?,keterangan=?,nip=?",18,new String[]{
             TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+""),Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
-            JenisDarah.getText(),NoKantong.getText(),LokasiInsersi.getText(),TD.getText(),HR.getText(),RR.getText(),Suhu.getText(),Alergi.getText(), 
-            Keterangan.getText(),NIP.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),6).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),7).toString(),
+            JenisDarah.getText(),goldar.getText(),NoKantong.getText(),Valid.SetTgl(TanggalED.getSelectedItem()+""),LokasiInsersi.getText(),TD.getText(),HR.getText(),RR.getText(),Suhu.getText(),Alergi.getText(), 
+            Keterangan.getText(),KdPetugas.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),6).toString(),tbObat.getValueAt(tbObat.getSelectedRow(),7).toString(),
             tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
         })==true){
             tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),0);
@@ -1714,16 +1810,18 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
             tbObat.setValueAt(Valid.SetTgl(Tanggal.getSelectedItem()+""),tbObat.getSelectedRow(),6);
             tbObat.setValueAt(Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),tbObat.getSelectedRow(),7);
             tbObat.setValueAt(JenisDarah.getText(),tbObat.getSelectedRow(),8);
-            tbObat.setValueAt(NoKantong.getText(),tbObat.getSelectedRow(),9);
-            tbObat.setValueAt(LokasiInsersi.getText(),tbObat.getSelectedRow(),10);
-            tbObat.setValueAt(TD.getText(),tbObat.getSelectedRow(),11);
-            tbObat.setValueAt(HR.getText(),tbObat.getSelectedRow(),12);
-            tbObat.setValueAt(RR.getText(),tbObat.getSelectedRow(),13);
-            tbObat.setValueAt(Suhu.getText(),tbObat.getSelectedRow(),14);
-            tbObat.setValueAt(Alergi.getText(),tbObat.getSelectedRow(),15);
-            tbObat.setValueAt(Keterangan.getText(),tbObat.getSelectedRow(),16);
-            tbObat.setValueAt(NIP.getText(),tbObat.getSelectedRow(),17);
-            tbObat.setValueAt(NamaPetugas.getText(),tbObat.getSelectedRow(),18);
+            tbObat.setValueAt(goldar.getText(),tbObat.getSelectedRow(),9);
+            tbObat.setValueAt(NoKantong.getText(),tbObat.getSelectedRow(),10);
+            tbObat.setValueAt(Valid.SetTgl(TanggalED.getSelectedItem()+""),tbObat.getSelectedRow(),11);
+            tbObat.setValueAt(LokasiInsersi.getText(),tbObat.getSelectedRow(),12);
+            tbObat.setValueAt(TD.getText(),tbObat.getSelectedRow(),13);
+            tbObat.setValueAt(HR.getText(),tbObat.getSelectedRow(),14);
+            tbObat.setValueAt(RR.getText(),tbObat.getSelectedRow(),15);
+            tbObat.setValueAt(Suhu.getText(),tbObat.getSelectedRow(),16);
+            tbObat.setValueAt(Alergi.getText(),tbObat.getSelectedRow(),17);
+            tbObat.setValueAt(Keterangan.getText(),tbObat.getSelectedRow(),18);
+            tbObat.setValueAt(KdPetugas.getText(),tbObat.getSelectedRow(),19);
+            tbObat.setValueAt(NmPetugas.getText(),tbObat.getSelectedRow(),20);
             emptTeks();
         }
     }
@@ -1741,21 +1839,51 @@ public final class RMDataMonitoringReaksiTranfusi extends javax.swing.JDialog {
     }
 
     private void simpan() {
-        if(Sequel.menyimpantf("monitoring_reaksi_tranfusi","?,?,?,?,?,?,?,?,?,?,?,?,?","Data",13,new String[]{
+        if(Sequel.menyimpantf("monitoring_reaksi_tranfusi","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data",15,new String[]{
             TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+""),Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
-            JenisDarah.getText(),NoKantong.getText(),LokasiInsersi.getText(),TD.getText(),HR.getText(),RR.getText(),Suhu.getText(),Alergi.getText(), 
-            Keterangan.getText(),NIP.getText()
+            JenisDarah.getText(),goldar.getText(),NoKantong.getText(),Valid.SetTgl(TanggalED.getSelectedItem()+""),LokasiInsersi.getText(),TD.getText(),HR.getText(),RR.getText(),Suhu.getText(),Alergi.getText(), 
+            Keterangan.getText(),KdPetugas.getText()
         })==true){
-            tabMode.addRow(new String[]{
+            tabMode.addRow(new Object[]{
                 TNoRw.getText(),TNoRM.getText(),TPasien.getText(),Umur.getText(),JK.getText(),TglLahir.getText(),
                 Valid.SetTgl(Tanggal.getSelectedItem()+""),Jam.getSelectedItem()+":"+Menit.getSelectedItem()+":"+Detik.getSelectedItem(),
-                JenisDarah.getText(),NoKantong.getText(),LokasiInsersi.getText(),TD.getText(),HR.getText(),RR.getText(),Suhu.getText(),Alergi.getText(), 
-                Keterangan.getText(),NIP.getText(),NamaPetugas.getText()
+                JenisDarah.getText(),goldar.getText(),NoKantong.getText(),Valid.SetTgl(TanggalED.getSelectedItem()+""),LokasiInsersi.getText(),TD.getText(),HR.getText(),RR.getText(),Suhu.getText(),Alergi.getText(), 
+                Keterangan.getText(),KdPetugas.getText(),NmPetugas.getText()
             });
             LCount.setText(""+tabMode.getRowCount());
             emptTeks();
         }
     }
     
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
     
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
+    }
 }

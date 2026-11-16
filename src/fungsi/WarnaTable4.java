@@ -21,11 +21,14 @@ public class WarnaTable4 extends JTextArea implements TableCellRenderer {
         this.setText((String)value);
         this.setWrapStyleWord(true);                    
         this.setLineWrap(true);  
-        if (row % 2 == 1){
-            this.setBackground(new Color(255,244,244));
+        // [juli] tema: baris terpilih disorot, belang ikut TemaKhanza
+        if (isSelected){
+            this.setBackground(table.getSelectionBackground());
+        }else if (row % 2 == 1){
+            this.setBackground(widget.TemaKhanza.ZEBRA);
         }else{
-            this.setBackground(new Color(255,255,255));
-        } 
+            this.setBackground(table.getBackground());
+        }
         this.setSelectionColor(new Color(255,255,255));
         this.setSelectedTextColor(new Color(255,0,0));
         this.setForeground(new Color(50,50,50));

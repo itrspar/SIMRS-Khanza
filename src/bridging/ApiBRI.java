@@ -34,7 +34,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
-import org.springframework.security.crypto.codec.Base64;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
@@ -58,7 +57,7 @@ public class ApiBRI {
     private HttpEntity requestEntity;
     private JsonNode root;
     private JsonNode response;
-    private ObjectMapper mapper = new ObjectMapper();
+    private ObjectMapper mapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
     private Date date,date2;
     private SimpleDateFormat sdf,sdf2;
     private boolean status=true;
@@ -104,7 +103,7 @@ public class ApiBRI {
 	    mac = Mac.getInstance("HmacSHA256");
 	    mac.init(secretKey);
 	    hmacData = mac.doFinal(data.getBytes("UTF-8"));
-	    return new String(Base64.encode(hmacData), "UTF-8");
+	    return java.util.Base64.getEncoder().encodeToString(hmacData);
 	} catch (UnsupportedEncodingException e) {
             System.out.println("Error Generate HMac: e");
 	    throw new GeneralSecurityException(e);
@@ -129,7 +128,7 @@ public class ApiBRI {
         sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
         scheme=new Scheme("https",443,sslFactory);
         factory=new HttpComponentsClientHttpRequestFactory();
-        factory.getHttpClient().getConnectionManager().getSchemeRegistry().register(scheme);
+        factory.setHttpClient(fungsi.KlienHttp.percayaSemua(sslContext));
         return new RestTemplate(factory);
     }
     
@@ -249,16 +248,8 @@ public class ApiBRI {
         SSLSocketFactory sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
         Scheme scheme=new Scheme("https",443,sslFactory);
     
-        HttpComponentsClientHttpRequestFactory factory=new HttpComponentsClientHttpRequestFactory(){
-            @Override
-            protected HttpUriRequest createHttpUriRequest(HttpMethod httpMethod, URI uri) {
-                if (HttpMethod.DELETE == httpMethod) {
-                    return new HttpEntityEnclosingDeleteRequest(uri);
-                }
-                return super.createHttpUriRequest(httpMethod, uri);
-            }
-        };
-        factory.getHttpClient().getConnectionManager().getSchemeRegistry().register(scheme);
+        HttpComponentsClientHttpRequestFactory factory=new HttpComponentsClientHttpRequestFactory();
+        factory.setHttpClient(fungsi.KlienHttp.percayaSemua(sslContext));
         restTemplate.setRequestFactory(factory);
         
         try{

@@ -16,6 +16,7 @@ import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.io.BufferedWriter;
@@ -27,8 +28,13 @@ import java.sql.ResultSet;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
+import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -51,10 +57,12 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
     private PreparedStatement ps;
     private ResultSet rs;
     private int i=0;
-    private DlgCariPetugas petugas=new DlgCariPetugas(null,false);
-    private DlgCariDokter dokter=new DlgCariDokter(null,false);
+    private DlgCariPetugas petugas;
+    private DlgCariDokter dokter;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
     private StringBuilder htmlContent;
-    private String finger="",lokasifile="";
+    private String finger="",lokasifile="",bln_angka="", bln_romawi="";
     
     public SuratPersetujuanPenundaanPelayanan(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
@@ -64,7 +72,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         
         tabMode=new DefaultTableModel(null,new Object[]{
             "No.Pernyataan","No.Rawat","No.R.M.","Nama Pasien","Umur","J.K.","Tgl.Lahir","Tanggal","Nama Penanggung Jawab","Umur PJ","No.KTP PJ",
-            "Alamat Penanggung Jawab","No.Telp/HP PJ","Hubungan","Poli/Ruangan","Dokter Pengirim","Pelayanan Yang Akan Dilakukan", 
+            "Alamat Penanggung Jawab","No.Telp/HP PJ","Hubungan","Poli/Ruangan","Dokter Pengirim","Pelayanan Yang Akan Ditunda", "Keterangan Pelayanan Yang Ditunda",
             "Penundaan Pelayanan Dikarenakan","Keterangan Penundaan Pelayanan","Alternatif Yang Diberikan","Keterangan Alternatif Yang Diberikan", 
             "NIP","Petugas Pemberi Informasi","Kode Dokter","Dokter Penanggung Jawab"
         }){
@@ -76,7 +84,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 25; i++) {
+        for (i = 0; i < 26; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(105);
@@ -117,23 +125,25 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
             }else if(i==18){
                 column.setPreferredWidth(180);
             }else if(i==19){
-                column.setPreferredWidth(190);
+                column.setPreferredWidth(180);
             }else if(i==20){
                 column.setPreferredWidth(190);
             }else if(i==21){
-                column.setPreferredWidth(90);
+                column.setPreferredWidth(190);
             }else if(i==22){
-                column.setPreferredWidth(150);
-            }else if(i==23){
                 column.setPreferredWidth(90);
+            }else if(i==23){
+                column.setPreferredWidth(150);
             }else if(i==24){
+                column.setPreferredWidth(90);
+            }else if(i==25){
                 column.setPreferredWidth(150);
             }
         }
         tbObat.setDefaultRenderer(Object.class, new WarnaTable());
         
         TNoRw.setDocument(new batasInput((byte)17).getKata(TNoRw));    
-        NIP.setDocument(new batasInput((byte)20).getKata(NIP));  
+        KdPetugas.setDocument(new batasInput((byte)20).getKata(KdPetugas));  
         NoSurat.setDocument(new batasInput((byte)20).getKata(NoSurat));
         TCari.setDocument(new batasInput((int)100).getKata(TCari));
         NamaPJ.setDocument(new batasInput((byte)50).getKata(NamaPJ));
@@ -146,75 +156,6 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         PelayananDilakukan.setDocument(new batasInput((int)120).getKata(PelayananDilakukan));   
         KeteranganAlternatifDiberikan.setDocument(new batasInput((byte)50).getKata(KeteranganAlternatifDiberikan));   
         KeteranganPenundaanPelayananKarena.setDocument(new batasInput((byte)50).getKata(KeteranganPenundaanPelayananKarena));   
-        
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        }
-        
-        petugas.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(petugas.getTable().getSelectedRow()!= -1){                   
-                    NIP.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
-                    NamaPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
-                }  
-                btnPetugas.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
-        
-        dokter.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(dokter.getTable().getSelectedRow()!= -1){                   
-                    KodeDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
-                    NamaDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
-                }  
-                btnDokter.requestFocus();
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
         
         ChkInput.setSelected(false);
         isForm();
@@ -261,6 +202,8 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         Jk = new widget.TextBox();
         Umur = new widget.TextBox();
         LoadHTML = new widget.editorpane();
+        jPopupMenu1 = new javax.swing.JPopupMenu();
+        MnCetakSuratPersetujuan = new javax.swing.JMenuItem();
         internalFrame1 = new widget.InternalFrame();
         Scroll = new widget.ScrollPane();
         tbObat = new widget.Table();
@@ -298,9 +241,9 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         jLabel17 = new widget.Label();
         LahirPasien = new widget.TextBox();
         jLabel18 = new widget.Label();
-        NIP = new widget.TextBox();
-        NamaPetugas = new widget.TextBox();
-        btnPetugas = new widget.Button();
+        KdPetugas = new widget.TextBox();
+        NmPetugas = new widget.TextBox();
+        BtnPetugas = new widget.Button();
         jLabel16 = new widget.Label();
         jLabel44 = new widget.Label();
         UmurPJ = new widget.TextBox();
@@ -313,9 +256,9 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         NoTelpPJ = new widget.TextBox();
         jLabel20 = new widget.Label();
         jLabel22 = new widget.Label();
-        KodeDokter = new widget.TextBox();
-        NamaDokter = new widget.TextBox();
-        btnDokter = new widget.Button();
+        KdDokter = new widget.TextBox();
+        NmDokter = new widget.TextBox();
+        BtnDokter = new widget.Button();
         jLabel45 = new widget.Label();
         jLabel23 = new widget.Label();
         jLabel24 = new widget.Label();
@@ -333,6 +276,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         AlternatifDiberikan = new widget.ComboBox();
         KeteranganAlternatifDiberikan = new widget.TextBox();
         jLabel28 = new widget.Label();
+        PenundaanPelayanan = new widget.ComboBox();
         ChkInput = new widget.CekBox();
         PanelAccor = new widget.PanelBiasa();
         ChkAccor = new widget.CekBox();
@@ -355,9 +299,30 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         LoadHTML.setBorder(null);
         LoadHTML.setName("LoadHTML"); // NOI18N
 
+        jPopupMenu1.setName("jPopupMenu1"); // NOI18N
+
+        MnCetakSuratPersetujuan.setBackground(new java.awt.Color(250, 250, 250));
+        MnCetakSuratPersetujuan.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        MnCetakSuratPersetujuan.setForeground(new java.awt.Color(50, 50, 50));
+        MnCetakSuratPersetujuan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
+        MnCetakSuratPersetujuan.setText("Cetak SPPP");
+        MnCetakSuratPersetujuan.setName("MnCetakSuratPersetujuan"); // NOI18N
+        MnCetakSuratPersetujuan.setPreferredSize(new java.awt.Dimension(140, 26));
+        MnCetakSuratPersetujuan.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                MnCetakSuratPersetujuanActionPerformed(evt);
+            }
+        });
+        jPopupMenu1.add(MnCetakSuratPersetujuan);
+
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Data Persetujuan Penundaan Pelayanan ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
@@ -370,6 +335,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
 
         tbObat.setAutoCreateRowSorter(true);
         tbObat.setToolTipText("Silahkan klik untuk memilih data yang mau diedit ataupun dihapus");
+        tbObat.setComponentPopupMenu(jPopupMenu1);
         tbObat.setName("tbObat"); // NOI18N
         tbObat.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
@@ -532,7 +498,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-06-2023" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "03-10-2024" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -546,7 +512,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-06-2023" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "03-10-2024" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -703,33 +669,33 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         FormInput.add(jLabel18);
         jLabel18.setBounds(205, 40, 120, 23);
 
-        NIP.setEditable(false);
-        NIP.setHighlighter(null);
-        NIP.setName("NIP"); // NOI18N
-        FormInput.add(NIP);
-        NIP.setBounds(329, 40, 120, 23);
+        KdPetugas.setEditable(false);
+        KdPetugas.setHighlighter(null);
+        KdPetugas.setName("KdPetugas"); // NOI18N
+        FormInput.add(KdPetugas);
+        KdPetugas.setBounds(329, 40, 120, 23);
 
-        NamaPetugas.setEditable(false);
-        NamaPetugas.setName("NamaPetugas"); // NOI18N
-        FormInput.add(NamaPetugas);
-        NamaPetugas.setBounds(451, 40, 252, 23);
+        NmPetugas.setEditable(false);
+        NmPetugas.setName("NmPetugas"); // NOI18N
+        FormInput.add(NmPetugas);
+        NmPetugas.setBounds(451, 40, 252, 23);
 
-        btnPetugas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
-        btnPetugas.setMnemonic('2');
-        btnPetugas.setToolTipText("ALt+2");
-        btnPetugas.setName("btnPetugas"); // NOI18N
-        btnPetugas.addActionListener(new java.awt.event.ActionListener() {
+        BtnPetugas.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
+        BtnPetugas.setMnemonic('2');
+        BtnPetugas.setToolTipText("ALt+2");
+        BtnPetugas.setName("BtnPetugas"); // NOI18N
+        BtnPetugas.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnPetugasActionPerformed(evt);
+                BtnPetugasActionPerformed(evt);
             }
         });
-        btnPetugas.addKeyListener(new java.awt.event.KeyAdapter() {
+        BtnPetugas.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
-                btnPetugasKeyPressed(evt);
+                BtnPetugasKeyPressed(evt);
             }
         });
-        FormInput.add(btnPetugas);
-        btnPetugas.setBounds(705, 40, 28, 23);
+        FormInput.add(BtnPetugas);
+        BtnPetugas.setBounds(705, 40, 28, 23);
 
         jLabel16.setText("Tanggal :");
         jLabel16.setName("jLabel16"); // NOI18N
@@ -753,10 +719,15 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         UmurPJ.setBounds(290, 150, 40, 23);
 
         Tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-06-2023 17:50:59" }));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "03-10-2024 08:07:16" }));
         Tanggal.setDisplayFormat("dd-MM-yyyy HH:mm:ss");
         Tanggal.setName("Tanggal"); // NOI18N
         Tanggal.setOpaque(false);
+        Tanggal.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                TanggalItemStateChanged(evt);
+            }
+        });
         Tanggal.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 TanggalKeyPressed(evt);
@@ -819,33 +790,33 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         FormInput.add(jLabel22);
         jLabel22.setBounds(205, 70, 120, 23);
 
-        KodeDokter.setEditable(false);
-        KodeDokter.setHighlighter(null);
-        KodeDokter.setName("KodeDokter"); // NOI18N
-        FormInput.add(KodeDokter);
-        KodeDokter.setBounds(329, 70, 120, 23);
+        KdDokter.setEditable(false);
+        KdDokter.setHighlighter(null);
+        KdDokter.setName("KdDokter"); // NOI18N
+        FormInput.add(KdDokter);
+        KdDokter.setBounds(329, 70, 120, 23);
 
-        NamaDokter.setEditable(false);
-        NamaDokter.setName("NamaDokter"); // NOI18N
-        FormInput.add(NamaDokter);
-        NamaDokter.setBounds(451, 70, 252, 23);
+        NmDokter.setEditable(false);
+        NmDokter.setName("NmDokter"); // NOI18N
+        FormInput.add(NmDokter);
+        NmDokter.setBounds(451, 70, 252, 23);
 
-        btnDokter.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
-        btnDokter.setMnemonic('2');
-        btnDokter.setToolTipText("ALt+2");
-        btnDokter.setName("btnDokter"); // NOI18N
-        btnDokter.addActionListener(new java.awt.event.ActionListener() {
+        BtnDokter.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
+        BtnDokter.setMnemonic('2');
+        BtnDokter.setToolTipText("ALt+2");
+        BtnDokter.setName("BtnDokter"); // NOI18N
+        BtnDokter.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnDokterActionPerformed(evt);
+                BtnDokterActionPerformed(evt);
             }
         });
-        btnDokter.addKeyListener(new java.awt.event.KeyAdapter() {
+        BtnDokter.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
-                btnDokterKeyPressed(evt);
+                BtnDokterKeyPressed(evt);
             }
         });
-        FormInput.add(btnDokter);
-        btnDokter.setBounds(705, 70, 28, 23);
+        FormInput.add(BtnDokter);
+        BtnDokter.setBounds(705, 70, 28, 23);
 
         jLabel45.setText("Umur :");
         jLabel45.setName("jLabel45"); // NOI18N
@@ -870,12 +841,12 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
             }
         });
         FormInput.add(PoliRuangan);
-        PoliRuangan.setBounds(93, 180, 260, 23);
+        PoliRuangan.setBounds(93, 180, 210, 23);
 
-        jLabel12.setText("Dokter Pengirim :");
+        jLabel12.setText("Klinik / Puskesmas / Dokter Pengirim :");
         jLabel12.setName("jLabel12"); // NOI18N
         FormInput.add(jLabel12);
-        jLabel12.setBounds(369, 180, 100, 23);
+        jLabel12.setBounds(339, 180, 180, 23);
 
         DokterPengirim.setName("DokterPengirim"); // NOI18N
         DokterPengirim.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -884,10 +855,10 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
             }
         });
         FormInput.add(DokterPengirim);
-        DokterPengirim.setBounds(473, 180, 260, 23);
+        DokterPengirim.setBounds(523, 180, 210, 23);
 
         jLabel25.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
-        jLabel25.setText("Pelayanan Yang Akan Dilakukan");
+        jLabel25.setText("Pelayanan Yang Akan Ditunda");
         jLabel25.setName("jLabel25"); // NOI18N
         FormInput.add(jLabel25);
         jLabel25.setBounds(17, 210, 170, 23);
@@ -904,7 +875,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
             }
         });
         FormInput.add(PelayananDilakukan);
-        PelayananDilakukan.setBounds(182, 210, 551, 23);
+        PelayananDilakukan.setBounds(393, 210, 340, 23);
 
         jLabel9.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jLabel9.setText("Penundaan Pelayanan Dikarenakan");
@@ -912,7 +883,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         FormInput.add(jLabel9);
         jLabel9.setBounds(17, 240, 180, 23);
 
-        PenundaanPelayananKarena.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Kerusakan Alat", "Kondisi Umum Pasien", "Penundaan Penjadwalan", "Pemadaman Instalasi Listrik", "Lain-lain" }));
+        PenundaanPelayananKarena.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Kondisi Klinis Pasien", "Kondisi Psikologi Pasien", "Kondisi Sosial, Spritual dan Ekonomi Pasien", "Keluarga Menolak / Masih Berunding", "Menunggu Keputusan DPJP", "Halangan Mendadak Petugas Medis", "Dokter Belum Datang", "Dokter Berhalangan", "Penundaan Penjadwalan", "Kapasitas Tempat Tidur Terbatas ", "Kerusakan Alat / Sarana", "Standart Fasilitas Tidak Memenuhi Syarat", "Ketidaktersediaan Stok Darah", "Pemadaman Instalasi Listrik", "Lain-lain" }));
         PenundaanPelayananKarena.setName("PenundaanPelayananKarena"); // NOI18N
         PenundaanPelayananKarena.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -920,7 +891,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
             }
         });
         FormInput.add(PenundaanPelayananKarena);
-        PenundaanPelayananKarena.setBounds(198, 240, 190, 23);
+        PenundaanPelayananKarena.setBounds(200, 240, 190, 23);
 
         KeteranganPenundaanPelayananKarena.setName("KeteranganPenundaanPelayananKarena"); // NOI18N
         KeteranganPenundaanPelayananKarena.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -942,7 +913,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         FormInput.add(jLabel13);
         jLabel13.setBounds(17, 270, 150, 23);
 
-        AlternatifDiberikan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Dijadwalkan Ulang", "Dirujuk Ke Layanan Kesehatan Lain", "Dikembalikan Kepada Dokter Pengirim", "Lain-lain" }));
+        AlternatifDiberikan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Dijadwalkan Ulang", "Dirujuk Ke Layanan Kesehatan Lain", "Dikembalikan Kepada Dokter Pengirim", "Tetap di RS Parindu dengan persetujuan pasien / keluarga", "Lain-lain" }));
         AlternatifDiberikan.setName("AlternatifDiberikan"); // NOI18N
         AlternatifDiberikan.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -965,6 +936,16 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         jLabel28.setName("jLabel28"); // NOI18N
         FormInput.add(jLabel28);
         jLabel28.setBounds(0, 270, 147, 23);
+
+        PenundaanPelayanan.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Penundaan Pelayanan Dokter", "Penundaan Pelayanan Perawat", "Penundaan Pelayanan Gizi", "Penundaan Pelayanan Radiologi", "Penundaan Pelayanan Farmasi", "Penundaan Pelayanan Tindakan / Operasi", "Penundaan Pelayanan laboratorium", "Lain-lain" }));
+        PenundaanPelayanan.setName("PenundaanPelayanan"); // NOI18N
+        PenundaanPelayanan.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                PenundaanPelayananKeyPressed(evt);
+            }
+        });
+        FormInput.add(PenundaanPelayanan);
+        PenundaanPelayanan.setBounds(180, 210, 210, 23);
 
         PanelInput.add(FormInput, java.awt.BorderLayout.CENTER);
 
@@ -1100,24 +1081,24 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
             Valid.textKosong(NoTelpPJ,"Nomor Telp/HP Penanggung Jawab");
         }else if(NoKTP.getText().trim().equals("")){
             Valid.textKosong(NoKTP,"Nomor KTP Penanggung Jawab");
-        }else if(NamaPetugas.getText().trim().equals("")){
-            Valid.textKosong(btnPetugas,"Petugas");
-        }else if(NamaDokter.getText().trim().equals("")){
-            Valid.textKosong(btnDokter,"Dokter Penanggung Jawab");
+        }else if(NmPetugas.getText().trim().equals("")){
+            Valid.textKosong(BtnPetugas,"Petugas");
+        }else if(NmDokter.getText().trim().equals("")){
+            Valid.textKosong(BtnDokter,"Dokter Penanggung Jawab");
         }else if(NoSurat.getText().trim().equals("")){
             Valid.textKosong(NoSurat,"No.Persetujuan");
         }else{
-            if(Sequel.menyimpantf("persetujuan_penundaan_pelayanan","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data",18,new String[]{
+            if(Sequel.menyimpantf("persetujuan_penundaan_pelayanan","?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?","Data",19,new String[]{
                     NoSurat.getText(),TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Tanggal.getSelectedItem().toString().substring(11,19),
                     NamaPJ.getText(),UmurPJ.getText(),NoKTP.getText(),AlamatPj.getText(),NoTelpPJ.getText(),Hubungan.getSelectedItem().toString(),PoliRuangan.getText(),
-                    DokterPengirim.getText(),PelayananDilakukan.getText(),PenundaanPelayananKarena.getSelectedItem().toString(),KeteranganPenundaanPelayananKarena.getText(),
-                    AlternatifDiberikan.getSelectedItem().toString(),KeteranganAlternatifDiberikan.getText(),NIP.getText(),KodeDokter.getText()
+                    DokterPengirim.getText(),PenundaanPelayanan.getSelectedItem().toString(),PelayananDilakukan.getText(),PenundaanPelayananKarena.getSelectedItem().toString(),KeteranganPenundaanPelayananKarena.getText(),
+                    AlternatifDiberikan.getSelectedItem().toString(),KeteranganAlternatifDiberikan.getText(),KdPetugas.getText(),KdDokter.getText()
                 })==true){
-                tabMode.addRow(new String[]{
+                tabMode.addRow(new Object[]{
                     NoSurat.getText(),TNoRw.getText(),TNoRM.getText(),TPasien.getText(),Umur.getText(),Jk.getText(),LahirPasien.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Tanggal.getSelectedItem().toString().substring(11,19),
-                    NamaPJ.getText(),UmurPJ.getText(),NoKTP.getText(),AlamatPj.getText(),NoTelpPJ.getText(),Hubungan.getSelectedItem().toString(),PoliRuangan.getText(),DokterPengirim.getText(),PelayananDilakukan.getText(), 
-                    PenundaanPelayananKarena.getSelectedItem().toString(),KeteranganPenundaanPelayananKarena.getText(),AlternatifDiberikan.getSelectedItem().toString(),KeteranganAlternatifDiberikan.getText(),NIP.getText(),
-                    NamaPetugas.getText(),KodeDokter.getText(),NamaDokter.getText()
+                    NamaPJ.getText(),UmurPJ.getText(),NoKTP.getText(),AlamatPj.getText(),NoTelpPJ.getText(),Hubungan.getSelectedItem().toString(),PoliRuangan.getText(),DokterPengirim.getText(),PenundaanPelayanan.getSelectedItem().toString(),PelayananDilakukan.getText(), 
+                    PenundaanPelayananKarena.getSelectedItem().toString(),KeteranganPenundaanPelayananKarena.getText(),AlternatifDiberikan.getSelectedItem().toString(),KeteranganAlternatifDiberikan.getText(),KdPetugas.getText(),
+                    NmPetugas.getText(),KdDokter.getText(),NmDokter.getText()
                 });
                 LCount.setText(""+tabMode.getRowCount());
                 emptTeks();
@@ -1150,7 +1131,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
             if(akses.getkode().equals("Admin Utama")){
                 hapus();
             }else{
-                if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),21).toString())){
+                if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),22).toString())){
                     hapus();
                 }else{
                     JOptionPane.showMessageDialog(null,"Hanya bisa dihapus oleh petugas yang bersangkutan..!!");
@@ -1183,8 +1164,8 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
             Valid.textKosong(NoTelpPJ,"Nomor Telp");
         }else if(NoKTP.getText().trim().equals("")){
             Valid.textKosong(NoKTP,"Nomor KTP");
-        }else if(NamaPetugas.getText().trim().equals("")){
-            Valid.textKosong(NamaPetugas,"Petugas");
+        }else if(NmPetugas.getText().trim().equals("")){
+            Valid.textKosong(NmPetugas,"Petugas");
         }else if(NoSurat.getText().trim().equals("")){
             Valid.textKosong(NoSurat,"No.Pernyataan");
         }else{
@@ -1192,7 +1173,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
                 if(akses.getkode().equals("Admin Utama")){
                     ganti();
                 }else{
-                    if(NIP.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),21).toString())){
+                    if(KdPetugas.getText().equals(tbObat.getValueAt(tbObat.getSelectedRow(),22).toString())){
                         ganti();
                     }else{
                         JOptionPane.showMessageDialog(null,"Hanya bisa diganti oleh petugas yang bersangkutan..!!");
@@ -1213,7 +1194,6 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
 }//GEN-LAST:event_BtnEditKeyPressed
 
     private void BtnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKeluarActionPerformed
-        petugas.dispose();
         dispose();
 }//GEN-LAST:event_BtnKeluarActionPerformed
 
@@ -1249,7 +1229,8 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Hubungan</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Poli/Ruangan</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Dokter Pengirim</b></td>"+
-                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Pelayanan Yang Akan Dilakukan</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Pelayanan Yang Ditunda</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Keterangan Pelayanan Yang Ditunda</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Penundaan Pelayanan Dikarenakan</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Keterangan Penundaan Pelayanan</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAF8' align='center'><b>Alternatif Yang Diberikan</b></td>"+
@@ -1279,15 +1260,16 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
                             "<td valign='top'>"+tbObat.getValueAt(i,13).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,14).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,15).toString()+"</td>"+
-                            "<td valign='top'>"+tbObat.getValueAt(i,16).toString()+"</td>"+
-                            "<td valign='top'>"+tbObat.getValueAt(i,17).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,16).toString()+"</td>"+       
+                            "<td valign='top'>"+tbObat.getValueAt(i,17).toString()+"</td>"+                                    
                             "<td valign='top'>"+tbObat.getValueAt(i,18).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,19).toString()+"</td>"+
-                            "<td valign='top'>"+tbObat.getValueAt(i,20).toString()+"</td>"+ 
-                            "<td valign='top'>"+tbObat.getValueAt(i,21).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,20).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,21).toString()+"</td>"+ 
                             "<td valign='top'>"+tbObat.getValueAt(i,22).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,23).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,24).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,25).toString()+"</td>"+
                         "</tr>");
                 }
                 LoadHTML.setText(
@@ -1356,7 +1338,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -1369,13 +1351,13 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            tampil();
             TCari.setText("");
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
         }
@@ -1411,17 +1393,41 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         }
     }//GEN-LAST:event_tbObatKeyReleased
 
-    private void btnPetugasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnPetugasKeyPressed
-        Valid.pindah(evt,Tanggal,btnDokter);
-    }//GEN-LAST:event_btnPetugasKeyPressed
+    private void BtnPetugasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnPetugasKeyPressed
+        Valid.pindah(evt,Tanggal,BtnDokter);
+    }//GEN-LAST:event_BtnPetugasKeyPressed
 
-    private void btnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPetugasActionPerformed
-        petugas.emptTeks();
-        petugas.isCek();
-        petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        petugas.setLocationRelativeTo(internalFrame1);
+    private void BtnPetugasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnPetugasActionPerformed
+        if (petugas == null || !petugas.isDisplayable()) {
+            petugas=new DlgCariPetugas(null,false);
+            petugas.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            petugas.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(petugas.getTable().getSelectedRow()!= -1){                   
+                        KdPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),0).toString());
+                        NmPetugas.setText(petugas.getTable().getValueAt(petugas.getTable().getSelectedRow(),1).toString());
+                    }  
+                    BtnPetugas.requestFocus();
+                    petugas=null;
+                }
+            });
+
+            petugas.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            petugas.setLocationRelativeTo(internalFrame1);
+        }
+        if (petugas == null) return;
+        if (!petugas.isVisible()) {
+            petugas.isCek();    
+            petugas.emptTeks();
+        }
+        
+        if (petugas.isVisible()) {
+            petugas.toFront();
+            return;
+        }
         petugas.setVisible(true);
-    }//GEN-LAST:event_btnPetugasActionPerformed
+    }//GEN-LAST:event_BtnPetugasActionPerformed
 
     private void AlamatPjKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_AlamatPjKeyPressed
         Valid.pindah(evt,UmurPJ,PoliRuangan);
@@ -1432,7 +1438,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
     }//GEN-LAST:event_HubunganKeyPressed
 
     private void NamaPJKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NamaPJKeyPressed
-        Valid.pindah(evt,btnDokter,Hubungan);
+        Valid.pindah(evt,BtnDokter,Hubungan);
     }//GEN-LAST:event_NamaPJKeyPressed
 
     private void TNoRMKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TNoRMKeyPressed
@@ -1452,11 +1458,11 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
     }//GEN-LAST:event_TNoRwKeyPressed
 
     private void TanggalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TanggalKeyPressed
-        Valid.pindah2(evt,TCari,btnPetugas);
+        Valid.pindah2(evt,TCari,BtnPetugas);
     }//GEN-LAST:event_TanggalKeyPressed
 
     private void NoSuratKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NoSuratKeyPressed
-        Valid.pindah(evt,btnPetugas,btnDokter);
+        Valid.pindah(evt,BtnPetugas,BtnDokter);
     }//GEN-LAST:event_NoSuratKeyPressed
 
     private void NoKTPKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NoKTPKeyPressed
@@ -1504,17 +1510,41 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         }
     }//GEN-LAST:event_BtnRefreshPhoto1ActionPerformed
 
-    private void btnDokterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDokterActionPerformed
-        dokter.emptTeks();
-        dokter.isCek();
-        dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-        dokter.setLocationRelativeTo(internalFrame1);
-        dokter.setVisible(true);
-    }//GEN-LAST:event_btnDokterActionPerformed
+    private void BtnDokterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnDokterActionPerformed
+        if (dokter == null || !dokter.isDisplayable()) {
+            dokter=new DlgCariDokter(null,false);
+            dokter.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            dokter.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    if(dokter.getTable().getSelectedRow()!= -1){                   
+                        KdDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),0).toString());
+                        NmDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                    }  
+                    BtnDokter.requestFocus();
+                    dokter=null;
+                }
+            });
 
-    private void btnDokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnDokterKeyPressed
-        Valid.pindah(evt,btnPetugas,NamaPJ);
-    }//GEN-LAST:event_btnDokterKeyPressed
+            dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            dokter.setLocationRelativeTo(internalFrame1);
+        }
+        if (dokter == null) return;
+        if (!dokter.isVisible()) {
+            dokter.isCek();    
+            dokter.emptTeks();
+        }
+        
+        if (dokter.isVisible()) {
+            dokter.toFront();
+            return;
+        }
+        dokter.setVisible(true);
+    }//GEN-LAST:event_BtnDokterActionPerformed
+
+    private void BtnDokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnDokterKeyPressed
+        Valid.pindah(evt,BtnPetugas,NamaPJ);
+    }//GEN-LAST:event_BtnDokterKeyPressed
 
     private void PoliRuanganKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PoliRuanganKeyPressed
         Valid.pindah(evt,AlamatPj,DokterPengirim);
@@ -1562,7 +1592,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
                 param.put("finger","Dikeluarkan di "+akses.getnamars()+", Kabupaten/Kota "+akses.getkabupatenrs()+"\nDitandatangani secara elektronik oleh "+tbObat.getValueAt(tbObat.getSelectedRow(),22).toString()+"\nID "+(finger.equals("")?tbObat.getValueAt(tbObat.getSelectedRow(),21).toString():finger)+"\n"+Valid.SetTgl3(tbObat.getValueAt(tbObat.getSelectedRow(),7).toString())+" "+tbObat.getValueAt(tbObat.getSelectedRow(),7).toString().substring(11,19));
                 Valid.MyReportqry("rptSuratPenundaanPelayanan.jasper","report","::[ Surat Penundaan Pelayanan ]::",
                     "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,pasien.pekerjaan,pasien.tmp_lahir,reg_periksa.umurdaftar,reg_periksa.tgl_registrasi,reg_periksa.jam_reg,reg_periksa.sttsumur,concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat_pasien,persetujuan_penundaan_pelayanan.no_surat,persetujuan_penundaan_pelayanan.tanggal,persetujuan_penundaan_pelayanan.nama_pj,"+
-		    "persetujuan_penundaan_pelayanan.umur_pj,persetujuan_penundaan_pelayanan.no_ktppj,persetujuan_penundaan_pelayanan.alamatpj,persetujuan_penundaan_pelayanan.no_telppj,persetujuan_penundaan_pelayanan.hubungan,persetujuan_penundaan_pelayanan.ruang,persetujuan_penundaan_pelayanan.dokter_pengirim,persetujuan_penundaan_pelayanan.pelayanan_dilakukan,persetujuan_penundaan_pelayanan.ditunda_karena,persetujuan_penundaan_pelayanan.keterangan_ditunda,"+
+		    "persetujuan_penundaan_pelayanan.umur_pj,persetujuan_penundaan_pelayanan.no_ktppj,persetujuan_penundaan_pelayanan.alamatpj,persetujuan_penundaan_pelayanan.no_telppj,persetujuan_penundaan_pelayanan.hubungan,persetujuan_penundaan_pelayanan.ruang,persetujuan_penundaan_pelayanan.dokter_pengirim,persetujuan_penundaan_pelayanan.pelayanan_ditunda,persetujuan_penundaan_pelayanan.pelayanan_dilakukan,persetujuan_penundaan_pelayanan.ditunda_karena,persetujuan_penundaan_pelayanan.keterangan_ditunda,"+
                     "persetujuan_penundaan_pelayanan.alternatif_diberikan,persetujuan_penundaan_pelayanan.keterangan_alternatif_diberikan,persetujuan_penundaan_pelayanan.nip,petugas.nama,persetujuan_penundaan_pelayanan.kd_dokter,dokter.nm_dokter from persetujuan_penundaan_pelayanan inner join reg_periksa on persetujuan_penundaan_pelayanan.no_rawat=reg_periksa.no_rawat inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
 		    "inner join petugas on persetujuan_penundaan_pelayanan.nip=petugas.nip inner join dokter on persetujuan_penundaan_pelayanan.kd_dokter=dokter.kd_dokter inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join propinsi on pasien.kd_prop=propinsi.kd_prop where persetujuan_penundaan_pelayanan.no_surat='"+tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()+"'",param);
             }
@@ -1570,6 +1600,70 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
             JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data terlebih dahulu..!!!!");
         }
     }//GEN-LAST:event_BtnPrint1ActionPerformed
+
+    private void PenundaanPelayananKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_PenundaanPelayananKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_PenundaanPelayananKeyPressed
+
+    private void MnCetakSuratPersetujuanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnCetakSuratPersetujuanActionPerformed
+        if(TPasien.getText().trim().equals("")){
+            JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu pasien...!!!");
+        }else{
+            this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR)); // Set the cursor to WAIT mode
+        
+            try {
+            Map<String, Object> param = new HashMap<>();
+                param.put("namars",akses.getnamars());
+                param.put("alamatrs",akses.getalamatrs());
+                param.put("kotars",akses.getkabupatenrs());
+                param.put("propinsirs",akses.getpropinsirs());
+                param.put("kontakrs",akses.getkontakrs());
+                param.put("emailrs",akses.getemailrs());
+                param.put("logo",Sequel.cariGambar("select setting.logo from setting"));                
+                finger=Sequel.cariIsi("select sha1(sidikjari.sidikjari) from sidikjari inner join pegawai on pegawai.id=sidikjari.id where pegawai.nik=?",tbObat.getValueAt(tbObat.getSelectedRow(),21).toString());
+                param.put("finger","Dikeluarkan di "+akses.getnamars()+", Kabupaten/Kota "+akses.getkabupatenrs()+"\nDitandatangani secara elektronik oleh "+tbObat.getValueAt(tbObat.getSelectedRow(),22).toString()+"\nID "+(finger.equals("")?tbObat.getValueAt(tbObat.getSelectedRow(),21).toString():finger)+"\n"+Valid.SetTgl3(tbObat.getValueAt(tbObat.getSelectedRow(),7).toString())+" "+tbObat.getValueAt(tbObat.getSelectedRow(),7).toString().substring(11,19));
+                Valid.MyReportqry("rptSuratPenundaanPelayanan2.jasper","report","::[ Surat Penundaan Pelayanan ]::",
+                    "select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,pasien.pekerjaan,pasien.tmp_lahir,reg_periksa.umurdaftar,reg_periksa.tgl_registrasi,reg_periksa.jam_reg,reg_periksa.sttsumur,concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat_pasien,persetujuan_penundaan_pelayanan.no_surat,persetujuan_penundaan_pelayanan.tanggal,persetujuan_penundaan_pelayanan.nama_pj,"+
+		    "persetujuan_penundaan_pelayanan.umur_pj,persetujuan_penundaan_pelayanan.no_ktppj,persetujuan_penundaan_pelayanan.alamatpj,persetujuan_penundaan_pelayanan.no_telppj,persetujuan_penundaan_pelayanan.hubungan,persetujuan_penundaan_pelayanan.ruang,persetujuan_penundaan_pelayanan.dokter_pengirim,persetujuan_penundaan_pelayanan.pelayanan_ditunda,persetujuan_penundaan_pelayanan.pelayanan_dilakukan,persetujuan_penundaan_pelayanan.ditunda_karena,persetujuan_penundaan_pelayanan.keterangan_ditunda,"+
+                    "persetujuan_penundaan_pelayanan.alternatif_diberikan,persetujuan_penundaan_pelayanan.keterangan_alternatif_diberikan,persetujuan_penundaan_pelayanan.nip,petugas.nama,persetujuan_penundaan_pelayanan.kd_dokter,dokter.nm_dokter from persetujuan_penundaan_pelayanan inner join reg_periksa on persetujuan_penundaan_pelayanan.no_rawat=reg_periksa.no_rawat inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
+		    "inner join petugas on persetujuan_penundaan_pelayanan.nip=petugas.nip inner join dokter on persetujuan_penundaan_pelayanan.kd_dokter=dokter.kd_dokter inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join propinsi on pasien.kd_prop=propinsi.kd_prop where persetujuan_penundaan_pelayanan.no_surat='"+tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()+"'",param);
+            } finally {
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR)); // Reset the cursor to default
+            }
+        }
+    }//GEN-LAST:event_MnCetakSuratPersetujuanActionPerformed
+
+    private void TanggalItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_TanggalItemStateChanged
+        try{
+        autoPPP();
+        } catch (Exception e) {
+        }// TODO add your handling code here:
+    }//GEN-LAST:event_TanggalItemStateChanged
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
 
     /**
     * @param args the command line arguments
@@ -1612,21 +1706,23 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
     private widget.TextBox Jk;
     private widget.TextBox KeteranganAlternatifDiberikan;
     private widget.TextBox KeteranganPenundaanPelayananKarena;
-    private widget.TextBox KodeDokter;
+    private widget.TextBox KdDokter;
     private widget.Label LCount;
     private widget.TextBox LahirPasien;
     private widget.editorpane LoadHTML;
     private widget.editorpane LoadHTML2;
-    private widget.TextBox NIP;
-    private widget.TextBox NamaDokter;
+    private javax.swing.JMenuItem MnCetakSuratPersetujuan;
+    private widget.TextBox KdPetugas;
+    private widget.TextBox NmDokter;
     private widget.TextBox NamaPJ;
-    private widget.TextBox NamaPetugas;
+    private widget.TextBox NmPetugas;
     private widget.TextBox NoKTP;
     private widget.TextBox NoSurat;
     private widget.TextBox NoTelpPJ;
     private widget.PanelBiasa PanelAccor;
     private javax.swing.JPanel PanelInput;
     private widget.TextBox PelayananDilakukan;
+    private widget.ComboBox PenundaanPelayanan;
     private widget.ComboBox PenundaanPelayananKarena;
     private widget.TextBox PoliRuangan;
     private widget.ScrollPane Scroll;
@@ -1639,8 +1735,8 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
     private widget.TextBox Umur;
     private widget.TextBox UmurPJ;
     private widget.Button btnAmbil;
-    private widget.Button btnDokter;
-    private widget.Button btnPetugas;
+    private widget.Button BtnDokter;
+    private widget.Button BtnPetugas;
     private widget.InternalFrame internalFrame1;
     private widget.Label jLabel10;
     private widget.Label jLabel11;
@@ -1670,12 +1766,13 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
     private widget.Label jLabel8;
     private widget.Label jLabel9;
     private javax.swing.JPanel jPanel3;
+    private javax.swing.JPopupMenu jPopupMenu1;
     private widget.panelisi panelGlass8;
     private widget.panelisi panelGlass9;
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
 
-    public void tampil() {
+    private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
             if(TCari.getText().trim().equals("")){
@@ -1684,7 +1781,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
                     "reg_periksa.sttsumur,pasien.jk,pasien.tgl_lahir,persetujuan_penundaan_pelayanan.tanggal,persetujuan_penundaan_pelayanan.nama_pj,"+
                     "persetujuan_penundaan_pelayanan.umur_pj,persetujuan_penundaan_pelayanan.no_ktppj,persetujuan_penundaan_pelayanan.alamatpj,"+
                     "persetujuan_penundaan_pelayanan.no_telppj,persetujuan_penundaan_pelayanan.hubungan,persetujuan_penundaan_pelayanan.ruang,"+
-                    "persetujuan_penundaan_pelayanan.dokter_pengirim,persetujuan_penundaan_pelayanan.pelayanan_dilakukan,persetujuan_penundaan_pelayanan.ditunda_karena,"+
+                    "persetujuan_penundaan_pelayanan.dokter_pengirim,persetujuan_penundaan_pelayanan.pelayanan_ditunda,persetujuan_penundaan_pelayanan.pelayanan_dilakukan,persetujuan_penundaan_pelayanan.ditunda_karena,"+
                     "persetujuan_penundaan_pelayanan.keterangan_ditunda,persetujuan_penundaan_pelayanan.alternatif_diberikan,"+
                     "persetujuan_penundaan_pelayanan.keterangan_alternatif_diberikan,persetujuan_penundaan_pelayanan.nip,petugas.nama,"+
                     "persetujuan_penundaan_pelayanan.kd_dokter,dokter.nm_dokter from persetujuan_penundaan_pelayanan "+
@@ -1699,7 +1796,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
                     "reg_periksa.sttsumur,pasien.jk,pasien.tgl_lahir,persetujuan_penundaan_pelayanan.tanggal,persetujuan_penundaan_pelayanan.nama_pj,"+
                     "persetujuan_penundaan_pelayanan.umur_pj,persetujuan_penundaan_pelayanan.no_ktppj,persetujuan_penundaan_pelayanan.alamatpj,"+
                     "persetujuan_penundaan_pelayanan.no_telppj,persetujuan_penundaan_pelayanan.hubungan,persetujuan_penundaan_pelayanan.ruang,"+
-                    "persetujuan_penundaan_pelayanan.dokter_pengirim,persetujuan_penundaan_pelayanan.pelayanan_dilakukan,persetujuan_penundaan_pelayanan.ditunda_karena,"+
+                    "persetujuan_penundaan_pelayanan.dokter_pengirim,persetujuan_penundaan_pelayanan.pelayanan_ditunda,persetujuan_penundaan_pelayanan.pelayanan_dilakukan,persetujuan_penundaan_pelayanan.ditunda_karena,"+
                     "persetujuan_penundaan_pelayanan.keterangan_ditunda,persetujuan_penundaan_pelayanan.alternatif_diberikan,"+
                     "persetujuan_penundaan_pelayanan.keterangan_alternatif_diberikan,persetujuan_penundaan_pelayanan.nip,petugas.nama,"+
                     "persetujuan_penundaan_pelayanan.kd_dokter,dokter.nm_dokter from persetujuan_penundaan_pelayanan "+
@@ -1732,12 +1829,12 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
                   
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode.addRow(new String[]{
+                    tabMode.addRow(new Object[]{
                         rs.getString("no_surat"),rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),
-                        rs.getString("umurdaftar")+" "+rs.getString("sttsumur"),rs.getString("jk"),rs.getString("tgl_lahir"),
+                        rs.getString("umurdaftar")+" "+rs.getString("sttsumur"),rs.getString("jk"),rs.getDate("tgl_lahir"),
                         rs.getString("tanggal"),rs.getString("nama_pj"),rs.getString("umur_pj"),rs.getString("no_ktppj"),
                         rs.getString("alamatpj"),rs.getString("no_telppj"),rs.getString("hubungan"),rs.getString("ruang"),
-                        rs.getString("dokter_pengirim"),rs.getString("pelayanan_dilakukan"),rs.getString("ditunda_karena"),
+                        rs.getString("dokter_pengirim"),rs.getString("pelayanan_ditunda"),rs.getString("pelayanan_dilakukan"),rs.getString("ditunda_karena"),
                         rs.getString("keterangan_ditunda"),rs.getString("alternatif_diberikan"),rs.getString("keterangan_alternatif_diberikan"),
                         rs.getString("nip"),rs.getString("nama"),rs.getString("kd_dokter"),rs.getString("nm_dokter")
                     });
@@ -1760,8 +1857,8 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
 
     public void emptTeks() {
         Tanggal.setDate(new Date());
-        KodeDokter.setText("");
-        NamaDokter.setText("");
+        KdDokter.setText("");
+        NmDokter.setText("");
         NamaPJ.setText("");
         Hubungan.setSelectedIndex(0);
         NoTelpPJ.setText("");
@@ -1770,14 +1867,16 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         AlamatPj.setText("");
         PoliRuangan.setText("");
         DokterPengirim.setText("");
+        PenundaanPelayanan.setSelectedIndex(0);
         PelayananDilakukan.setText("");
         PenundaanPelayananKarena.setSelectedIndex(0);
         KeteranganPenundaanPelayananKarena.setText("");
         AlternatifDiberikan.setSelectedIndex(0);
         KeteranganAlternatifDiberikan.setText("");
-        Valid.autoNomer3("select ifnull(MAX(CONVERT(RIGHT(persetujuan_penundaan_pelayanan.no_surat,3),signed)),0) from persetujuan_penundaan_pelayanan where persetujuan_penundaan_pelayanan.tanggal='"+Valid.SetTgl(Tanggal.getSelectedItem()+"")+"' ",
-                "PPP"+Tanggal.getSelectedItem().toString().substring(6,10)+Tanggal.getSelectedItem().toString().substring(3,5)+Tanggal.getSelectedItem().toString().substring(0,2),3,NoSurat);
-        btnDokter.requestFocus();
+        autoPPP();
+        //Valid.autoNomer3("select ifnull(MAX(CONVERT(RIGHT(persetujuan_penundaan_pelayanan.no_surat,3),signed)),0) from persetujuan_penundaan_pelayanan where persetujuan_penundaan_pelayanan.tanggal='"+Valid.SetTgl(Tanggal.getSelectedItem()+"")+"' ",
+          //      "PPP"+Tanggal.getSelectedItem().toString().substring(6,10)+Tanggal.getSelectedItem().toString().substring(3,5)+Tanggal.getSelectedItem().toString().substring(0,2),3,NoSurat);
+        BtnDokter.requestFocus();
     }
 
  
@@ -1798,13 +1897,14 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
             Hubungan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),13).toString());
             PoliRuangan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),14).toString());
             DokterPengirim.setText(tbObat.getValueAt(tbObat.getSelectedRow(),15).toString());
-            PelayananDilakukan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),16).toString());
-            PenundaanPelayananKarena.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),17).toString());
-            KeteranganPenundaanPelayananKarena.setText(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString());
-            AlternatifDiberikan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString());
-            KeteranganAlternatifDiberikan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),20).toString());
-            KodeDokter.setText(tbObat.getValueAt(tbObat.getSelectedRow(),23).toString());
-            NamaDokter.setText(tbObat.getValueAt(tbObat.getSelectedRow(),24).toString());
+            PenundaanPelayanan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),16).toString());
+            PelayananDilakukan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),17).toString());
+            PenundaanPelayananKarena.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),18).toString());
+            KeteranganPenundaanPelayananKarena.setText(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString());
+            AlternatifDiberikan.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),20).toString());
+            KeteranganAlternatifDiberikan.setText(tbObat.getValueAt(tbObat.getSelectedRow(),21).toString());
+            KdDokter.setText(tbObat.getValueAt(tbObat.getSelectedRow(),24).toString());
+            NmDokter.setText(tbObat.getValueAt(tbObat.getSelectedRow(),25).toString());
             Valid.SetTgl2(Tanggal,tbObat.getValueAt(tbObat.getSelectedRow(),7).toString());
         }
     }
@@ -1848,6 +1948,7 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         isRawat();
         ChkInput.setSelected(true);
         isForm();
+        runBackground(() ->tampil());
     }
     
     private void isForm(){
@@ -1863,6 +1964,43 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
             ChkInput.setVisible(true);
         }
     }
+    
+    private void autoPPP() {
+     
+        bln_angka = "";
+        bln_romawi = "";
+        bln_angka = Tanggal.getSelectedItem().toString().substring(3,5);
+        if (bln_angka.equals("01")) {
+            bln_romawi = "I";
+        } else if (bln_angka.equals("02")) {
+            bln_romawi = "II";
+        } else if (bln_angka.equals("03")) {
+            bln_romawi = "III";
+        } else if (bln_angka.equals("04")) {
+            bln_romawi = "IV";
+        } else if (bln_angka.equals("05")) {
+            bln_romawi = "V";
+        } else if (bln_angka.equals("06")) {
+            bln_romawi = "VI";
+        } else if (bln_angka.equals("07")) {
+            bln_romawi = "VII";
+        } else if (bln_angka.equals("08")) {
+            bln_romawi = "VIII";
+        } else if (bln_angka.equals("09")) {
+            bln_romawi = "IX";
+        } else if (bln_angka.equals("10")) {
+            bln_romawi = "X";
+        } else if (bln_angka.equals("11")) {
+            bln_romawi = "XI";
+        } else if (bln_angka.equals("12")) {
+            bln_romawi = "XII";
+        }
+        
+        Valid.autoNomerSuratKhusus("select ifnull(MAX(CONVERT(LEFT(no_surat,3),signed)),0), MONTH(tanggal) bln from persetujuan_penundaan_pelayanan where "
+                + "tanggal like '%" + Valid.SetTgl(Tanggal.getSelectedItem() + "") + "%' ", "/RSPAR/SPPP" + "/" + bln_romawi + "/" + Tanggal.getSelectedItem().toString().substring(0,2) + "/"  + Tanggal.getSelectedItem().toString().substring(6,10), 3, NoSurat);
+        bln_angka = Sequel.cariIsi("SELECT MONTH(tanggal) bln FROM persetujuan_penundaan_pelayanan WHERE tanggal like '%" + Valid.SetTgl(Tanggal.getSelectedItem() + "").substring(0, 7) + "%'");
+       
+    }
        
     
     public void isCek(){
@@ -1871,12 +2009,12 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
         BtnEdit.setEnabled(akses.getpersetujuan_penundaan_pelayanan());
         BtnPrint.setEnabled(akses.getpersetujuan_penundaan_pelayanan()); 
         if(akses.getjml2()>=1){
-            NIP.setEditable(false);
-            btnPetugas.setEnabled(false);
-            NIP.setText(akses.getkode());
-            NamaPetugas.setText(petugas.tampil3(NIP.getText()));
-            if(NamaPetugas.getText().equals("")){
-                NIP.setText("");
+            KdPetugas.setEditable(false);
+            BtnPetugas.setEnabled(false);
+            KdPetugas.setText(akses.getkode());
+            NmPetugas.setText(Sequel.CariPetugas(KdPetugas.getText()));
+            if(NmPetugas.getText().equals("")){
+                KdPetugas.setText("");
                 JOptionPane.showMessageDialog(null,"User login bukan petugas...!!");
             }
         }            
@@ -1884,11 +2022,11 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
   
     private void ganti() {
         if(Sequel.mengedittf("persetujuan_penundaan_pelayanan","no_surat=?","no_surat=?,no_rawat=?,tanggal=?,nama_pj=?,umur_pj=?,no_ktppj=?,alamatpj=?,no_telppj=?,hubungan=?,ruang=?,"+
-            "dokter_pengirim=?,pelayanan_dilakukan=?,ditunda_karena=?,keterangan_ditunda=?,alternatif_diberikan=?,keterangan_alternatif_diberikan=?,nip=?,kd_dokter=?",19,new String[]{
+            "dokter_pengirim=?,pelayanan_ditunda=?,pelayanan_dilakukan=?,ditunda_karena=?,keterangan_ditunda=?,alternatif_diberikan=?,keterangan_alternatif_diberikan=?,nip=?,kd_dokter=?",20,new String[]{
             NoSurat.getText(),TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Tanggal.getSelectedItem().toString().substring(11,19),
             NamaPJ.getText(),UmurPJ.getText(),NoKTP.getText(),AlamatPj.getText(),NoTelpPJ.getText(),Hubungan.getSelectedItem().toString(),PoliRuangan.getText(),
-            DokterPengirim.getText(),PelayananDilakukan.getText(),PenundaanPelayananKarena.getSelectedItem().toString(),KeteranganPenundaanPelayananKarena.getText(),
-            AlternatifDiberikan.getSelectedItem().toString(),KeteranganAlternatifDiberikan.getText(),NIP.getText(),KodeDokter.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
+            DokterPengirim.getText(),PenundaanPelayanan.getSelectedItem().toString(),PelayananDilakukan.getText(),PenundaanPelayananKarena.getSelectedItem().toString(),KeteranganPenundaanPelayananKarena.getText(),
+            AlternatifDiberikan.getSelectedItem().toString(),KeteranganAlternatifDiberikan.getText(),KdPetugas.getText(),KdDokter.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
         })==true){
             tbObat.setValueAt(NoSurat.getText(),tbObat.getSelectedRow(),0);
             tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),1);
@@ -1906,15 +2044,16 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
             tbObat.setValueAt(Hubungan.getSelectedItem().toString(),tbObat.getSelectedRow(),13);
             tbObat.setValueAt(PoliRuangan.getText(),tbObat.getSelectedRow(),14);
             tbObat.setValueAt(DokterPengirim.getText(),tbObat.getSelectedRow(),15);
-            tbObat.setValueAt(PelayananDilakukan.getText(),tbObat.getSelectedRow(),16);
-            tbObat.setValueAt( PenundaanPelayananKarena.getSelectedItem().toString(),tbObat.getSelectedRow(),17);
-            tbObat.setValueAt(KeteranganPenundaanPelayananKarena.getText(),tbObat.getSelectedRow(),18);
-            tbObat.setValueAt(AlternatifDiberikan.getSelectedItem().toString(),tbObat.getSelectedRow(),19);
-            tbObat.setValueAt(KeteranganAlternatifDiberikan.getText(),tbObat.getSelectedRow(),20);
-            tbObat.setValueAt(NIP.getText(),tbObat.getSelectedRow(),21);
-            tbObat.setValueAt(NamaPetugas.getText(),tbObat.getSelectedRow(),22);
-            tbObat.setValueAt(KodeDokter.getText(),tbObat.getSelectedRow(),23);
-            tbObat.setValueAt(NamaDokter.getText(),tbObat.getSelectedRow(),24);
+            tbObat.setValueAt(PenundaanPelayanan.getSelectedItem().toString(),tbObat.getSelectedRow(),16);
+            tbObat.setValueAt(PelayananDilakukan.getText(),tbObat.getSelectedRow(),17);
+            tbObat.setValueAt(PenundaanPelayananKarena.getSelectedItem().toString(),tbObat.getSelectedRow(),18);
+            tbObat.setValueAt(KeteranganPenundaanPelayananKarena.getText(),tbObat.getSelectedRow(),19);
+            tbObat.setValueAt(AlternatifDiberikan.getSelectedItem().toString(),tbObat.getSelectedRow(),20);
+            tbObat.setValueAt(KeteranganAlternatifDiberikan.getText(),tbObat.getSelectedRow(),21);
+            tbObat.setValueAt(KdPetugas.getText(),tbObat.getSelectedRow(),22);
+            tbObat.setValueAt(NmPetugas.getText(),tbObat.getSelectedRow(),23);
+            tbObat.setValueAt(KdDokter.getText(),tbObat.getSelectedRow(),24);
+            tbObat.setValueAt(NmDokter.getText(),tbObat.getSelectedRow(),25);
             emptTeks();
         }
     }
@@ -1980,6 +2119,38 @@ public final class SuratPersetujuanPenundaanPelayanan extends javax.swing.JDialo
                 System.out.println("Notif : "+e);
             }
         }
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }
 

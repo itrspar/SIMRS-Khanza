@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Created with Jaspersoft Studio version 6.10.0.final using JasperReports Library version 6.10.0-unknown  -->
+<!-- Created with Jaspersoft Studio version 6.8.0.final using JasperReports Library version 6.8.0-2ed8dfabb690ff337a5797129f2cd92902b0c87b  -->
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="null" pageWidth="1057" pageHeight="595" orientation="Landscape" columnWidth="1017" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="675ae18c-8996-4297-9a41-2c39273767f9">
 	<property name="ireport.zoom" value="2.0"/>
 	<property name="ireport.x" value="860"/>
@@ -14,17 +14,23 @@
 	<parameter name="tanggal1" class="java.lang.String"/>
 	<parameter name="tanggal2" class="java.lang.String"/>
 	<parameter name="parameter" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select data_HAIs.tanggal,data_HAIs.no_rawat,reg_periksa.no_rkm_medis,pasien.nm_pasien,
                     data_HAIs.ETT,data_HAIs.CVL,data_HAIs.IVL,data_HAIs.UC,data_HAIs.VAP,data_HAIs.IAD,
                     data_HAIs.PLEB,data_HAIs.ISK,data_HAIs.ILO,data_HAIs.HAP,data_HAIs.Tinea,data_HAIs.Scabies,
                     data_HAIs.DEKU,data_HAIs.SPUTUM,data_HAIs.DARAH,data_HAIs.URINE,data_HAIs.ANTIBIOTIK,
-                    concat(data_HAIs.kd_kamar,', ',bangsal.nm_bangsal),data_HAIs.kd_kamar from data_HAIs inner join reg_periksa 
-                    inner join pasien inner join kamar inner join bangsal on data_HAIs.kd_kamar=kamar.kd_kamar 
-                    and kamar.kd_bangsal=bangsal.kd_bangsal and data_HAIs.no_rawat=reg_periksa.no_rawat and reg_periksa.no_rkm_medis=pasien.no_rkm_medis where 
-                    data_HAIs.tanggal between $P{tanggal1} and $P{tanggal2} and data_HAIs.no_rawat like $P{parameter} or 
-                    data_HAIs.tanggal between $P{tanggal1} and $P{tanggal2} and reg_periksa.no_rkm_medis like $P{parameter} or 
-                    data_HAIs.tanggal between $P{tanggal1} and $P{tanggal2} and bangsal.nm_bangsal like $P{parameter} or 
+                    coalesce(concat(data_HAIs.kd_kamar,', ',bangsal.nm_bangsal),poliklinik.nm_poli) as ruang,data_HAIs.kd_kamar
+                    from data_HAIs
+                    inner join reg_periksa on data_HAIs.no_rawat=reg_periksa.no_rawat
+                    inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis
+                    left join kamar on data_HAIs.kd_kamar=kamar.kd_kamar
+                    left join bangsal on kamar.kd_bangsal=bangsal.kd_bangsal
+                    left join poliklinik on data_HAIs.kd_poli=poliklinik.kd_poli
+                    where
+                    data_HAIs.tanggal between $P{tanggal1} and $P{tanggal2} and data_HAIs.no_rawat like $P{parameter} or
+                    data_HAIs.tanggal between $P{tanggal1} and $P{tanggal2} and reg_periksa.no_rkm_medis like $P{parameter} or
+                    data_HAIs.tanggal between $P{tanggal1} and $P{tanggal2} and coalesce(bangsal.nm_bangsal,poliklinik.nm_poli) like $P{parameter} or
                     data_HAIs.tanggal between $P{tanggal1} and $P{tanggal2} and pasien.nm_pasien like $P{parameter} order by data_HAIs.tanggal]]>
 	</queryString>
 	<field name="tanggal" class="java.sql.Date">
@@ -90,7 +96,7 @@
 	<field name="ANTIBIOTIK" class="java.lang.String">
 		<fieldDescription><![CDATA[]]></fieldDescription>
 	</field>
-	<field name="concat(data_HAIs.kd_kamar,&apos;, &apos;,bangsal.nm_bangsal)" class="java.lang.String"/>
+	<field name="ruang" class="java.lang.String"/>
 	<field name="kd_kamar" class="java.lang.String">
 		<fieldDescription><![CDATA[]]></fieldDescription>
 	</field>
@@ -98,9 +104,9 @@
 		<band splitType="Stretch"/>
 	</background>
 	<title>
-		<band height="84" splitType="Stretch">
+		<band height="106" splitType="Stretch">
 			<staticText>
-				<reportElement x="189" y="52" width="424" height="23" uuid="f12ebfcc-4e32-44f6-8947-8dc26c7d5eaa"/>
+				<reportElement x="0" y="85" width="1017" height="15" uuid="f12ebfcc-4e32-44f6-8947-8dc26c7d5eaa"/>
 				<textElement textAlignment="Center">
 					<font fontName="Tahoma" size="11" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
@@ -108,46 +114,61 @@
 				<text><![CDATA[ DATA HAIs PASIEN]]></text>
 			</staticText>
 			<textField>
-				<reportElement x="2" y="14" width="1015" height="14" uuid="12d90736-ee80-4680-a063-78ef63b226c6"/>
-				<textElement textAlignment="Center">
+				<reportElement x="870" y="20" width="137" height="15" uuid="fd3e46a5-94a0-4264-a4f1-4e685de8a591"/>
+				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$P{alamatrs}+", "+$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{alamatrs}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="2" y="35" width="1015" height="14" uuid="c28193dc-19c8-4092-98a0-294009bda73c"/>
-				<textElement textAlignment="Center">
+				<reportElement x="870" y="42" width="137" height="18" uuid="f64d96de-5018-4591-93ec-401483611747"/>
+				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA["E-mail : "+$P{emailrs}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="2" y="25" width="1015" height="14" uuid="81e112db-bf07-400b-92e1-971b3c09e60f"/>
-				<textElement textAlignment="Center">
+				<reportElement x="870" y="6" width="137" height="15" forecolor="#000000" backcolor="#00FF00" uuid="f1f02ad6-2d98-48b3-a362-b6cf89e405ca"/>
+				<textElement textAlignment="Left" verticalAlignment="Bottom">
+					<font fontName="Tahoma" size="9" isBold="true" isItalic="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="870" y="31" width="137" height="19" uuid="fc1416b2-6dd5-46a2-90e4-836e8d033ab0"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
+			</textField>
+			<image scaleImage="FillFrame" onErrorType="Blank">
+				<reportElement x="8" y="5" width="70" height="70" uuid="080e183b-ad7f-485a-86da-85f331ab9c99"/>
+				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
+			</image>
+			<textField>
+				<reportElement x="870" y="54" width="137" height="18" uuid="a220358b-82b8-4b01-b728-58e2358fedcb"/>
+				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$P{kontakrs}]]></textFieldExpression>
 			</textField>
 			<line>
-				<reportElement x="0" y="48" width="1017" height="1" uuid="c6b1f6b9-0199-4afe-9efc-bafa19ef4871"/>
+				<reportElement x="4" y="78" width="1003" height="1" uuid="d4273fa6-ab4a-4a27-b1c2-cea9e6a620fb"/>
 				<graphicElement>
 					<pen lineWidth="2.0" lineStyle="Double"/>
 				</graphicElement>
 			</line>
-			<image scaleImage="FillFrame" onErrorType="Blank">
-				<reportElement x="0" y="2" width="48" height="45" uuid="a3474301-e1e6-4b44-aa1d-20c8aed1b228"/>
-				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
-			</image>
-			<textField>
-				<reportElement x="2" y="0" width="1015" height="17" uuid="1fec5c63-4b86-4402-bdd1-a7640341511a"/>
-				<textElement textAlignment="Center">
-					<font fontName="Tahoma" size="12"/>
-					<paragraph lineSpacing="Single"/>
+			<textField isStretchWithOverflow="true">
+				<reportElement x="81" y="27" width="498" height="26" uuid="601a1003-7e7e-4bca-a34e-93312f5ebb6e"/>
+				<textElement>
+					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
 			</textField>
 		</band>
 	</title>
@@ -162,7 +183,7 @@
 					<font fontName="Tahoma" size="8" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<text><![CDATA[Kamar/Bangsal]]></text>
+				<text><![CDATA[Kamar/Bangsal/Poli]]></text>
 			</staticText>
 			<staticText>
 				<reportElement mode="Opaque" x="495" y="0" width="29" height="16" forecolor="#000000" backcolor="#F0F0DC" uuid="8cc5cb84-f498-45c1-bbdb-d7d897e66a57"/>
@@ -522,7 +543,7 @@
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$F{concat(data_HAIs.kd_kamar,', ',bangsal.nm_bangsal)}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$F{ruang}]]></textFieldExpression>
 			</textField>
 		</band>
 	</detail>

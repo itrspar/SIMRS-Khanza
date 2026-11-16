@@ -24,8 +24,12 @@ import java.sql.ResultSet;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
@@ -43,7 +47,10 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;
     private int i=0;
-    private String tgl,finger="";
+    private String tgl,finger="",kodedokter="",namadokter="",bln_angka="", bln_romawi="";
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
+    
     /** Creates new form DlgRujuk
      * @param parent
      * @param modal */
@@ -54,7 +61,7 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
         setSize(628,674);
         
         tabMode=new DefaultTableModel(null,new Object[]{
-            "No.Surat","No.Rawat","No.R.M.","Nama Pasien","Tgl.Periksa","Hasil Pemeriksaan","Kode Dokter","Nm Dokter"
+            "No.Surat","No.Rawat","No.R.M.","Nama Pasien","Tgl.Periksa","Berat Badan","Nadi","Tensi","Usia Kehamilan","Keterangan Kehamilan","Keperluan","Hasil Pemeriksaan","Kode Dokter","Nm Dokter"
         }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -64,7 +71,7 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 8; i++) {
+        for (i = 0; i < 14; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(105);
@@ -77,17 +84,33 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
             }else if(i==4){
                 column.setPreferredWidth(65);
             }else if(i==5){
-                column.setPreferredWidth(220);
+                column.setPreferredWidth(55);
             }else if(i==6){
-                column.setMinWidth(0);
-                column.setMaxWidth(0);
+                column.setPreferredWidth(35);
             }else if(i==7){
+                column.setPreferredWidth(35);
+            }else if(i==8){
+                column.setPreferredWidth(35);
+            }else if(i==9){
+                column.setPreferredWidth(220);
+            }else if(i==10){
+                column.setPreferredWidth(220);    
+            }else if(i==11){
+                column.setPreferredWidth(220);
+            }else if(i==12){
                 column.setMinWidth(0);
                 column.setMaxWidth(0);
+            }else if(i==13){
+                column.setMinWidth(0);
+                column.setMaxWidth(0);    
             }
         }
         tbObat.setDefaultRenderer(Object.class, new WarnaTable());        
         NoSurat.setDocument(new batasInput((byte)25).getKata(NoSurat));
+        Bb.setDocument(new batasInput((byte)3).getKata(Bb));
+        Nd.setDocument(new batasInput((byte)3).getKata(Nd));
+        Tensi.setDocument(new batasInput((byte)8).getKata(Tensi));
+        Uk.setDocument(new batasInput((byte)3).getKata(Uk));
         TNoRw.setDocument(new batasInput((byte)25).getKata(TNoRw));           
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));           
         if(koneksiDB.CARICEPAT().equals("aktif")){
@@ -164,6 +187,22 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
         HasilPeriksa = new widget.ComboBox();
         jLabel14 = new widget.Label();
         TanggalPeriksa = new widget.Tanggal();
+        Bb = new widget.TextBox();
+        jLabel15 = new widget.Label();
+        jLabel16 = new widget.Label();
+        jLabel17 = new widget.Label();
+        Nd = new widget.TextBox();
+        jLabel18 = new widget.Label();
+        jLabel20 = new widget.Label();
+        Tensi = new widget.TextBox();
+        jLabel21 = new widget.Label();
+        Uk = new widget.TextBox();
+        jLabel22 = new widget.Label();
+        jLabel23 = new widget.Label();
+        jLabel24 = new widget.Label();
+        Ket = new widget.TextBox();
+        jLabel25 = new widget.Label();
+        Kth = new widget.TextBox();
         ChkInput = new widget.CekBox();
 
         jPopupMenu1.setName("jPopupMenu1"); // NOI18N
@@ -184,10 +223,16 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Data Surat Keterangan Hamil/Tidak Hamil ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 2, 12)); // NOI18N
         internalFrame1.setName("internalFrame1"); // NOI18N
+        internalFrame1.setPreferredSize(new java.awt.Dimension(462, 449));
         internalFrame1.setLayout(new java.awt.BorderLayout(1, 1));
 
         Scroll.setName("Scroll"); // NOI18N
@@ -359,7 +404,7 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "08-05-2020" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "15-07-2023" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -372,7 +417,7 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
         panelGlass9.add(DTPCari1);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "08-05-2020" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "15-07-2023" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -433,6 +478,7 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
         PanelInput.setName("PanelInput"); // NOI18N
         PanelInput.setOpaque(false);
         PanelInput.setPreferredSize(new java.awt.Dimension(192, 96));
+        PanelInput.setRequestFocusEnabled(false);
         PanelInput.setLayout(new java.awt.BorderLayout(1, 1));
 
         FormInput.setName("FormInput"); // NOI18N
@@ -442,7 +488,7 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
         jLabel3.setText("No. Surat :");
         jLabel3.setName("jLabel3"); // NOI18N
         FormInput.add(jLabel3);
-        jLabel3.setBounds(0, 40, 70, 23);
+        jLabel3.setBounds(790, 10, 70, 23);
 
         NoSurat.setHighlighter(null);
         NoSurat.setName("NoSurat"); // NOI18N
@@ -452,7 +498,7 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
             }
         });
         FormInput.add(NoSurat);
-        NoSurat.setBounds(74, 40, 141, 23);
+        NoSurat.setBounds(860, 10, 190, 23);
 
         jLabel4.setText("No.Rawat :");
         jLabel4.setName("jLabel4"); // NOI18N
@@ -478,7 +524,7 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
             }
         });
         FormInput.add(TPasien);
-        TPasien.setBounds(332, 10, 390, 23);
+        TPasien.setBounds(332, 10, 280, 23);
 
         TNoRM.setEditable(false);
         TNoRM.setHighlighter(null);
@@ -494,23 +540,133 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
         jLabel13.setText("Tgl.Periksa :");
         jLabel13.setName("jLabel13"); // NOI18N
         FormInput.add(jLabel13);
-        jLabel13.setBounds(227, 40, 65, 23);
+        jLabel13.setBounds(620, 10, 65, 23);
 
-        HasilPeriksa.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "tidak ditemukan tanda-tanda kehamilan", "ditemukan tanda-tanda kehamilan" }));
+        HasilPeriksa.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "tidak hamil", "hamil" }));
         HasilPeriksa.setName("HasilPeriksa"); // NOI18N
         FormInput.add(HasilPeriksa);
-        HasilPeriksa.setBounds(477, 40, 245, 23);
+        HasilPeriksa.setBounds(970, 40, 80, 23);
 
         jLabel14.setText("Hasil Periksa :");
         jLabel14.setName("jLabel14"); // NOI18N
         FormInput.add(jLabel14);
-        jLabel14.setBounds(396, 40, 77, 23);
+        jLabel14.setBounds(900, 40, 70, 23);
 
-        TanggalPeriksa.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "08-05-2020" }));
+        TanggalPeriksa.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "15-07-2023" }));
         TanggalPeriksa.setDisplayFormat("dd-MM-yyyy");
         TanggalPeriksa.setName("TanggalPeriksa"); // NOI18N
+        TanggalPeriksa.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                TanggalPeriksaItemStateChanged(evt);
+            }
+        });
         FormInput.add(TanggalPeriksa);
-        TanggalPeriksa.setBounds(296, 40, 90, 23);
+        TanggalPeriksa.setBounds(690, 10, 90, 23);
+
+        Bb.setName("Bb"); // NOI18N
+        Bb.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                BbKeyPressed(evt);
+            }
+        });
+        FormInput.add(Bb);
+        Bb.setBounds(80, 40, 50, 23);
+
+        jLabel15.setText("Berat Badan :");
+        jLabel15.setName("jLabel15"); // NOI18N
+        FormInput.add(jLabel15);
+        jLabel15.setBounds(0, 40, 80, 23);
+
+        jLabel16.setText("Kg");
+        jLabel16.setName("jLabel16"); // NOI18N
+        FormInput.add(jLabel16);
+        jLabel16.setBounds(130, 40, 20, 23);
+
+        jLabel17.setText("Nadi :");
+        jLabel17.setName("jLabel17"); // NOI18N
+        FormInput.add(jLabel17);
+        jLabel17.setBounds(150, 40, 40, 23);
+
+        Nd.setName("Nd"); // NOI18N
+        Nd.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                NdKeyPressed(evt);
+            }
+        });
+        FormInput.add(Nd);
+        Nd.setBounds(190, 40, 55, 23);
+
+        jLabel18.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        jLabel18.setText("/ Menit");
+        jLabel18.setName("jLabel18"); // NOI18N
+        FormInput.add(jLabel18);
+        jLabel18.setBounds(250, 40, 50, 23);
+
+        jLabel20.setText("minggu");
+        jLabel20.setName("jLabel20"); // NOI18N
+        FormInput.add(jLabel20);
+        jLabel20.setBounds(590, 40, 40, 23);
+
+        Tensi.setName("Tensi"); // NOI18N
+        Tensi.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                TensiKeyPressed(evt);
+            }
+        });
+        FormInput.add(Tensi);
+        Tensi.setBounds(330, 40, 70, 23);
+
+        jLabel21.setText("mmHg");
+        jLabel21.setName("jLabel21"); // NOI18N
+        FormInput.add(jLabel21);
+        jLabel21.setBounds(400, 40, 40, 23);
+
+        Uk.setName("Uk"); // NOI18N
+        Uk.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                UkKeyPressed(evt);
+            }
+        });
+        FormInput.add(Uk);
+        Uk.setBounds(540, 40, 50, 23);
+
+        jLabel22.setText("Tensi :");
+        jLabel22.setName("jLabel22"); // NOI18N
+        FormInput.add(jLabel22);
+        jLabel22.setBounds(290, 40, 40, 23);
+
+        jLabel23.setText("Keperluan :");
+        jLabel23.setName("jLabel23"); // NOI18N
+        FormInput.add(jLabel23);
+        jLabel23.setBounds(630, 40, 70, 23);
+
+        jLabel24.setText("Usia Kandungan :");
+        jLabel24.setName("jLabel24"); // NOI18N
+        FormInput.add(jLabel24);
+        jLabel24.setBounds(450, 40, 90, 23);
+
+        Ket.setName("Ket"); // NOI18N
+        Ket.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KetKeyPressed(evt);
+            }
+        });
+        FormInput.add(Ket);
+        Ket.setBounds(700, 40, 190, 23);
+
+        jLabel25.setText("Ket. Kehamilan :");
+        jLabel25.setName("jLabel25"); // NOI18N
+        FormInput.add(jLabel25);
+        jLabel25.setBounds(1060, 40, 80, 23);
+
+        Kth.setName("Kth"); // NOI18N
+        Kth.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                KthKeyPressed(evt);
+            }
+        });
+        FormInput.add(Kth);
+        Kth.setBounds(1140, 40, 190, 23);
 
         PanelInput.add(FormInput, java.awt.BorderLayout.CENTER);
 
@@ -565,11 +721,23 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
             Valid.textKosong(NoSurat,"No.Surat");
         }else if(TNoRw.getText().trim().equals("")||TPasien.getText().trim().equals("")){
             Valid.textKosong(TNoRw,"pasien");
+        }else if(Bb.getText().trim().equals("")){
+            Valid.textKosong(Bb,"Berat Badan");
+        }else if(Nd.getText().trim().equals("")){
+            Valid.textKosong(Nd,"Nadi");
+        }else if(Tensi.getText().trim().equals("")){
+            Valid.textKosong(Tensi,"Tensi");
+        }else if(Uk.getText().trim().equals("")){
+            Valid.textKosong(Uk,"Usia Kehamilan");
+        }else if(Kth.getText().trim().equals("")){
+            Valid.textKosong(Kth,"Keterangan Kehamilan");
+        }else if(Ket.getText().trim().equals("")){
+            Valid.textKosong(Ket,"Keperluan");        
         }else{
-            if(Sequel.menyimpantf("surat_hamil","?,?,?,?","No.Surat",4,new String[]{
-                    NoSurat.getText(),TNoRw.getText(),Valid.SetTgl(TanggalPeriksa.getSelectedItem()+""),HasilPeriksa.getSelectedItem()+""
+            if(Sequel.menyimpantf("surat_hamil","?,?,?,?,?,?,?,?,?,?","No.Surat",10,new String[]{
+                    NoSurat.getText(),TNoRw.getText(),Valid.SetTgl(TanggalPeriksa.getSelectedItem()+""),Bb.getText(),Nd.getText(),Tensi.getText(),Uk.getText(),Kth.getText(),Ket.getText(),HasilPeriksa.getSelectedItem()+""
             })==true){
-                tampil();
+                runBackground(() ->tampil());
                 emptTeks();
             }
         }
@@ -621,16 +789,22 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
             Valid.textKosong(TNoRw,"pasien");    
         }else{    
             if(tbObat.getSelectedRow()!= -1){
-                if(Sequel.mengedittf("surat_hamil","no_surat=?","no_surat=?,no_rawat=?,tanggalperiksa=?,hasilperiksa=?",5,new String[]{
-                    NoSurat.getText(),TNoRw.getText(),Valid.SetTgl(TanggalPeriksa.getSelectedItem()+""),HasilPeriksa.getSelectedItem()+"",tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
+                if(Sequel.mengedittf("surat_hamil","no_surat=?","no_surat=?,no_rawat=?,tanggalperiksa=?,berat=?,nadi=?,tensi=?,usiahamil=?,kth=?,keperluan=?,hasilperiksa=?",11,new String[]{
+                    NoSurat.getText(),TNoRw.getText(),Valid.SetTgl(TanggalPeriksa.getSelectedItem()+""),Bb.getText(),Nd.getText(),Tensi.getText(),Uk.getText(),Kth.getText(),Ket.getText(),HasilPeriksa.getSelectedItem()+"",tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
                 })==true){
                     tbObat.setValueAt(NoSurat.getText(),tbObat.getSelectedRow(),0);
                     tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),1);
                     tbObat.setValueAt(TNoRM.getText(),tbObat.getSelectedRow(),2);
                     tbObat.setValueAt(TPasien.getText(),tbObat.getSelectedRow(),3);
                     tbObat.setValueAt(Valid.SetTgl(TanggalPeriksa.getSelectedItem()+""),tbObat.getSelectedRow(),4);
-                    tbObat.setValueAt(HasilPeriksa.getSelectedItem().toString(),tbObat.getSelectedRow(),5);
-                    tampil();
+                    tbObat.setValueAt(Bb.getText(),tbObat.getSelectedRow(),5);
+                    tbObat.setValueAt(Nd.getText(),tbObat.getSelectedRow(),6);
+                    tbObat.setValueAt(Tensi.getText(),tbObat.getSelectedRow(),7);
+                    tbObat.setValueAt(Uk.getText(),tbObat.getSelectedRow(),8);
+                    tbObat.setValueAt(Kth.getText(),tbObat.getSelectedRow(),9);
+                    tbObat.setValueAt(Ket.getText(),tbObat.getSelectedRow(),10);
+                    tbObat.setValueAt(HasilPeriksa.getSelectedItem().toString(),tbObat.getSelectedRow(),11);
+                    runBackground(() ->tampil());
                     emptTeks();
                 }
             }
@@ -673,7 +847,7 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
             if(TCari.getText().trim().equals("")){
                 Valid.MyReportqry("rptDataSuratHamil.jasper","report","::[ Data Surat Keterangan Hamil/Tidak Hamil ]::",
                      "select surat_hamil.no_surat,surat_hamil.no_rawat,reg_periksa.no_rkm_medis,pasien.nm_pasien,"+
-                     "surat_hamil.tanggalperiksa,surat_hamil.hasilperiksa "+                  
+                     "surat_hamil.tanggalperiksa,surat_hamil.berat,surat_hamil.nadi,surat_hamil.tensi,surat_hamil.usiahamil,surat_hamil.kth,surat_hamil.keperluan,surat_hamil.hasilperiksa "+                  
                      "from surat_hamil inner join reg_periksa on surat_hamil.no_rawat=reg_periksa.no_rawat "+
                      "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                      "where "+tgl+" order by surat_hamil.no_surat",param);
@@ -712,7 +886,7 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
 }//GEN-LAST:event_TCariKeyPressed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -725,12 +899,12 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        runBackground(() ->tampil());
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            tampil();
+            runBackground(() ->tampil());
             TCari.setText("");
         }else{
             Valid.pindah(evt, BtnCari, TPasien);
@@ -778,11 +952,18 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
                 param.put("propinsirs",akses.getpropinsirs());
                 param.put("kontakrs",akses.getkontakrs());
                 param.put("emailrs",akses.getemailrs());    
-                finger=Sequel.cariIsi("select sha1(sidikjari.sidikjari) from sidikjari inner join pegawai on pegawai.id=sidikjari.id where pegawai.nik=?",tbObat.getValueAt(tbObat.getSelectedRow(),6).toString());
-                param.put("finger","Dikeluarkan di "+akses.getnamars()+", Kabupaten/Kota "+akses.getkabupatenrs()+"\nDitandatangani secara elektronik oleh "+tbObat.getValueAt(tbObat.getSelectedRow(),7).toString()+"\nID "+(finger.equals("")?tbObat.getValueAt(tbObat.getSelectedRow(),6).toString():finger)+"\n"+Valid.SetTgl3(tbObat.getValueAt(tbObat.getSelectedRow(),4).toString()));  
+                
+                kodedokter=Sequel.cariIsi("select reg_periksa.kd_dokter from reg_periksa where reg_periksa.no_rawat=?",TNoRw.getText());
+                namadokter=Sequel.cariIsi("select dokter.nm_dokter from dokter where dokter.kd_dokter=?",kodedokter);
+                finger=Sequel.cariIsi("select sha1(sidikjari.sidikjari) from sidikjari inner join pegawai on pegawai.id=sidikjari.id where pegawai.nik=?",kodedokter);
+                param.put("finger","Dikeluarkan di "+akses.getnamars()+", Kabupaten/Kota "+akses.getkabupatenrs()+"\nDitandatangani secara elektronik oleh "+namadokter+"\nID "+(finger.equals("")?kodedokter:finger)+"\n"+Sequel.cariIsi("select DATE_FORMAT(surat_hamil.tanggalperiksa,'%d-%m-%Y') from surat_hamil where surat_hamil.no_rawat=?",TNoRw.getText()));            
+                                
+                //finger=Sequel.cariIsi("select sha1(sidikjari.sidikjari) from sidikjari inner join pegawai on pegawai.id=sidikjari.id where pegawai.nik=?",tbObat.getValueAt(tbObat.getSelectedRow(),6).toString());
+                //param.put("finger","Dikeluarkan di "+akses.getnamars()+", Kabupaten/Kota "+akses.getkabupatenrs()+"\nDitandatangani secara elektronik oleh "+tbObat.getValueAt(tbObat.getSelectedRow(),7).toString()+"\nID "+(finger.equals("")?tbObat.getValueAt(tbObat.getSelectedRow(),6).toString():finger)+"\n"+Valid.SetTgl3(tbObat.getValueAt(tbObat.getSelectedRow(),4).toString()));  
+                
                 param.put("logo",Sequel.cariGambar("select setting.logo from setting")); 
                 Valid.MyReportqry("rptSuratTidakHamil.jasper","report","::[ Surat Keterangan Hamil/ Tidak Hamil ]::",
-                              "select surat_hamil.no_surat,surat_hamil.hasilperiksa,DATE_FORMAT(surat_hamil.tanggalperiksa,'%d-%m-%Y')as tanggalperiksa,perusahaan_pasien.nama_perusahaan,dokter.nm_dokter,DATE_FORMAT(pasien.tgl_lahir,'%d-%m-%Y')as tgl_lahir," +
+                              "select surat_hamil.no_surat,surat_hamil.berat,surat_hamil.nadi,surat_hamil.tensi,surat_hamil.usiahamil,surat_hamil.kth,surat_hamil.keperluan,surat_hamil.hasilperiksa,DATE_FORMAT(surat_hamil.tanggalperiksa,'%d-%m-%Y')as tanggalperiksa,pasien.tmp_lahir,pasien.no_ktp,pasien.no_tlp,pasien.pekerjaan,perusahaan_pasien.nama_perusahaan,dokter.nm_dokter,dokter.no_ijn_praktek,DATE_FORMAT(pasien.tgl_lahir,'%d-%m-%Y')as tgl_lahir," +
                               " pasien.nm_pasien,concat(reg_periksa.umurdaftar,' ',reg_periksa.sttsumur)as umur,pasien.pekerjaan,concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab) as alamat" +
                               " from reg_periksa inner join surat_hamil inner join pasien inner join dokter inner join kelurahan inner join perusahaan_pasien inner join kecamatan inner join kabupaten" +
                               " on surat_hamil.no_rawat=reg_periksa.no_rawat and reg_periksa.no_rkm_medis=pasien.no_rkm_medis and reg_periksa.kd_dokter=dokter.kd_dokter and pasien.kd_kel=kelurahan.kd_kel "+
@@ -799,6 +980,62 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
     private void DTPCari2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_DTPCari2ActionPerformed
         // TODO add your handling code here:
     }//GEN-LAST:event_DTPCari2ActionPerformed
+
+    private void BbKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BbKeyPressed
+        Valid.pindah(evt,NoSurat,Nd);
+    }//GEN-LAST:event_BbKeyPressed
+
+    private void TensiKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TensiKeyPressed
+        Valid.pindah(evt,Nd,Uk);
+    }//GEN-LAST:event_TensiKeyPressed
+
+    private void NdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_NdKeyPressed
+        Valid.pindah(evt,Bb,Tensi);
+    }//GEN-LAST:event_NdKeyPressed
+
+    private void UkKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_UkKeyPressed
+        Valid.pindah(evt,Tensi,Ket);
+    }//GEN-LAST:event_UkKeyPressed
+
+    private void KetKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KetKeyPressed
+        Valid.pindah(evt,Uk,HasilPeriksa);
+    }//GEN-LAST:event_KetKeyPressed
+
+    private void TanggalPeriksaItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_TanggalPeriksaItemStateChanged
+        try{
+        autoNomor();
+        } catch (Exception e) {
+        }
+    }//GEN-LAST:event_TanggalPeriksaItemStateChanged
+
+    private void KthKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KthKeyPressed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_KthKeyPressed
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        }
+    }//GEN-LAST:event_formWindowOpened
 
     /**
     * @param args the command line arguments
@@ -817,6 +1054,7 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private widget.TextBox Bb;
     private widget.Button BtnAll;
     private widget.Button BtnBatal;
     private widget.Button BtnCari;
@@ -830,8 +1068,11 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
     private widget.Tanggal DTPCari2;
     private widget.PanelBiasa FormInput;
     private widget.ComboBox HasilPeriksa;
+    private widget.TextBox Ket;
+    private widget.TextBox Kth;
     private widget.Label LCount;
     private javax.swing.JMenuItem MnCetakSuratHamil;
+    private widget.TextBox Nd;
     private widget.TextBox NoSurat;
     private javax.swing.JPanel PanelInput;
     private widget.ScrollPane Scroll;
@@ -840,10 +1081,22 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
     private widget.TextBox TNoRw;
     private widget.TextBox TPasien;
     private widget.Tanggal TanggalPeriksa;
+    private widget.TextBox Tensi;
+    private widget.TextBox Uk;
     private widget.InternalFrame internalFrame1;
     private widget.Label jLabel13;
     private widget.Label jLabel14;
+    private widget.Label jLabel15;
+    private widget.Label jLabel16;
+    private widget.Label jLabel17;
+    private widget.Label jLabel18;
     private widget.Label jLabel19;
+    private widget.Label jLabel20;
+    private widget.Label jLabel21;
+    private widget.Label jLabel22;
+    private widget.Label jLabel23;
+    private widget.Label jLabel24;
+    private widget.Label jLabel25;
     private widget.Label jLabel3;
     private widget.Label jLabel4;
     private widget.Label jLabel6;
@@ -855,21 +1108,21 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
     private widget.Table tbObat;
     // End of variables declaration//GEN-END:variables
 
-    public void tampil() {
+    private void tampil() {
         Valid.tabelKosong(tabMode);
         try{
             tgl=" surat_hamil.tanggalperiksa between '"+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+"' and '"+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+"' ";
             if(TCari.getText().trim().equals("")){
                 ps=koneksi.prepareStatement(
                      "select surat_hamil.no_surat,surat_hamil.no_rawat,reg_periksa.no_rkm_medis,pasien.nm_pasien,"+
-                     "surat_hamil.tanggalperiksa,surat_hamil.hasilperiksa,reg_periksa.kd_dokter,dokter.nm_dokter "+                  
+                     "surat_hamil.tanggalperiksa,surat_hamil.berat,surat_hamil.nadi,surat_hamil.tensi,surat_hamil.usiahamil,surat_hamil.kth,surat_hamil.keperluan,surat_hamil.hasilperiksa,reg_periksa.kd_dokter,dokter.nm_dokter "+                  
                      "from surat_hamil inner join reg_periksa on surat_hamil.no_rawat=reg_periksa.no_rawat "+
                      "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join dokter on dokter.kd_dokter=reg_periksa.kd_dokter "+
                      "where "+tgl+"order by surat_hamil.no_surat");
             }else{
                 ps=koneksi.prepareStatement(
                     "select surat_hamil.no_surat,surat_hamil.no_rawat,reg_periksa.no_rkm_medis,pasien.nm_pasien,"+
-                     "surat_hamil.tanggalperiksa,surat_hamil.hasilperiksa,reg_periksa.kd_dokter,dokter.nm_dokter "+                  
+                     "surat_hamil.tanggalperiksa,surat_hamil.berat,surat_hamil.nadi,surat_hamil.tensi,surat_hamil.usiahamil,surat_hamil.kth,surat_hamil.keperluan,surat_hamil.hasilperiksa,reg_periksa.kd_dokter,dokter.nm_dokter "+                  
                      "from surat_hamil inner join reg_periksa on surat_hamil.no_rawat=reg_periksa.no_rawat "+
                      "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join dokter on dokter.kd_dokter=reg_periksa.kd_dokter "+
                      "where "+tgl+"and (no_surat like '%"+TCari.getText().trim()+"%' or surat_hamil.no_rawat like '%"+TCari.getText().trim()+"%' or "+
@@ -881,10 +1134,12 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
             try {
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode.addRow(new String[]{
+                    tabMode.addRow(new Object[]{
                         rs.getString(1),rs.getString(2),rs.getString(3),
                         rs.getString(4),rs.getString(5),rs.getString(6),
-                        rs.getString(7),rs.getString(8)                         
+                        rs.getString(7),rs.getString(8),rs.getString(9),
+                        rs.getString(10),rs.getString(11),rs.getString(12),                        
+                        rs.getString(13),rs.getString(14)
                     });
                 }
             } catch (Exception e) {
@@ -908,10 +1163,52 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
         TNoRM.setText("");
         TPasien.setText("");
         NoSurat.setText("");
+        Bb.setText("");
+        Nd.setText("");
+        Tensi.setText("");
+        Uk.setText("");
+        Kth.setText("");
+        Ket.setText("");
         TanggalPeriksa.setDate(new Date());
-        Valid.autoNomer3("select ifnull(MAX(CONVERT(RIGHT(surat_hamil.no_surat,3),signed)),0) from surat_hamil where surat_hamil.tanggalperiksa='"+Valid.SetTgl(TanggalPeriksa.getSelectedItem()+"")+"' ",
-                "SKH"+TanggalPeriksa.getSelectedItem().toString().substring(6,10)+TanggalPeriksa.getSelectedItem().toString().substring(3,5)+TanggalPeriksa.getSelectedItem().toString().substring(0,2),3,NoSurat); 
-        NoSurat.requestFocus();
+        autoNomor();
+    }
+    
+    private void autoNomor() { 
+        bln_angka = "";
+        bln_romawi = "";
+        bln_angka = TanggalPeriksa.getSelectedItem().toString().substring(3,5);
+        if (bln_angka.equals("01")) {
+            bln_romawi = "I";
+        } else if (bln_angka.equals("02")) {
+            bln_romawi = "II";
+        } else if (bln_angka.equals("03")) {
+            bln_romawi = "III";
+        } else if (bln_angka.equals("04")) {
+            bln_romawi = "IV";
+        } else if (bln_angka.equals("05")) {
+            bln_romawi = "V";
+        } else if (bln_angka.equals("06")) {
+            bln_romawi = "VI";
+        } else if (bln_angka.equals("07")) {
+            bln_romawi = "VII";
+        } else if (bln_angka.equals("08")) {
+            bln_romawi = "VIII";
+        } else if (bln_angka.equals("09")) {
+            bln_romawi = "IX";
+        } else if (bln_angka.equals("10")) {
+            bln_romawi = "X";
+        } else if (bln_angka.equals("11")) {
+            bln_romawi = "XI";
+        } else if (bln_angka.equals("12")) {
+            bln_romawi = "XII";
+        }
+        Valid.autoNomerSuratKhusus("select ifnull(MAX(CONVERT(LEFT(no_surat,3),signed)),0), MONTH(tanggalperiksa) bln from surat_hamil where "
+                + "tanggalperiksa like '%" + Valid.SetTgl(TanggalPeriksa.getSelectedItem() + "") + "%' ", "/RSPAR/SKH" + "/" + bln_romawi + "/" + TanggalPeriksa.getSelectedItem().toString().substring(0,2) + "/" + TanggalPeriksa.getSelectedItem().toString().substring(6,10), 3, NoSurat);
+        bln_angka = Sequel.cariIsi("SELECT MONTH(tanggalperiksa) bln FROM surat_hamil WHERE tanggalperiksa like '%" + Valid.SetTgl(TanggalPeriksa.getSelectedItem() + "").substring(0, 7) + "%'");
+               
+        //Valid.autoNomer3("select ifnull(MAX(CONVERT(RIGHT(surat_hamil.no_surat,3),signed)),0) from surat_hamil where surat_hamil.tanggalperiksa='"+Valid.SetTgl(TanggalPeriksa.getSelectedItem()+"")+"' ",
+               // "SKH"+TanggalPeriksa.getSelectedItem().toString().substring(6,10)+TanggalPeriksa.getSelectedItem().toString().substring(3,5)+TanggalPeriksa.getSelectedItem().toString().substring(0,2),3,NoSurat); 
+        
     }
 
  
@@ -922,7 +1219,13 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
             TNoRM.setText(tbObat.getValueAt(tbObat.getSelectedRow(),2).toString());
             TPasien.setText(tbObat.getValueAt(tbObat.getSelectedRow(),3).toString());
             Valid.SetTgl(TanggalPeriksa,tbObat.getValueAt(tbObat.getSelectedRow(),4).toString());
-            HasilPeriksa.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString());      
+            Bb.setText(tbObat.getValueAt(tbObat.getSelectedRow(),5).toString());
+            Nd.setText(tbObat.getValueAt(tbObat.getSelectedRow(),6).toString());
+            Tensi.setText(tbObat.getValueAt(tbObat.getSelectedRow(),7).toString());
+            Uk.setText(tbObat.getValueAt(tbObat.getSelectedRow(),8).toString());
+            Kth.setText(tbObat.getValueAt(tbObat.getSelectedRow(),9).toString());
+            Ket.setText(tbObat.getValueAt(tbObat.getSelectedRow(),10).toString());
+            HasilPeriksa.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),11).toString());      
         }
     }
 
@@ -943,6 +1246,7 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
         TPasien.setText(pasien);
         ChkInput.setSelected(true);
         isForm();
+        runBackground(() ->tampil());
     }
     
     private void isForm(){
@@ -964,6 +1268,38 @@ public final class SuratTidakHamil extends javax.swing.JDialog {
         BtnSimpan.setEnabled(akses.getsurat_hamil());
         BtnHapus.setEnabled(akses.getsurat_hamil());
         BtnEdit.setEnabled(akses.getsurat_hamil());
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }
 

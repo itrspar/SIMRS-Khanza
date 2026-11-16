@@ -8,29 +8,64 @@ import fungsi.sekuel;
 import fungsi.validasi;
 import fungsi.akses;
 import bridging.koneksiDBFUJI;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
+import java.awt.Robot;
+import java.awt.Toolkit;
+import java.awt.datatransfer.Clipboard;
+import java.awt.datatransfer.StringSelection;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
+import java.io.BufferedReader;
 import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.ConnectException;
+import java.net.HttpURLConnection;
+import java.net.MalformedURLException;
+import java.net.SocketTimeoutException;
+import java.net.URL;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 import kepegawaian.DlgCariDokter;
+import org.json.JSONObject;
+
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+
 import simrskhanza.DlgCariBangsal;
 import simrskhanza.DlgCariPoli;
 import simrskhanza.DlgPeriksaRadiologi;
@@ -41,9 +76,6 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
     private validasi Valid=new validasi();
     private Connection koneksi=koneksiDB.condb();
     private Connection koneksifuji;
-    private DlgCariDokter dokter=new DlgCariDokter(null,false);
-    private DlgCariPoli poli=new DlgCariPoli(null,false);
-    private DlgCariBangsal ruang=new DlgCariBangsal(null,false);
     private int i,nilai_detik,permintaanbaru=0;
     private PreparedStatement ps,ps2;
     private final Properties prop = new Properties();
@@ -51,10 +83,19 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
     private ResultSet rs,rs2;
     private Date now;
     private ApiCareStream carestream=new ApiCareStream();
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false;
     private boolean aktif=false,semua;
     private String alarm="",formalarm="",nol_detik,detik,tglsampel="",tglhasil="",norm="",kamar="",namakamar="",
             NoPermintaan="",NoRawat="",Pasien="",Permintaan="",JamPermintaan="",Sampel="",JamSampel="",Hasil="",JamHasil="",KodeDokter="",DokterPerujuk="",Ruang="",
             InformasiTambahan="",Klinis="",finger="";
+    private ObjectMapper mapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
+    private String MWL_API_URL = ""; // Will be loaded from database.xml
+    private String MWL_API_USERNAME = "";
+    private String MWL_API_PASSWORD = "";
+    private HttpHeaders headers;
+    private HttpEntity requestEntity;
+    private JsonNode root;
     
     /** Creates new form DlgProgramStudi
      * @param parent
@@ -65,7 +106,7 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
 
         WindowAmbilSampel.setSize(530,80);
         tabMode=new DefaultTableModel(null,new Object[]{
-            "No.Permintaan","No.Rawat","Pasien","Permintaan","Jam","Sampel","Jam","Hasil","Jam","Kode Dokter","Dokter Perujuk","Poli Registrasi","Informasi Tambahan","Diagnosis Klinis","Kode Bayar","Jenis Bayar"
+            "No.Permintaan", "No.Rawat", "Pasien", "Permintaan", "Jam", "Sampel", "Jam", "Hasil", "Jam", "Kode Dokter", "Dokter Perujuk", "Poli Registrasi", "Informasi Tambahan", "Diagnosis Klinis", "Kode Bayar", "Jenis Bayar", "Modality"
             }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -74,7 +115,7 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
         tbRadiologiRalan.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbRadiologiRalan.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 16; i++) {
+        for (i = 0; i < 17; i++) {
             TableColumn column = tbRadiologiRalan.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(90);
@@ -110,12 +151,14 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
                 column.setMaxWidth(0);
             }else if(i==15){
                 column.setPreferredWidth(110);
+            } else if (i == 16) {
+                column.setPreferredWidth(110);
             }
         }
         tbRadiologiRalan.setDefaultRenderer(Object.class, new WarnaTable());
         
         tabMode2=new DefaultTableModel(null,new Object[]{
-                "No.Permintaan","No.Rawat","Pasien","Pemeriksaan","Permintaan","Jam","Sampel","Jam","Hasil","Jam","Kode Dokter","Dokter Perujuk","Poli Registrasi","Informasi Tambahan","Diagnosis Klinis","Kode Bayar","Jenis Bayar"
+            "No.Permintaan", "No.Rawat", "Pasien", "Pemeriksaan", "Permintaan", "Jam", "Sampel", "Jam", "Hasil", "Jam", "Kode Dokter", "Dokter Perujuk", "Poli Registrasi", "Informasi Tambahan", "Diagnosis Klinis", "Kode Bayar", "Jenis Bayar","Modality"
             }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -124,7 +167,7 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
         tbRadiologiRalan2.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbRadiologiRalan2.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 17; i++) {
+        for (i = 0; i < 18; i++) {
             TableColumn column = tbRadiologiRalan2.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(90);
@@ -162,12 +205,14 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
                 column.setMaxWidth(0);
             }else if(i==16){
                 column.setPreferredWidth(110);
+            } else if (i == 17) {
+                column.setPreferredWidth(110);
             }
         }
         tbRadiologiRalan2.setDefaultRenderer(Object.class, new WarnaTable());
         
         tabMode3=new DefaultTableModel(null,new Object[]{
-            "No.Permintaan","No.Rawat","Pasien","Permintaan","Jam","Sampel","Jam","Hasil","Jam","Kode Dokter","Dokter Perujuk","Kamar Terakhir","Informasi Tambahan","Diagnosis Klinis","Kode Bayar","Jenis Bayar"
+            "No.Permintaan", "No.Rawat", "Pasien", "Permintaan", "Jam", "Sampel", "Jam", "Hasil", "Jam", "Kode Dokter", "Dokter Perujuk", "Kamar Terakhir", "Informasi Tambahan", "Diagnosis Klinis", "Kode Bayar", "Jenis Bayar","Modality"
             }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -176,7 +221,7 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
         tbRadiologiRanap.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbRadiologiRanap.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 16; i++) {
+        for (i = 0; i < 17; i++) {
             TableColumn column = tbRadiologiRanap.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(90);
@@ -212,12 +257,14 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
                 column.setMaxWidth(0);
             }else if(i==15){
                 column.setPreferredWidth(110);
+            } else if (i == 16) {
+                column.setPreferredWidth(110);
             }
         }
         tbRadiologiRanap.setDefaultRenderer(Object.class, new WarnaTable());
         
         tabMode4=new DefaultTableModel(null,new Object[]{
-                "No.Permintaan","No.Rawat","Pasien","Pemeriksaan","Permintaan","Jam","Sampel","Jam","Hasil","Jam","Kode Dokter","Dokter Perujuk","Kamar Terakhir","Informasi Tambahan","Diagnosis Klinis","Kode Bayar","Jenis Bayar"
+            "No.Permintaan", "No.Rawat", "Pasien", "Pemeriksaan", "Permintaan", "Jam", "Sampel", "Jam", "Hasil", "Jam", "Kode Dokter", "Dokter Perujuk", "Kamar Terakhir", "Informasi Tambahan", "Diagnosis Klinis", "Kode Bayar", "Jenis Bayar","Modality"
             }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -226,7 +273,7 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
         tbRadiologiRanap2.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbRadiologiRanap2.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 17; i++) {
+        for (i = 0; i < 18; i++) {
             TableColumn column = tbRadiologiRanap2.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(90);
@@ -264,115 +311,55 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
                 column.setMaxWidth(0);
             }else if(i==16){
                 column.setPreferredWidth(110);
+            }else if(i==17){
+                column.setPreferredWidth(110);
             }
         }
         tbRadiologiRanap2.setDefaultRenderer(Object.class, new WarnaTable());
         
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        } 
-        
-        dokter.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {;}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(dokter.getTable().getSelectedRow()!= -1){ 
-                    if(TabPilihRawat.getSelectedIndex()==0){
-                        CrDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
-                        CrDokter.requestFocus();
-                    }else if(TabPilihRawat.getSelectedIndex()==1){
-                        CrDokter2.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
-                        CrDokter2.requestFocus();
-                    }                        
-                }                
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
-        
-        poli.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(poli.getTable().getSelectedRow()!= -1){   
-                    CrPoli.setText(poli.getTable().getValueAt(poli.getTable().getSelectedRow(),1).toString());
-                    CrPoli.requestFocus();
-                }   
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        }); 
-        
-        ruang.addWindowListener(new WindowListener() {
-            @Override
-            public void windowOpened(WindowEvent e) {}
-            @Override
-            public void windowClosing(WindowEvent e) {}
-            @Override
-            public void windowClosed(WindowEvent e) {
-                if(ruang.getTable().getSelectedRow()!= -1){   
-                    Kamar.setText(ruang.getTable().getValueAt(ruang.getTable().getSelectedRow(),1).toString());  
-                    Kamar.requestFocus();
-                }                      
-            }
-            @Override
-            public void windowIconified(WindowEvent e) {}
-            @Override
-            public void windowDeiconified(WindowEvent e) {}
-            @Override
-            public void windowActivated(WindowEvent e) {}
-            @Override
-            public void windowDeactivated(WindowEvent e) {}
-        });
         
         try {
-            prop.loadFromXML(new FileInputStream("setting/database.xml"));
+            prop.putAll(fungsi.koneksiDB.setting());
             alarm=prop.getProperty("ALARMRADIOLOGI");
             formalarm=prop.getProperty("FORMALARMRADIOLOGI");
         } catch (Exception ex) {
             alarm="no";
             formalarm="ralan + ranap";
-        }
+        }  
         
-        if(alarm.equals("yes")){
+        // Load konfigurasi MWL API
+        try {
+            // Gunakan konfigurasi MWL API yang dedicated
+            MWL_API_URL = koneksiDB.MWLAPIURL();
+            MWL_API_USERNAME = koneksiDB.MWLAPIUSERNAME();
+            MWL_API_PASSWORD = koneksiDB.MWLAPIPASSWORD();
+
+            System.out.println("DEBUG MWL Config:");
+            System.out.println("  - MWL_API_URL: '" + MWL_API_URL + "'");
+            System.out.println("  - MWL_API_USERNAME: '" + MWL_API_USERNAME + "'");
+            System.out.println("  - MWL_API_PASSWORD: " + (MWL_API_PASSWORD != null && !MWL_API_PASSWORD.isEmpty() ? "***" : "empty"));
+
+            // Validasi
+            if (MWL_API_URL == null || MWL_API_URL.trim().isEmpty()) {
+                MWL_API_URL = "http://localhost:5000";
+                System.out.println("  - MWL_API_URL was null/empty, using default: " + MWL_API_URL);
+            }
+            // [juli] kredensial MWL hanya dari setting (MWLAPIUSERNAME/MWLAPIPASSWORD), tanpa nilai bawaan di kode
+            if (MWL_API_USERNAME == null || MWL_API_USERNAME.trim().isEmpty()) {
+                MWL_API_USERNAME = "";
+                System.out.println("  - MWL_API_USERNAME kosong: isi MWLAPIUSERNAME di setting/database.xml");
+            }
+            if (MWL_API_PASSWORD == null) {
+                MWL_API_PASSWORD = "";
+            }
+        } catch (Exception e) {
+            System.err.println("ERROR loading MWL config: " + e.getMessage());
+            e.printStackTrace();
+
+        }
+
+        if (alarm.equals("yes")) {
             jam();
         }
         
@@ -454,6 +441,11 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
         BtnAmbilDataFUJI = new widget.Button();
         BtnKirimDataCareStream = new widget.Button();
         BtnAmbilDataFUJI1 = new widget.Button();
+        BtnIsiDataDroc = new widget.Button();
+        BtnIsiDataDroc2 = new widget.Button();
+        BtnKirimDataOrthanc1 = new widget.Button();
+        BtnKirimDataOrthanc2 = new widget.Button();
+        BtnKirimDataOrthancBatch = new widget.Button();
 
         WindowAmbilSampel.setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         WindowAmbilSampel.setName("WindowAmbilSampel"); // NOI18N
@@ -495,7 +487,7 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
         internalFrame5.add(jLabel26);
         jLabel26.setBounds(6, 32, 100, 23);
 
-        TanggalPulang.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "16-03-2023 11:30:14" }));
+        TanggalPulang.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "25-05-2026 13:59:40" }));
         TanggalPulang.setDisplayFormat("dd-MM-yyyy HH:mm:ss");
         TanggalPulang.setName("TanggalPulang"); // NOI18N
         TanggalPulang.setOpaque(false);
@@ -1038,7 +1030,6 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
 
         BtnCetakHasilRadiologi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnCetakHasilRadiologi.setText("Cetak Permintaan Radiologi");
-        BtnCetakHasilRadiologi.setFocusPainted(false);
         BtnCetakHasilRadiologi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnCetakHasilRadiologi.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnCetakHasilRadiologi.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1055,7 +1046,6 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
 
         BtnBarcodePermintaan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnBarcodePermintaan.setText("Barcode No.Permintaan");
-        BtnBarcodePermintaan.setFocusPainted(false);
         BtnBarcodePermintaan.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnBarcodePermintaan.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnBarcodePermintaan.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1072,7 +1062,6 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
 
         BtnBarcodePermintaan2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnBarcodePermintaan2.setText("Barcode No.Permintaan 2");
-        BtnBarcodePermintaan2.setFocusPainted(false);
         BtnBarcodePermintaan2.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnBarcodePermintaan2.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnBarcodePermintaan2.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1089,7 +1078,6 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
 
         BtnKirimDataFuji.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnKirimDataFuji.setText("Kirim Permintaan ke RIS FUJI");
-        BtnKirimDataFuji.setFocusPainted(false);
         BtnKirimDataFuji.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnKirimDataFuji.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnKirimDataFuji.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1106,7 +1094,6 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
 
         BtnAmbilDataFUJI.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnAmbilDataFUJI.setText("Ambil Hasil dari RIS FUJI");
-        BtnAmbilDataFUJI.setFocusPainted(false);
         BtnAmbilDataFUJI.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnAmbilDataFUJI.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnAmbilDataFUJI.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1123,7 +1110,6 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
 
         BtnKirimDataCareStream.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnKirimDataCareStream.setText("Kirim Permintaan ke RIS Care Stream");
-        BtnKirimDataCareStream.setFocusPainted(false);
         BtnKirimDataCareStream.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnKirimDataCareStream.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnKirimDataCareStream.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1140,7 +1126,6 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
 
         BtnAmbilDataFUJI1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
         BtnAmbilDataFUJI1.setText("Ambil Hasil dari RIS Care Stream");
-        BtnAmbilDataFUJI1.setFocusPainted(false);
         BtnAmbilDataFUJI1.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnAmbilDataFUJI1.setGlassColor(new java.awt.Color(255, 255, 255));
         BtnAmbilDataFUJI1.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -1154,6 +1139,86 @@ public class DlgCariPermintaanRadiologi extends javax.swing.JDialog {
             }
         });
         FormMenu.add(BtnAmbilDataFUJI1);
+
+        BtnIsiDataDroc.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnIsiDataDroc.setText("Isi Data Awal DROC");
+        BtnIsiDataDroc.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnIsiDataDroc.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnIsiDataDroc.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnIsiDataDroc.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnIsiDataDroc.setName("BtnIsiDataDroc"); // NOI18N
+        BtnIsiDataDroc.setPreferredSize(new java.awt.Dimension(215, 23));
+        BtnIsiDataDroc.setRoundRect(false);
+        BtnIsiDataDroc.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnIsiDataDrocActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnIsiDataDroc);
+
+        BtnIsiDataDroc2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnIsiDataDroc2.setText("Isi Data Pasien Emergency DROC");
+        BtnIsiDataDroc2.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnIsiDataDroc2.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnIsiDataDroc2.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnIsiDataDroc2.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnIsiDataDroc2.setName("BtnIsiDataDroc2"); // NOI18N
+        BtnIsiDataDroc2.setPreferredSize(new java.awt.Dimension(215, 23));
+        BtnIsiDataDroc2.setRoundRect(false);
+        BtnIsiDataDroc2.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnIsiDataDroc2ActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnIsiDataDroc2);
+
+        BtnKirimDataOrthanc1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnKirimDataOrthanc1.setText("Mapping Modality Radiologi");
+        BtnKirimDataOrthanc1.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnKirimDataOrthanc1.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnKirimDataOrthanc1.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnKirimDataOrthanc1.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnKirimDataOrthanc1.setName("BtnKirimDataOrthanc1"); // NOI18N
+        BtnKirimDataOrthanc1.setPreferredSize(new java.awt.Dimension(215, 23));
+        BtnKirimDataOrthanc1.setRoundRect(false);
+        BtnKirimDataOrthanc1.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnKirimDataOrthanc1ActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnKirimDataOrthanc1);
+
+        BtnKirimDataOrthanc2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnKirimDataOrthanc2.setText("Kirim Permintaan ke PACS Orthanc");
+        BtnKirimDataOrthanc2.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnKirimDataOrthanc2.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnKirimDataOrthanc2.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnKirimDataOrthanc2.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnKirimDataOrthanc2.setName("BtnKirimDataOrthanc2"); // NOI18N
+        BtnKirimDataOrthanc2.setPreferredSize(new java.awt.Dimension(215, 23));
+        BtnKirimDataOrthanc2.setRoundRect(false);
+        BtnKirimDataOrthanc2.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnKirimDataOrthanc2ActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnKirimDataOrthanc2);
+
+        BtnKirimDataOrthancBatch.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
+        BtnKirimDataOrthancBatch.setText("Kirim Permintaan Batch ke PACS Orthanc");
+        BtnKirimDataOrthancBatch.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        BtnKirimDataOrthancBatch.setGlassColor(new java.awt.Color(255, 255, 255));
+        BtnKirimDataOrthancBatch.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        BtnKirimDataOrthancBatch.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        BtnKirimDataOrthancBatch.setName("BtnKirimDataOrthancBatch"); // NOI18N
+        BtnKirimDataOrthancBatch.setPreferredSize(new java.awt.Dimension(215, 23));
+        BtnKirimDataOrthancBatch.setRoundRect(false);
+        BtnKirimDataOrthancBatch.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnKirimDataOrthancBatchActionPerformed(evt);
+            }
+        });
+        FormMenu.add(BtnKirimDataOrthancBatch);
 
         ScrollMenu.setViewportView(FormMenu);
 
@@ -1450,7 +1515,7 @@ private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                             JOptionPane.showMessageDialog(null,"Maaf, Tidak boleh dihapus karena sudah ada tindakan yang sudah dibayar.\nSilahkan hubungi kasir...!!!!");
                         }else{
                             Sequel.meghapus("permintaan_radiologi","noorder",tbRadiologiRalan.getValueAt(tbRadiologiRalan.getSelectedRow(),0).toString());
-                            tampil();
+                            runBackground(() -> tampil());
                         }
                     }else{
                         JOptionPane.showMessageDialog(null,"Maaf, Sudah dilakukan pengambilan sampel...!!!!");
@@ -1476,7 +1541,7 @@ private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                             JOptionPane.showMessageDialog(null,"Maaf, Tidak boleh dihapus karena sudah ada tindakan yang sudah dibayar.\nSilahkan hubungi kasir...!!!!");
                         }else{
                             Sequel.meghapus("permintaan_radiologi","noorder",tbRadiologiRanap.getValueAt(tbRadiologiRanap.getSelectedRow(),0).toString());
-                            tampil3();
+                            runBackground(() -> tampil3());
                         } 
                     }else{
                         JOptionPane.showMessageDialog(null,"Maaf, Sudah dilakukan pengambilan sampel...!!!!");
@@ -1522,13 +1587,17 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
         }
 }//GEN-LAST:event_tbRadiologiRalanKeyPressed
 
-    private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
-        pilihTab();
-    }//GEN-LAST:event_formWindowOpened
-
     private void TabRawatJalanMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_TabRawatJalanMouseClicked
         TeksKosong();
-        pilihRalan();
+        if(TabRawatJalan.getSelectedIndex()==0){
+            if(tabMode.getRowCount()==0){
+                runBackground(() -> tampil());
+            }
+        }else if(TabRawatJalan.getSelectedIndex()==1){
+            if(tabMode2.getRowCount()==0){
+                runBackground(() -> tampil2());
+            }
+        }
     }//GEN-LAST:event_TabRawatJalanMouseClicked
 
     private void tbRadiologiRalan2MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tbRadiologiRalan2MouseClicked
@@ -1546,6 +1615,9 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                     if(tbRadiologiRalan.getValueAt(tbRadiologiRalan.getSelectedRow(),0).toString().trim().equals("")){
                         Valid.textKosong(TCari,"No.Permintaan");
                     }else{                     
+                        if(Sampel.equals("")){
+                            JOptionPane.showMessageDialog(rootPane,"Maaf, silahkan ambil sampel terlebih dahulu..!!");
+                        }else{
                         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
                         DlgPeriksaRadiologi dlgro=new DlgPeriksaRadiologi(null,false);
                         dlgro.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
@@ -1556,6 +1628,7 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                         dlgro.setDokterPerujuk(tbRadiologiRalan.getValueAt(tbRadiologiRalan.getSelectedRow(),9).toString(),tbRadiologiRalan.getValueAt(tbRadiologiRalan.getSelectedRow(),10).toString());
                         dlgro.setVisible(true);
                         this.setCursor(Cursor.getDefaultCursor());
+                    }
                     }
                 }else{            
                     JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data permintaan...!!!!");
@@ -1572,6 +1645,9 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                     if(tbRadiologiRanap.getValueAt(tbRadiologiRanap.getSelectedRow(),0).toString().trim().equals("")){
                         Valid.textKosong(TCari,"No.Permintaan");
                     }else{                     
+                        if(Sampel.equals("")){
+                            JOptionPane.showMessageDialog(rootPane,"Maaf, silahkan ambil sampel terlebih dahulu..!!");
+                        }else{
                         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
                         DlgPeriksaRadiologi dlgro=new DlgPeriksaRadiologi(null,false);
                         dlgro.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
@@ -1582,6 +1658,7 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                         dlgro.setDokterPerujuk(tbRadiologiRanap.getValueAt(tbRadiologiRanap.getSelectedRow(),9).toString(),tbRadiologiRanap.getValueAt(tbRadiologiRanap.getSelectedRow(),10).toString());
                         dlgro.setVisible(true);
                         this.setCursor(Cursor.getDefaultCursor());
+                    }
                     }
                 }else{            
                     JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data permintaan...!!!!");
@@ -1694,6 +1771,33 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
     }//GEN-LAST:event_BtnSimpan4ActionPerformed
 
     private void BtnSeek3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSeek3ActionPerformed
+        DlgCariDokter dokter=new DlgCariDokter(null,false);
+        dokter.addWindowListener(new WindowListener() {
+            @Override
+            public void windowOpened(WindowEvent e) {;}
+            @Override
+            public void windowClosing(WindowEvent e) {}
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if(dokter.getTable().getSelectedRow()!= -1){ 
+                    if(TabPilihRawat.getSelectedIndex()==0){
+                        CrDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                        CrDokter.requestFocus();
+                    }else if(TabPilihRawat.getSelectedIndex()==1){
+                        CrDokter2.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                        CrDokter2.requestFocus();
+                    }                        
+                }                
+            }
+            @Override
+            public void windowIconified(WindowEvent e) {}
+            @Override
+            public void windowDeiconified(WindowEvent e) {}
+            @Override
+            public void windowActivated(WindowEvent e) {}
+            @Override
+            public void windowDeactivated(WindowEvent e) {}
+        });
         dokter.isCek();
         dokter.TCari.requestFocus();
         dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
@@ -1702,6 +1806,28 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
     }//GEN-LAST:event_BtnSeek3ActionPerformed
 
     private void BtnSeek4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSeek4ActionPerformed
+        DlgCariPoli poli=new DlgCariPoli(null,false);
+        poli.addWindowListener(new WindowListener() {
+            @Override
+            public void windowOpened(WindowEvent e) {}
+            @Override
+            public void windowClosing(WindowEvent e) {}
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if(poli.getTable().getSelectedRow()!= -1){   
+                    CrPoli.setText(poli.getTable().getValueAt(poli.getTable().getSelectedRow(),1).toString());
+                    CrPoli.requestFocus();
+                }   
+            }
+            @Override
+            public void windowIconified(WindowEvent e) {}
+            @Override
+            public void windowDeiconified(WindowEvent e) {}
+            @Override
+            public void windowActivated(WindowEvent e) {}
+            @Override
+            public void windowDeactivated(WindowEvent e) {}
+        }); 
         poli.isCek();
         poli.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
         poli.setLocationRelativeTo(internalFrame1);
@@ -1709,6 +1835,33 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
     }//GEN-LAST:event_BtnSeek4ActionPerformed
 
     private void BtnSeek5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSeek5ActionPerformed
+        DlgCariDokter dokter=new DlgCariDokter(null,false);
+        dokter.addWindowListener(new WindowListener() {
+            @Override
+            public void windowOpened(WindowEvent e) {;}
+            @Override
+            public void windowClosing(WindowEvent e) {}
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if(dokter.getTable().getSelectedRow()!= -1){ 
+                    if(TabPilihRawat.getSelectedIndex()==0){
+                        CrDokter.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                        CrDokter.requestFocus();
+                    }else if(TabPilihRawat.getSelectedIndex()==1){
+                        CrDokter2.setText(dokter.getTable().getValueAt(dokter.getTable().getSelectedRow(),1).toString());
+                        CrDokter2.requestFocus();
+                    }                        
+                }                
+            }
+            @Override
+            public void windowIconified(WindowEvent e) {}
+            @Override
+            public void windowDeiconified(WindowEvent e) {}
+            @Override
+            public void windowActivated(WindowEvent e) {}
+            @Override
+            public void windowDeactivated(WindowEvent e) {}
+        });
         dokter.isCek();
         dokter.TCari.requestFocus();
         dokter.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
@@ -1717,6 +1870,28 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
     }//GEN-LAST:event_BtnSeek5ActionPerformed
 
     private void BtnSeek6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSeek6ActionPerformed
+        DlgCariBangsal ruang=new DlgCariBangsal(null,false);
+        ruang.addWindowListener(new WindowListener() {
+            @Override
+            public void windowOpened(WindowEvent e) {}
+            @Override
+            public void windowClosing(WindowEvent e) {}
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if(ruang.getTable().getSelectedRow()!= -1){   
+                    Kamar.setText(ruang.getTable().getValueAt(ruang.getTable().getSelectedRow(),1).toString());  
+                    Kamar.requestFocus();
+                }                      
+            }
+            @Override
+            public void windowIconified(WindowEvent e) {}
+            @Override
+            public void windowDeiconified(WindowEvent e) {}
+            @Override
+            public void windowActivated(WindowEvent e) {}
+            @Override
+            public void windowDeactivated(WindowEvent e) {}
+        });
         ruang.isCek();
         ruang.emptTeks();
         ruang.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
@@ -1726,7 +1901,27 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
 
     private void TabPilihRawatMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_TabPilihRawatMouseClicked
         TeksKosong();
-        pilihTab();
+        if(TabPilihRawat.getSelectedIndex()==0){
+            if(TabRawatJalan.getSelectedIndex()==0){
+                if(tabMode.getRowCount()==0){
+                    runBackground(() -> tampil());
+                }
+            }else if(TabRawatJalan.getSelectedIndex()==1){
+                if(tabMode2.getRowCount()==0){
+                    runBackground(() -> tampil2());
+                }
+            }
+        }else if(TabPilihRawat.getSelectedIndex()==1){
+            if(TabRawatInap.getSelectedIndex()==0){
+                if(tabMode3.getRowCount()==0){
+                    runBackground(() -> tampil3());
+                }
+            }else if(TabRawatInap.getSelectedIndex()==1){
+                if(tabMode4.getRowCount()==0){
+                    runBackground(() -> tampil4());
+                }
+            }
+        }
     }//GEN-LAST:event_TabPilihRawatMouseClicked
 
     private void tbRadiologiRanapMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tbRadiologiRanapMouseClicked
@@ -1759,7 +1954,15 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
 
     private void TabRawatInapMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_TabRawatInapMouseClicked
         TeksKosong();
-        pilihRanap();
+        if(TabRawatInap.getSelectedIndex()==0){
+            if(tabMode3.getRowCount()==0){
+                runBackground(() -> tampil3());
+            }
+        }else if(TabRawatInap.getSelectedIndex()==1){
+            if(tabMode4.getRowCount()==0){
+                runBackground(() -> tampil4());
+            }
+        }
     }//GEN-LAST:event_TabRawatInapMouseClicked
 
     private void formWindowActivated(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowActivated
@@ -2291,6 +2494,658 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
         }
     }//GEN-LAST:event_BtnAmbilDataFUJI1ActionPerformed
 
+    private void BtnIsiDataDrocActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnIsiDataDrocActionPerformed
+            JTable tabelAktif = null;
+            int selectedRow = -1;
+
+            if (TabPilihRawat.getSelectedIndex() == 0) {
+                if (TabRawatJalan.getSelectedIndex() == 0) {
+                    if (tbRadiologiRalan.getSelectedRow() != -1) {
+                        tabelAktif = tbRadiologiRalan;
+                        selectedRow = tbRadiologiRalan.getSelectedRow();
+                    }
+                } else if (TabRawatJalan.getSelectedIndex() == 1) {
+                    if (tbRadiologiRalan2.getSelectedRow() != -1) {
+                        tabelAktif = tbRadiologiRalan2;
+                        selectedRow = tbRadiologiRalan2.getSelectedRow();
+                    }
+                }
+            } else if (TabPilihRawat.getSelectedIndex() == 1) {
+                if (TabRawatInap.getSelectedIndex() == 0) {
+                    if (tbRadiologiRanap.getSelectedRow() != -1) {
+                        tabelAktif = tbRadiologiRanap;
+                        selectedRow = tbRadiologiRanap.getSelectedRow();
+                    }
+                } else if (TabRawatInap.getSelectedIndex() == 1) {
+                    if (tbRadiologiRanap2.getSelectedRow() != -1) {
+                        tabelAktif = tbRadiologiRanap2;
+                        selectedRow = tbRadiologiRanap2.getSelectedRow();
+                    }
+                }
+            }
+
+            if (tabelAktif != null && selectedRow != -1) {
+                int confirm = JOptionPane.showConfirmDialog(null, 
+                    "Isi data awal ke aplikasi DR Droc ?\n\n" +
+                    "Pastikan aplikasi DR Droc sudah terbuka!", 
+                    "Konfirmasi", 
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE);
+
+                if (confirm == JOptionPane.YES_OPTION) {
+                    isiDataKeAplikasiDroc(tabelAktif, selectedRow);
+                }
+            } else {
+                JOptionPane.showMessageDialog(null,
+                        "Maaf, silahkan pilih data permintaan terlebih dahulu!",
+                        "Peringatan",
+                        JOptionPane.WARNING_MESSAGE);
+                TCari.requestFocus();
+            }
+    }//GEN-LAST:event_BtnIsiDataDrocActionPerformed
+
+    private void BtnKirimDataOrthanc2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKirimDataOrthanc2ActionPerformed
+        // Tentukan tabel mana yang sedang aktif
+        javax.swing.JTable targetTable = null;
+
+        if (TabPilihRawat.getSelectedIndex() == 0) { // Rawat Jalan
+            if (TabRawatJalan.getSelectedIndex() == 0) {
+                targetTable = tbRadiologiRalan;
+            } else if (TabRawatJalan.getSelectedIndex() == 1) {
+                targetTable = tbRadiologiRalan2;
+            }
+        } else if (TabPilihRawat.getSelectedIndex() == 1) { // Rawat Inap
+            if (TabRawatInap.getSelectedIndex() == 0) {
+                targetTable = tbRadiologiRanap;
+            } else if (TabRawatInap.getSelectedIndex() == 1) {
+                targetTable = tbRadiologiRanap2;
+            }
+        }
+
+        if (targetTable == null) {
+            return;
+        }
+
+        // Dapatkan baris yang dipilih
+        int[] selectedRows = targetTable.getSelectedRows();
+
+        // Jika tidak ada yang dipilih, tawarkan kirim SEMUA data
+        if (selectedRows.length == 0) {
+            if (targetTable.getRowCount() > 0) {
+                int confirm = javax.swing.JOptionPane.showConfirmDialog(null,
+                    "Tidak ada baris yang dipilih.\nApakah Anda ingin mengirim SEMUA (" + targetTable.getRowCount()
+                    + ") data ke Orthanc?",
+                    "Konfirmasi Batch Send",
+                    javax.swing.JOptionPane.YES_NO_OPTION);
+
+                if (confirm == javax.swing.JOptionPane.YES_OPTION) {
+                    selectedRows = new int[targetTable.getRowCount()];
+                    for (int i = 0; i < targetTable.getRowCount(); i++) {
+                        selectedRows[i] = i;
+                    }
+                } else {
+                    return;
+                }
+            } else {
+                javax.swing.JOptionPane.showMessageDialog(null, "Tabel kosong!", "Peringatan",
+                    javax.swing.JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+        }
+
+        try {
+            System.out.println("=== BATCH SEND TO ORTHANC MWL (" + selectedRows.length + " items) ===");
+
+            // Siapkan JSON Array
+            com.fasterxml.jackson.databind.node.ArrayNode batchArray = mapper.createArrayNode();
+            int validCount = 0;
+
+            for (int row : selectedRows) {
+                try {
+                    // --- Extract Data from Table ---
+                    String noOrder = targetTable.getValueAt(row, 0).toString();
+                    String pasienInfo = targetTable.getValueAt(row, 2).toString();
+                    String[] parts = pasienInfo.split(" ", 2);
+                    String noRM = parts[0];
+                    String namaPasien = parts.length > 1 ? parts[1] : "";
+
+                    String jk = Sequel.cariIsi("SELECT jk FROM pasien WHERE no_rkm_medis = ?", noRM);
+                    String tglLahir = Sequel.cariIsi("SELECT tgl_lahir FROM pasien WHERE no_rkm_medis = ?", noRM);
+
+                    String tglReg = "";
+                    String jamReg = "";
+                    String referringPhysician = "";
+                    String namaPemeriksaanDariTabel = "";
+
+                    int colCount = targetTable.getColumnCount();
+                    if (colCount == 18) {
+                        namaPemeriksaanDariTabel = targetTable.getValueAt(row, 3).toString();
+                        tglReg = targetTable.getValueAt(row, 4).toString();
+                        jamReg = targetTable.getValueAt(row, 5).toString();
+                        referringPhysician = targetTable.getValueAt(row, 12).toString();
+                    } else {
+                        tglReg = targetTable.getValueAt(row, 3).toString();
+                        jamReg = targetTable.getValueAt(row, 4).toString();
+                        referringPhysician = targetTable.getValueAt(row, 10).toString();
+                    }
+
+                    String kodePemeriksaan = Sequel.cariIsi(
+                        "SELECT kd_jenis_prw FROM permintaan_pemeriksaan_radiologi WHERE noorder = ?", noOrder);
+
+                    if ((kodePemeriksaan == null || kodePemeriksaan.isEmpty()) && !namaPemeriksaanDariTabel.isEmpty()) {
+                        kodePemeriksaan = Sequel.cariIsi(
+                            "SELECT kd_jenis_prw FROM jns_perawatan_radiologi WHERE nm_perawatan LIKE ? LIMIT 1",
+                            "%" + namaPemeriksaanDariTabel + "%");
+                    }
+
+                    String modalityFromTable = targetTable.getValueAt(row, colCount - 1).toString().trim();
+                    String modality = "CR";
+
+                    if (!modalityFromTable.isEmpty()) {
+                        if (modalityFromTable.contains(",")) {
+                            modality = modalityFromTable.split(",")[0].trim();
+                        } else {
+                            modality = modalityFromTable;
+                        }
+                    } else {
+                        if (kodePemeriksaan != null && kodePemeriksaan.length() >= 2) {
+                            modality = kodePemeriksaan.substring(0, 2).toUpperCase();
+                        }
+                    }
+
+                    String scheduledAET = getAETitleFromModality(modality);
+
+                    String procedureDesc = namaPemeriksaanDariTabel;
+                    if (procedureDesc.isEmpty() && kodePemeriksaan != null) {
+                        procedureDesc = Sequel.cariIsi(
+                            "SELECT nm_perawatan FROM jns_perawatan_radiologi WHERE kd_jenis_prw = ?",
+                            kodePemeriksaan);
+                    }
+
+                    com.fasterxml.jackson.databind.node.ObjectNode item = mapper.createObjectNode();
+                    item.put("patient_id", noRM);
+                    item.put("patient_name", namaPasien.toUpperCase());
+                    item.put("birth_date", tglLahir);
+                    item.put("sex", jk.equalsIgnoreCase("L") ? "M" : "F");
+                    item.put("accession_number", noOrder);
+                    item.put("modality", modality);
+                    item.put("scheduled_date", tglReg);
+                    item.put("scheduled_time", jamReg);
+                    item.put("scheduled_station_ae_title", scheduledAET);
+                    item.put("referring_physician", referringPhysician);
+                    item.put("procedure_description", procedureDesc != null ? procedureDesc : "");
+
+                    batchArray.add(item);
+                    validCount++;
+
+                } catch (Exception ex) {
+                    System.err.println("Skip row " + row + ": " + ex.getMessage());
+                }
+            }
+
+            if (validCount == 0) {
+                javax.swing.JOptionPane.showMessageDialog(null, "Tidak ada data valid untuk dikirim.", "Warning",
+                    javax.swing.JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+
+            // --- Kirim ke API menggunakan HttpURLConnection langsung ---
+            String jsonPayload = mapper.writeValueAsString(batchArray);
+            String targetUrl = MWL_API_URL + "/api/v1/worklists/batch";
+
+            System.out.println("Sending Batch Payload to: " + targetUrl);
+
+            // Gunakan HttpURLConnection untuk kontrol penuh atas timeout
+            java.net.URL url = new java.net.URL(targetUrl);
+            java.net.HttpURLConnection connection = (java.net.HttpURLConnection) url.openConnection();
+
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(10000); // 10 detik
+            connection.setReadTimeout(30000);    // 30 detik
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json");
+
+            if (MWL_API_USERNAME != null && !MWL_API_USERNAME.isEmpty()) {
+                String auth = MWL_API_USERNAME + ":" + MWL_API_PASSWORD;
+                String encodedAuth = java.util.Base64.getEncoder().encodeToString(auth.getBytes());
+                connection.setRequestProperty("Authorization", "Basic " + encodedAuth);
+            }
+
+            // Kirim data
+            try (java.io.OutputStream os = connection.getOutputStream()) {
+                byte[] input = jsonPayload.getBytes("utf-8");
+                os.write(input, 0, input.length);
+            }
+
+            // Baca response
+            int responseCode = connection.getResponseCode();
+
+            if (responseCode >= 200 && responseCode < 300) {
+                // Success
+                java.io.BufferedReader br = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(connection.getInputStream(), "utf-8"));
+                StringBuilder response = new StringBuilder();
+                String responseLine;
+                while ((responseLine = br.readLine()) != null) {
+                    response.append(responseLine.trim());
+                }
+                br.close();
+
+                com.fasterxml.jackson.databind.JsonNode root = mapper.readTree(response.toString());
+                boolean success = root.path("success").asBoolean();
+                String message = root.path("message").asText();
+
+                if (success) {
+                    javax.swing.JOptionPane.showMessageDialog(null,
+                        "✅ Batch Process Berhasil!\n" + message,
+                        "Batch Result",
+                        javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                } else {
+                    javax.swing.JOptionPane.showMessageDialog(null, 
+                        "⚠️ Server Response:\n" + message, 
+                        "Warning",
+                        javax.swing.JOptionPane.WARNING_MESSAGE);
+                }
+            } else {
+                // HTTP Error
+                String errorMessage = "❌ HTTP Error " + responseCode + "\n\n";
+
+                if (responseCode == 401) {
+                    errorMessage += "🔐 Unauthorized - Username atau password salah";
+                } else if (responseCode == 403) {
+                    errorMessage += "🚫 Forbidden - Akses ditolak";
+                } else if (responseCode == 404) {
+                    errorMessage += "❓ Not Found - Endpoint tidak ditemukan";
+                } else if (responseCode == 500) {
+                    errorMessage += "💥 Internal Server Error";
+                } else {
+                    errorMessage += "Status: " + connection.getResponseMessage();
+                }
+
+                javax.swing.JOptionPane.showMessageDialog(null, errorMessage, 
+                    "HTTP Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+            }
+
+            connection.disconnect();
+
+        } catch (java.net.SocketTimeoutException e) {
+            System.out.println("⚠️ Timeout: " + e.getMessage());
+
+            javax.swing.JOptionPane.showMessageDialog(null,
+                "⏱️ Connection Timeout!\n\n" +
+                "Server tidak merespon dalam waktu yang ditentukan.\n\n" +
+                "Kemungkinan:\n" +
+                "• Server Orthanc tidak aktif\n" +
+                "• Server sedang sangat sibuk\n" +
+                "• Jaringan lambat atau tidak stabil\n\n" +
+                "Solusi:\n" +
+                "1. Pastikan server Orthanc berjalan\n" +
+                "2. Cek koneksi jaringan\n" +
+                "3. Coba lagi beberapa saat",
+                "Connection Timeout",
+                javax.swing.JOptionPane.ERROR_MESSAGE);
+
+        } catch (java.net.ConnectException e) {
+            System.out.println("⚠️ Connection Refused: " + e.getMessage());
+
+            javax.swing.JOptionPane.showMessageDialog(null,
+                "🚫 Connection Refused!\n\n" +
+                "Server menolak koneksi.\n\n" +
+                "Kemungkinan:\n" +
+                "• Server Orthanc tidak berjalan\n" +
+                "• Port salah atau diblokir firewall\n" +
+                "• IP address tidak benar\n\n" +
+                "URL Server: " + MWL_API_URL + "\n\n" +
+                "Solusi:\n" +
+                "1. Pastikan server Orthanc aktif\n" +
+                "2. Verifikasi IP: 192.168.3.10 Port: 5000\n" +
+                "3. Coba ping ke 192.168.3.10\n" +
+                "4. Periksa firewall",
+                "Connection Refused",
+                javax.swing.JOptionPane.ERROR_MESSAGE);
+
+        } catch (java.net.UnknownHostException e) {
+            System.out.println("⚠️ Unknown Host: " + e.getMessage());
+
+            javax.swing.JOptionPane.showMessageDialog(null,
+                "🌐 Unknown Host!\n\n" +
+                "Tidak dapat menemukan server.\n\n" +
+                "Host: " + e.getMessage() + "\n\n" +
+                "Solusi:\n" +
+                "1. Periksa IP address server\n" +
+                "2. Pastikan DNS berfungsi\n" +
+                "3. Cek koneksi jaringan",
+                "Unknown Host",
+                javax.swing.JOptionPane.ERROR_MESSAGE);
+
+        } catch (java.io.IOException e) {
+            System.out.println("⚠️ IO Error: " + e.getMessage());
+
+            String errorMsg = "🔌 Network Error!\n\n";
+
+            if (e.getMessage() != null && e.getMessage().contains("Connection reset")) {
+                errorMsg += "Koneksi terputus oleh server.\n\n" +
+                    "Server mungkin restart atau bermasalah.";
+            } else {
+                errorMsg += "Terjadi kesalahan jaringan.\n\n" +
+                    "Detail: " + e.getMessage();
+            }
+
+            javax.swing.JOptionPane.showMessageDialog(null, errorMsg,
+                "Network Error", javax.swing.JOptionPane.ERROR_MESSAGE);
+
+        } catch (Exception e) {
+            System.out.println("⚠️ Error: " + e.getClass().getSimpleName() + " - " + e.getMessage());
+
+            javax.swing.JOptionPane.showMessageDialog(null,
+                "❌ Error Tidak Terduga!\n\n" +
+                "Tipe: " + e.getClass().getSimpleName() + "\n" +
+                "Pesan: " + (e.getMessage() != null ? e.getMessage() : "Unknown") + "\n\n" +
+                "Hubungi administrator sistem.",
+                "System Error",
+                javax.swing.JOptionPane.ERROR_MESSAGE);
+        }    
+    }//GEN-LAST:event_BtnKirimDataOrthanc2ActionPerformed
+
+    private void BtnKirimDataOrthanc1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKirimDataOrthanc1ActionPerformed
+        DlgMappingRadiologyModality mappingDlg = new DlgMappingRadiologyModality(null, false);
+        mappingDlg.setSize(internalFrame1.getWidth(), internalFrame1.getHeight());
+        mappingDlg.setLocationRelativeTo(internalFrame1);
+        mappingDlg.setVisible(true);
+    }//GEN-LAST:event_BtnKirimDataOrthanc1ActionPerformed
+
+    private void BtnKirimDataOrthancBatchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKirimDataOrthancBatchActionPerformed
+        // Kirim SEMUA data dari tab yang aktif ke Orthanc MWL
+    javax.swing.JTable targetTable = null;
+    String tabName = "";
+
+    // Tentukan tabel mana yang sedang aktif
+    if (TabPilihRawat.getSelectedIndex() == 0) {
+        if (TabRawatJalan.getSelectedIndex() == 0) {
+            targetTable = tbRadiologiRalan;
+            tabName = "Rawat Jalan - Permintaan";
+        } else if (TabRawatJalan.getSelectedIndex() == 1) {
+            targetTable = tbRadiologiRalan2;
+            tabName = "Rawat Jalan - Periksa";
+        }
+    } else if (TabPilihRawat.getSelectedIndex() == 1) {
+        if (TabRawatInap.getSelectedIndex() == 0) {
+            targetTable = tbRadiologiRanap;
+            tabName = "Rawat Inap - Permintaan";
+        } else if (TabRawatInap.getSelectedIndex() == 1) {
+            targetTable = tbRadiologiRanap2;
+            tabName = "Rawat Inap - Periksa";
+        }
+    }
+
+    if (targetTable == null) {
+        JOptionPane.showMessageDialog(null,
+            "Tidak dapat menentukan tabel yang aktif!",
+            "Error",
+            JOptionPane.ERROR_MESSAGE);
+        return;
+    }
+
+    int totalRows = targetTable.getRowCount();
+
+    if (totalRows == 0) {
+        JOptionPane.showMessageDialog(null,
+            "Tidak ada data untuk dikirim!",
+            "Peringatan",
+            JOptionPane.WARNING_MESSAGE);
+        return;
+    }
+
+    // Konfirmasi sebelum mengirim batch
+    int confirm = JOptionPane.showConfirmDialog(null,
+        "Anda akan mengirim " + totalRows + " permintaan dari tab:\n" +
+        tabName + "\n\n" +
+        "Ke Orthanc MWL Server.\n\n" +
+        "Lanjutkan?",
+        "Konfirmasi Kirim Batch",
+        JOptionPane.YES_NO_OPTION,
+        JOptionPane.QUESTION_MESSAGE);
+
+    if (confirm != JOptionPane.YES_OPTION) {
+        return;
+    }
+
+    // Buat progress dialog
+    final javax.swing.JDialog progressDialog = new javax.swing.JDialog(this, "Mengirim Data ke Orthanc MWL", true);
+    final javax.swing.JProgressBar progressBar = new javax.swing.JProgressBar(0, totalRows);
+    final javax.swing.JLabel statusLabel = new javax.swing.JLabel("Memproses...");
+
+    progressBar.setStringPainted(true);
+    progressBar.setString("0 / " + totalRows);
+
+    javax.swing.JPanel panel = new javax.swing.JPanel(new java.awt.BorderLayout(10, 10));
+    panel.setBorder(javax.swing.BorderFactory.createEmptyBorder(20, 20, 20, 20));
+    panel.add(statusLabel, java.awt.BorderLayout.NORTH);
+    panel.add(progressBar, java.awt.BorderLayout.CENTER);
+
+    progressDialog.add(panel);
+    progressDialog.setSize(400, 120);
+    progressDialog.setLocationRelativeTo(this);
+    progressDialog.setDefaultCloseOperation(javax.swing.JDialog.DO_NOTHING_ON_CLOSE);
+
+    // Variabel untuk tracking
+    final int[] successCount = {0};
+    final int[] failCount = {0};
+    final int[] connectionErrorCount = {0};
+    final javax.swing.JTable finalTable = targetTable;
+    final String finalTabName = tabName;
+    final java.util.List<String> errorDetails = new java.util.ArrayList<>();
+
+    // Proses di background thread
+    new Thread(() -> {
+        System.out.println("=== BATCH SEND TO ORTHANC MWL ===");
+        System.out.println("Tab: " + finalTabName);
+        System.out.println("Total rows: " + totalRows);
+
+        for (int row = 0; row < totalRows; row++) {
+            final int currentRow = row;
+
+            try {
+                // Skip baris kosong (baris detail pemeriksaan)
+                String noOrder = finalTable.getValueAt(row, 0).toString();
+                if (noOrder == null || noOrder.trim().isEmpty()) {
+                    System.out.println("Row " + (row + 1) + ": Skipped (empty noOrder)");
+                    continue;
+                }
+
+                // Update progress di EDT
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    statusLabel.setText("Mengirim: " + (currentRow + 1) + " / " + totalRows);
+                    progressBar.setValue(currentRow);
+                    progressBar.setString((currentRow + 1) + " / " + totalRows);
+                });
+
+                System.out.println("\n--- Processing row " + (row + 1) + "/" + totalRows + " ---");
+                System.out.println("No. Order: " + noOrder);
+
+                // Kirim data (tanpa dialog) dengan error handling
+                try {
+                    kirimDataKeOrthancMWLSilent(finalTable, row);
+                    successCount[0]++;
+                    System.out.println("✓ Row " + (row + 1) + " sent successfully");
+                } catch (org.springframework.web.client.ResourceAccessException e) {
+                    // Connection error
+                    connectionErrorCount[0]++;
+                    failCount[0]++;
+                    String errorMsg = "Row " + (row + 1) + " - Connection Error: " + e.getMessage();
+                    errorDetails.add(errorMsg);
+                    System.err.println("✗ " + errorMsg);
+                    
+                    // Jika sudah banyak connection error, hentikan proses
+                    if (connectionErrorCount[0] >= 3) {
+                        System.err.println("!!! Too many connection errors, stopping batch process !!!");
+                        
+                        javax.swing.SwingUtilities.invokeLater(() -> {
+                            statusLabel.setText("Dihentikan karena koneksi bermasalah!");
+                        });
+                        break;
+                    }
+                } catch (Exception e) {
+                    // Other errors
+                    failCount[0]++;
+                    String errorMsg = "Row " + (row + 1) + ": " + e.getMessage();
+                    errorDetails.add(errorMsg);
+                    System.err.println("✗ " + errorMsg);
+                }
+
+            } catch (Exception e) {
+                failCount[0]++;
+                String errorMsg = "Row " + (currentRow + 1) + " - Unexpected: " + e.getMessage();
+                errorDetails.add(errorMsg);
+                System.err.println("✗ " + errorMsg);
+                e.printStackTrace();
+            }
+        }
+
+        // Update progress terakhir
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            progressBar.setValue(totalRows);
+            progressBar.setString(totalRows + " / " + totalRows);
+            statusLabel.setText("Selesai!");
+        });
+
+        // Tampilkan summary di console
+        System.out.println("\n=== BATCH SEND SUMMARY ===");
+        System.out.println("Total: " + totalRows);
+        System.out.println("Success: " + successCount[0]);
+        System.out.println("Failed: " + failCount[0]);
+        System.out.println("Connection Errors: " + connectionErrorCount[0]);
+        System.out.println("==========================\n");
+
+        // Tunggu sebentar agar user bisa lihat progress 100%
+        try {
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        // Tutup dialog
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            progressDialog.dispose();
+
+            // Tampilkan summary dialog
+            StringBuilder summaryMessage = new StringBuilder();
+            summaryMessage.append("Pengiriman Batch Selesai!\n\n");
+            summaryMessage.append("Total Data: ").append(totalRows).append("\n");
+            summaryMessage.append("✅ Berhasil: ").append(successCount[0]).append("\n");
+            summaryMessage.append("❌ Gagal: ").append(failCount[0]).append("\n");
+            
+            if (connectionErrorCount[0] > 0) {
+                summaryMessage.append("🔌 Error Koneksi: ").append(connectionErrorCount[0]).append("\n");
+            }
+
+            // Tambahkan detail error jika ada dan tidak terlalu banyak
+            if (!errorDetails.isEmpty() && errorDetails.size() <= 10) {
+                summaryMessage.append("\nDetail Error:\n");
+                for (int i = 0; i < Math.min(5, errorDetails.size()); i++) {
+                    summaryMessage.append("• ").append(errorDetails.get(i)).append("\n");
+                }
+                if (errorDetails.size() > 5) {
+                    summaryMessage.append("... dan ").append(errorDetails.size() - 5).append(" error lainnya\n");
+                }
+            }
+
+            int messageType = JOptionPane.INFORMATION_MESSAGE;
+            if (connectionErrorCount[0] >= 3) {
+                messageType = JOptionPane.ERROR_MESSAGE;
+                summaryMessage.append("\n⚠️ Proses dihentikan karena masalah koneksi berulang!");
+            } else if (failCount[0] > 0) {
+                messageType = JOptionPane.WARNING_MESSAGE;
+            }
+
+            JOptionPane.showMessageDialog(null,
+                summaryMessage.toString(),
+                "Hasil Pengiriman",
+                messageType);
+        });
+
+    }).start();
+
+    // Tampilkan progress dialog (blocking)
+    progressDialog.setVisible(true);
+    }//GEN-LAST:event_BtnKirimDataOrthancBatchActionPerformed
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        pilihTab();
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        pilihTab();
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        pilihTab();
+                    }
+                }
+            });
+        } 
+    }//GEN-LAST:event_formWindowOpened
+
+    private void BtnIsiDataDroc2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnIsiDataDroc2ActionPerformed
+        JTable tabelAktif = null;
+            int selectedRow = -1;
+
+            if (TabPilihRawat.getSelectedIndex() == 0) {
+                if (TabRawatJalan.getSelectedIndex() == 0) {
+                    if (tbRadiologiRalan.getSelectedRow() != -1) {
+                        tabelAktif = tbRadiologiRalan;
+                        selectedRow = tbRadiologiRalan.getSelectedRow();
+                    }
+                } else if (TabRawatJalan.getSelectedIndex() == 1) {
+                    if (tbRadiologiRalan2.getSelectedRow() != -1) {
+                        tabelAktif = tbRadiologiRalan2;
+                        selectedRow = tbRadiologiRalan2.getSelectedRow();
+                    }
+                }
+            } else if (TabPilihRawat.getSelectedIndex() == 1) {
+                if (TabRawatInap.getSelectedIndex() == 0) {
+                    if (tbRadiologiRanap.getSelectedRow() != -1) {
+                        tabelAktif = tbRadiologiRanap;
+                        selectedRow = tbRadiologiRanap.getSelectedRow();
+                    }
+                } else if (TabRawatInap.getSelectedIndex() == 1) {
+                    if (tbRadiologiRanap2.getSelectedRow() != -1) {
+                        tabelAktif = tbRadiologiRanap2;
+                        selectedRow = tbRadiologiRanap2.getSelectedRow();
+                    }
+                }
+            }
+
+            if (tabelAktif != null && selectedRow != -1) {
+                int confirm = JOptionPane.showConfirmDialog(null, 
+                    "Isi data pasien ke aplikasi DR Droc?\n\n" +
+                    "(untuk mengisi data pasien yang sudah dilakukan pemeriksaan radiologi terlebih dahulu)\n" +
+                    "Pastikan aplikasi DR Droc sudah terbuka!", 
+                    "Konfirmasi", 
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE);
+
+                if (confirm == JOptionPane.YES_OPTION) {
+                    isiDataKeAplikasiDroc2(tabelAktif, selectedRow);
+                }
+            } else {
+                JOptionPane.showMessageDialog(null,
+                        "Maaf, silahkan pilih data permintaan terlebih dahulu!",
+                        "Peringatan",
+                        JOptionPane.WARNING_MESSAGE);
+                TCari.requestFocus();
+            }// TODO add your handling code here:
+    }//GEN-LAST:event_BtnIsiDataDroc2ActionPerformed
+
     /**
     * @param args the command line arguments
     */
@@ -2318,9 +3173,14 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
     private widget.Button BtnCloseIn4;
     private widget.Button BtnHapus;
     private widget.Button BtnHasil;
+    private widget.Button BtnIsiDataDroc;
+    private widget.Button BtnIsiDataDroc2;
     private widget.Button BtnKeluar;
     private widget.Button BtnKirimDataCareStream;
     private widget.Button BtnKirimDataFuji;
+    private widget.Button BtnKirimDataOrthanc1;
+    private widget.Button BtnKirimDataOrthanc2;
+    private widget.Button BtnKirimDataOrthancBatch;
     private widget.Button BtnPrint;
     private widget.Button BtnSampel;
     private widget.Button BtnSeek3;
@@ -2384,7 +3244,12 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                     "if(permintaan_radiologi.jam_permintaan='00:00:00','',permintaan_radiologi.jam_permintaan) as jam_permintaan,reg_periksa.kd_pj,penjab.png_jawab,"+
                     "if(permintaan_radiologi.tgl_sampel='0000-00-00','',permintaan_radiologi.tgl_sampel) as tgl_sampel,if(permintaan_radiologi.jam_sampel='00:00:00','',permintaan_radiologi.jam_sampel) as jam_sampel,"+
                     "permintaan_radiologi.tgl_hasil,if(permintaan_radiologi.jam_hasil='00:00:00','',permintaan_radiologi.jam_hasil) as jam_hasil,"+
-                    "permintaan_radiologi.dokter_perujuk,dokter.nm_dokter,poliklinik.nm_poli,permintaan_radiologi.informasi_tambahan,permintaan_radiologi.diagnosa_klinis "+
+                    "permintaan_radiologi.dokter_perujuk,dokter.nm_dokter,poliklinik.nm_poli,permintaan_radiologi.informasi_tambahan,permintaan_radiologi.diagnosa_klinis, "+
+                    "(select group_concat(distinct ifnull(mapping_radiologi_modality.modality_code,'') separator ', ') "+
+                    "from permintaan_pemeriksaan_radiologi inner join jns_perawatan_radiologi on "+
+                    "permintaan_pemeriksaan_radiologi.kd_jenis_prw=jns_perawatan_radiologi.kd_jenis_prw "+
+                    "left join mapping_radiologi_modality on jns_perawatan_radiologi.kd_jenis_prw=mapping_radiologi_modality.kd_jenis_prw "+
+                    "where permintaan_pemeriksaan_radiologi.noorder=permintaan_radiologi.noorder) as modality_code "+
                     "from permintaan_radiologi inner join reg_periksa on permintaan_radiologi.no_rawat=reg_periksa.no_rawat "+
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                     "inner join dokter on permintaan_radiologi.dokter_perujuk=dokter.kd_dokter "+
@@ -2411,26 +3276,29 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                 } 
                     
                 rs=ps.executeQuery();
+                i=0;
                 while(rs.next()){
-                    tabMode.addRow(new String[]{
+                    tabMode.addRow(new Object[]{
                         rs.getString("noorder"),rs.getString("no_rawat"),rs.getString("no_rkm_medis")+" "+
                         rs.getString("nm_pasien"),rs.getString("tgl_permintaan"),rs.getString("jam_permintaan"),
                         rs.getString("tgl_sampel"),rs.getString("jam_sampel"),rs.getString("tgl_hasil"),
                         rs.getString("jam_hasil"),rs.getString("dokter_perujuk"),rs.getString("nm_dokter"),
                         rs.getString("nm_poli"),rs.getString("informasi_tambahan"),rs.getString("diagnosa_klinis"),
-                        rs.getString("kd_pj"),rs.getString("png_jawab")
+                        rs.getString("kd_pj"), rs.getString("png_jawab"), rs.getString("modality_code")
                     });
+                    i++;
                     ps2=koneksi.prepareStatement(
-                            "select permintaan_pemeriksaan_radiologi.kd_jenis_prw,jns_perawatan_radiologi.nm_perawatan "+
+                            "select permintaan_pemeriksaan_radiologi.kd_jenis_prw,jns_perawatan_radiologi.nm_perawatan,ifnull(mapping_radiologi_modality.modality_code,'') as modality_code "+
                             "from permintaan_pemeriksaan_radiologi inner join jns_perawatan_radiologi on "+
                             "permintaan_pemeriksaan_radiologi.kd_jenis_prw=jns_perawatan_radiologi.kd_jenis_prw "+
+                            "left join mapping_radiologi_modality on jns_perawatan_radiologi.kd_jenis_prw=mapping_radiologi_modality.kd_jenis_prw "+
                             "where permintaan_pemeriksaan_radiologi.noorder=?");
                     try {
                         ps2.setString(1,rs.getString("noorder"));
                         rs2=ps2.executeQuery();
                         while(rs2.next()){
                             tabMode.addRow(new Object[]{
-                                "","",rs2.getString("nm_perawatan"),"","","","","","","","","","","","",""
+                                "", "", "", rs2.getString("nm_perawatan"), "", "", "", "", "", "", "", "", "", "", "", "", ""
                             });
                         }
                     } catch (Exception e) {
@@ -2444,8 +3312,7 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                         }
                     }
                 }
-                rs.last();
-                LCount.setText(""+rs.getRow());
+                LCount.setText(""+i);
             } catch (Exception e) {
                 System.out.println("Notif : "+e);
             } finally{
@@ -2467,7 +3334,7 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
             semua=CrDokter.getText().trim().equals("")&&CrPoli.getText().trim().equals("")&&TCari.getText().trim().equals("");
             ps=koneksi.prepareStatement(
                     "select permintaan_radiologi.noorder,permintaan_radiologi.no_rawat,reg_periksa.no_rkm_medis,"+
-                    "pasien.nm_pasien,jns_perawatan_radiologi.nm_perawatan,permintaan_radiologi.tgl_permintaan,reg_periksa.kd_pj,penjab.png_jawab,"+
+                    "pasien.nm_pasien,jns_perawatan_radiologi.nm_perawatan,ifnull(mapping_radiologi_modality.modality_code,'') as modality_code,permintaan_radiologi.tgl_permintaan,reg_periksa.kd_pj,penjab.png_jawab,"+
                     "if(permintaan_radiologi.jam_permintaan='00:00:00','',permintaan_radiologi.jam_permintaan) as jam_permintaan,permintaan_radiologi.tgl_sampel,"+
                     "if(permintaan_radiologi.jam_sampel='00:00:00','',permintaan_radiologi.jam_sampel) as jam_sampel, permintaan_radiologi.tgl_hasil,"+
                     "if(permintaan_radiologi.jam_hasil='00:00:00','',permintaan_radiologi.jam_hasil) as jam_hasil,"+
@@ -2476,6 +3343,7 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                     "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                     "inner join permintaan_pemeriksaan_radiologi on permintaan_radiologi.noorder=permintaan_pemeriksaan_radiologi.noorder "+
                     "inner join jns_perawatan_radiologi on jns_perawatan_radiologi.kd_jenis_prw=permintaan_pemeriksaan_radiologi.kd_jenis_prw "+
+                    "left join mapping_radiologi_modality on jns_perawatan_radiologi.kd_jenis_prw=mapping_radiologi_modality.kd_jenis_prw "+
                     "inner join dokter on permintaan_radiologi.dokter_perujuk=dokter.kd_dokter "+
                     "inner join poliklinik on reg_periksa.kd_poli=poliklinik.kd_poli  "+
                     "inner join penjab on reg_periksa.kd_pj=penjab.kd_pj "+
@@ -2503,13 +3371,13 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                     
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode2.addRow(new String[]{
+                    tabMode2.addRow(new Object[]{
                         rs.getString("noorder"),rs.getString("no_rawat"),rs.getString("no_rkm_medis")+" "+rs.getString("nm_pasien"),
                         rs.getString("nm_perawatan"),rs.getString("tgl_permintaan"),rs.getString("jam_permintaan"),
                         rs.getString("tgl_sampel"),rs.getString("jam_sampel"),rs.getString("tgl_hasil"),
                         rs.getString("jam_hasil"),rs.getString("dokter_perujuk"),rs.getString("nm_dokter"),
                         rs.getString("nm_poli"),rs.getString("informasi_tambahan"),rs.getString("diagnosa_klinis"),
-                        rs.getString("kd_pj"),rs.getString("png_jawab")
+                        rs.getString("kd_pj"), rs.getString("png_jawab"), rs.getString("modality_code")
                     });
                 }
             } catch (Exception e) {
@@ -2582,7 +3450,7 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
         TCari.setText(pasien);
     }
 
-    public void pilihTab(){
+    private void pilihTab(){
         if(TabPilihRawat.getSelectedIndex()==0){
             pilihRalan();
         }else if(TabPilihRawat.getSelectedIndex()==1){
@@ -2590,19 +3458,19 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
         }
     }
     
-    public void pilihRalan(){
+    private void pilihRalan(){
         if(TabRawatJalan.getSelectedIndex()==0){
-            tampil();
+            runBackground(() -> tampil());
         }else if(TabRawatJalan.getSelectedIndex()==1){
-            tampil2();
+            runBackground(() -> tampil2());
         }
     }
     
-    public void pilihRanap(){
+    private void pilihRanap(){
         if(TabRawatInap.getSelectedIndex()==0){
-            tampil3();
+            runBackground(() -> tampil3());
         }else if(TabRawatInap.getSelectedIndex()==1){
-            tampil4();
+            runBackground(() -> tampil4());
         }
     }
     
@@ -2616,12 +3484,21 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                         "if(permintaan_radiologi.jam_permintaan='00:00:00','',permintaan_radiologi.jam_permintaan) as jam_permintaan,reg_periksa.kd_pj,penjab.png_jawab,"+
                         "if(permintaan_radiologi.tgl_sampel='0000-00-00','',permintaan_radiologi.tgl_sampel) as tgl_sampel,if(permintaan_radiologi.jam_sampel='00:00:00','',permintaan_radiologi.jam_sampel) as jam_sampel,"+
                         "permintaan_radiologi.tgl_hasil,if(permintaan_radiologi.jam_hasil='00:00:00','',permintaan_radiologi.jam_hasil) as jam_hasil,"+
-                        "permintaan_radiologi.dokter_perujuk,dokter.nm_dokter,ifnull(bangsal.nm_bangsal,'Ranap Gabung') as nm_bangsal,permintaan_radiologi.informasi_tambahan,permintaan_radiologi.diagnosa_klinis "+
+                        "permintaan_radiologi.dokter_perujuk,dokter.nm_dokter,concat(ifnull(ki_last.kd_kamar,''),' ',ifnull(bangsal.nm_bangsal,'Ranap Gabung')) as nm_bangsal,"+
+                        "permintaan_radiologi.informasi_tambahan,permintaan_radiologi.diagnosa_klinis, "+
+                        "(select group_concat(distinct ifnull(mapping_radiologi_modality.modality_code,'') separator ', ') "+
+                        "from permintaan_pemeriksaan_radiologi inner join jns_perawatan_radiologi on "+
+                        "permintaan_pemeriksaan_radiologi.kd_jenis_prw=jns_perawatan_radiologi.kd_jenis_prw "+
+                        "left join mapping_radiologi_modality on jns_perawatan_radiologi.kd_jenis_prw=mapping_radiologi_modality.kd_jenis_prw "+
+                        "where permintaan_pemeriksaan_radiologi.noorder=permintaan_radiologi.noorder) as modality_code "+
                         "from permintaan_radiologi inner join reg_periksa on permintaan_radiologi.no_rawat=reg_periksa.no_rawat "+
                         "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                         "inner join dokter on permintaan_radiologi.dokter_perujuk=dokter.kd_dokter "+
-                        "left join kamar_inap on reg_periksa.no_rawat=kamar_inap.no_rawat "+
-                        "left join kamar on kamar_inap.kd_kamar=kamar.kd_kamar "+
+                        "left join (select kamar_inap.no_rawat,kamar_inap.kd_kamar,kamar_inap.tgl_masuk,kamar_inap.jam_masuk from kamar_inap "+
+                        "inner join (select no_rawat,max(concat(tgl_masuk,' ',jam_masuk)) as max_masuk from kamar_inap group by no_rawat) latest "+
+                        "on kamar_inap.no_rawat=latest.no_rawat and concat(kamar_inap.tgl_masuk,' ',kamar_inap.jam_masuk)=latest.max_masuk) ki_last "+
+                        "on reg_periksa.no_rawat=ki_last.no_rawat "+
+                        "left join kamar on ki_last.kd_kamar=kamar.kd_kamar "+
                         "left join bangsal on kamar.kd_bangsal=bangsal.kd_bangsal "+
                         "inner join penjab on reg_periksa.kd_pj=penjab.kd_pj "+
                         "where permintaan_radiologi.status='ranap' and permintaan_radiologi.tgl_permintaan between ? and ? "+
@@ -2629,27 +3506,37 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                         "(permintaan_radiologi.noorder like ? or permintaan_radiologi.no_rawat like ? or "+
                         "reg_periksa.no_rkm_medis like ? or pasien.nm_pasien like ? or "+
                         "permintaan_radiologi.diagnosa_klinis like ? or dokter.nm_dokter like ? or penjab.png_jawab like ?)")+
-                        "group by permintaan_radiologi.noorder order by permintaan_radiologi.tgl_permintaan desc,permintaan_radiologi.jam_permintaan desc,kamar_inap.tgl_masuk desc,kamar_inap.jam_masuk desc");
+                        "group by permintaan_radiologi.noorder order by permintaan_radiologi.tgl_permintaan desc,permintaan_radiologi.jam_permintaan desc,ki_last.tgl_masuk desc,ki_last.jam_masuk desc");
             }else{
                 ps=koneksi.prepareStatement(
                         "select permintaan_radiologi.noorder,permintaan_radiologi.no_rawat,reg_periksa.no_rkm_medis,pasien.nm_pasien,permintaan_radiologi.tgl_permintaan,"+
                         "if(permintaan_radiologi.jam_permintaan='00:00:00','',permintaan_radiologi.jam_permintaan) as jam_permintaan,reg_periksa.kd_pj,penjab.png_jawab,"+
                         "if(permintaan_radiologi.tgl_sampel='0000-00-00','',permintaan_radiologi.tgl_sampel) as tgl_sampel,if(permintaan_radiologi.jam_sampel='00:00:00','',permintaan_radiologi.jam_sampel) as jam_sampel,"+
                         "permintaan_radiologi.tgl_hasil,if(permintaan_radiologi.jam_hasil='00:00:00','',permintaan_radiologi.jam_hasil) as jam_hasil,"+
-                        "permintaan_radiologi.dokter_perujuk,dokter.nm_dokter,ifnull(bangsal.nm_bangsal,'Ranap Gabung') as nm_bangsal,permintaan_radiologi.informasi_tambahan,permintaan_radiologi.diagnosa_klinis "+
+                        "permintaan_radiologi.dokter_perujuk,dokter.nm_dokter,concat(ifnull(ki_last.kd_kamar,''),' ',ifnull(bangsal.nm_bangsal,'Ranap Gabung')) as nm_bangsal,"+
+                        "permintaan_radiologi.informasi_tambahan,permintaan_radiologi.diagnosa_klinis, "+
+                        "(select group_concat(distinct ifnull(mapping_radiologi_modality.modality_code,'') separator ', ') "+
+                        "from permintaan_pemeriksaan_radiologi inner join jns_perawatan_radiologi on "+
+                        "permintaan_pemeriksaan_radiologi.kd_jenis_prw=jns_perawatan_radiologi.kd_jenis_prw "+
+                        "left join mapping_radiologi_modality on jns_perawatan_radiologi.kd_jenis_prw=mapping_radiologi_modality.kd_jenis_prw "+
+                        "where permintaan_pemeriksaan_radiologi.noorder=permintaan_radiologi.noorder) as modality_code "+
                         "from permintaan_radiologi inner join reg_periksa on permintaan_radiologi.no_rawat=reg_periksa.no_rawat "+
                         "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                         "inner join dokter on permintaan_radiologi.dokter_perujuk=dokter.kd_dokter "+
-                        "left join kamar_inap on reg_periksa.no_rawat=kamar_inap.no_rawat "+
-                        "left join kamar on kamar_inap.kd_kamar=kamar.kd_kamar "+
+                        "left join (select kamar_inap.no_rawat,kamar_inap.kd_kamar,kamar_inap.tgl_masuk,kamar_inap.jam_masuk from kamar_inap "+
+                        "inner join (select no_rawat,max(concat(tgl_masuk,' ',jam_masuk)) as max_masuk from kamar_inap where stts_pulang='-' group by no_rawat) latest "+
+                        "on kamar_inap.no_rawat=latest.no_rawat and concat(kamar_inap.tgl_masuk,' ',kamar_inap.jam_masuk)=latest.max_masuk "+
+                        "where kamar_inap.stts_pulang='-') ki_last "+
+                        "on reg_periksa.no_rawat=ki_last.no_rawat "+
+                        "left join kamar on ki_last.kd_kamar=kamar.kd_kamar "+
                         "left join bangsal on kamar.kd_bangsal=bangsal.kd_bangsal "+
                         "inner join penjab on reg_periksa.kd_pj=penjab.kd_pj "+
-                        "where permintaan_radiologi.status='ranap' and kamar_inap.stts_pulang='-' and permintaan_radiologi.tgl_permintaan between ? and ? "+
+                        "where permintaan_radiologi.status='ranap' and permintaan_radiologi.tgl_permintaan between ? and ? "+
                         (semua?"":"and dokter.nm_dokter like ? and bangsal.nm_bangsal like ? and "+
                         "(permintaan_radiologi.noorder like ? or permintaan_radiologi.no_rawat like ? or "+
                         "reg_periksa.no_rkm_medis like ? or pasien.nm_pasien like ? or "+
                         "permintaan_radiologi.diagnosa_klinis like ? or dokter.nm_dokter like ? or penjab.png_jawab like ?)")+
-                        "group by permintaan_radiologi.noorder order by permintaan_radiologi.tgl_permintaan desc,permintaan_radiologi.jam_permintaan desc,kamar_inap.tgl_masuk desc,kamar_inap.jam_masuk desc");
+                        "group by permintaan_radiologi.noorder order by permintaan_radiologi.tgl_permintaan desc,permintaan_radiologi.jam_permintaan desc,ki_last.tgl_masuk desc,ki_last.jam_masuk desc");
             }
                 
             try {
@@ -2668,26 +3555,29 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                 }
                     
                 rs=ps.executeQuery();
+                i=0;
                 while(rs.next()){
-                    tabMode3.addRow(new String[]{
+                    tabMode3.addRow(new Object[]{
                         rs.getString("noorder"),rs.getString("no_rawat"),rs.getString("no_rkm_medis")+" "+
                         rs.getString("nm_pasien"),rs.getString("tgl_permintaan"),rs.getString("jam_permintaan"),
                         rs.getString("tgl_sampel"),rs.getString("jam_sampel"),rs.getString("tgl_hasil"),
                         rs.getString("jam_hasil"),rs.getString("dokter_perujuk"),rs.getString("nm_dokter"),
                         rs.getString("nm_bangsal"),rs.getString("informasi_tambahan"),rs.getString("diagnosa_klinis"),
-                        rs.getString("kd_pj"),rs.getString("png_jawab")
+                        rs.getString("kd_pj"), rs.getString("png_jawab"), rs.getString("modality_code")
                     });
+                    i++;
                     ps2=koneksi.prepareStatement(
-                            "select permintaan_pemeriksaan_radiologi.kd_jenis_prw,jns_perawatan_radiologi.nm_perawatan "+
+                            "select permintaan_pemeriksaan_radiologi.kd_jenis_prw,jns_perawatan_radiologi.nm_perawatan,ifnull(mapping_radiologi_modality.modality_code,'') as modality_code "+
                             "from permintaan_pemeriksaan_radiologi inner join jns_perawatan_radiologi on "+
                             "permintaan_pemeriksaan_radiologi.kd_jenis_prw=jns_perawatan_radiologi.kd_jenis_prw "+
+                            "left join mapping_radiologi_modality on jns_perawatan_radiologi.kd_jenis_prw=mapping_radiologi_modality.kd_jenis_prw "+
                             "where permintaan_pemeriksaan_radiologi.noorder=?");
                     try {
                         ps2.setString(1,rs.getString("noorder"));
                         rs2=ps2.executeQuery();
                         while(rs2.next()){
                             tabMode3.addRow(new Object[]{
-                                "","",rs2.getString("nm_perawatan"),"","","","","","","","","","","","",""
+                                "", "", "", rs2.getString("nm_perawatan"), "", "", "", "", "", "", "", "", "", "", "", "", ""
                             });
                         }
                     } catch (Exception e) {
@@ -2701,8 +3591,7 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                         }
                     }
                 }
-                rs.last();
-                LCount.setText(""+rs.getRow());
+                LCount.setText(""+i);
             } catch (Exception e) {
                 System.out.println("Notif : "+e);
             } finally{
@@ -2725,18 +3614,23 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
             if(cmbStatus.getSelectedIndex()==0){
                 ps=koneksi.prepareStatement(
                         "select permintaan_radiologi.noorder,permintaan_radiologi.no_rawat,reg_periksa.no_rkm_medis,"+
-                        "pasien.nm_pasien,jns_perawatan_radiologi.nm_perawatan,permintaan_radiologi.tgl_permintaan,reg_periksa.kd_pj,penjab.png_jawab,"+
+                        "pasien.nm_pasien,jns_perawatan_radiologi.nm_perawatan,ifnull(mapping_radiologi_modality.modality_code,'') as modality_code,permintaan_radiologi.tgl_permintaan,reg_periksa.kd_pj,penjab.png_jawab,"+
                         "if(permintaan_radiologi.jam_permintaan='00:00:00','',permintaan_radiologi.jam_permintaan) as jam_permintaan,permintaan_radiologi.tgl_sampel,"+
                         "if(permintaan_radiologi.jam_sampel='00:00:00','',permintaan_radiologi.jam_sampel) as jam_sampel, permintaan_radiologi.tgl_hasil,"+
                         "if(permintaan_radiologi.jam_hasil='00:00:00','',permintaan_radiologi.jam_hasil) as jam_hasil,"+
-                        "permintaan_radiologi.dokter_perujuk,dokter.nm_dokter,ifnull(bangsal.nm_bangsal,'Ranap Gabung') as nm_bangsal,permintaan_radiologi.informasi_tambahan,permintaan_radiologi.diagnosa_klinis from permintaan_radiologi "+
+                        "permintaan_radiologi.dokter_perujuk,dokter.nm_dokter,concat(ifnull(ki_last.kd_kamar,''),' ',ifnull(bangsal.nm_bangsal,'Ranap Gabung')) as nm_bangsal,"+
+                        "permintaan_radiologi.informasi_tambahan,permintaan_radiologi.diagnosa_klinis from permintaan_radiologi "+
                         "inner join reg_periksa on permintaan_radiologi.no_rawat=reg_periksa.no_rawat "+
                         "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                         "inner join permintaan_pemeriksaan_radiologi on permintaan_radiologi.noorder=permintaan_pemeriksaan_radiologi.noorder "+
                         "inner join jns_perawatan_radiologi on jns_perawatan_radiologi.kd_jenis_prw=permintaan_pemeriksaan_radiologi.kd_jenis_prw "+
+                        "left join mapping_radiologi_modality on jns_perawatan_radiologi.kd_jenis_prw=mapping_radiologi_modality.kd_jenis_prw "+
                         "inner join dokter on permintaan_radiologi.dokter_perujuk=dokter.kd_dokter "+
-                        "left join kamar_inap on reg_periksa.no_rawat=kamar_inap.no_rawat "+
-                        "left join kamar on kamar_inap.kd_kamar=kamar.kd_kamar  "+
+                        "left join (select kamar_inap.no_rawat,kamar_inap.kd_kamar,kamar_inap.tgl_masuk,kamar_inap.jam_masuk from kamar_inap "+
+                        "inner join (select no_rawat,max(concat(tgl_masuk,' ',jam_masuk)) as max_masuk from kamar_inap group by no_rawat) latest "+
+                        "on kamar_inap.no_rawat=latest.no_rawat and concat(kamar_inap.tgl_masuk,' ',kamar_inap.jam_masuk)=latest.max_masuk) ki_last "+
+                        "on reg_periksa.no_rawat=ki_last.no_rawat "+
+                        "left join kamar on ki_last.kd_kamar=kamar.kd_kamar  "+
                         "left join bangsal on kamar.kd_bangsal=bangsal.kd_bangsal "+
                         "inner join penjab on reg_periksa.kd_pj=penjab.kd_pj "+
                         "where permintaan_radiologi.status='ranap' and permintaan_radiologi.tgl_permintaan between ? and ? "+
@@ -2744,30 +3638,36 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                         "(permintaan_radiologi.noorder like ? or permintaan_radiologi.no_rawat like ? or "+
                         "reg_periksa.no_rkm_medis like ? or pasien.nm_pasien like ? or "+
                         "permintaan_radiologi.diagnosa_klinis like ? or jns_perawatan_radiologi.nm_perawatan like ? or "+
-                        "dokter.nm_dokter like ? or penjab.png_jawab like ?)")+" group by permintaan_radiologi.noorder,jns_perawatan_radiologi.kd_jenis_prw order by permintaan_radiologi.tgl_permintaan desc,permintaan_radiologi.jam_permintaan desc,kamar_inap.tgl_masuk desc,kamar_inap.jam_masuk desc");
+                        "dokter.nm_dokter like ? or penjab.png_jawab like ?)")+" group by permintaan_radiologi.noorder,jns_perawatan_radiologi.kd_jenis_prw order by permintaan_radiologi.tgl_permintaan desc,permintaan_radiologi.jam_permintaan desc,ki_last.tgl_masuk desc,ki_last.jam_masuk desc");
             }else{
                 ps=koneksi.prepareStatement(
                         "select permintaan_radiologi.noorder,permintaan_radiologi.no_rawat,reg_periksa.no_rkm_medis,"+
-                        "pasien.nm_pasien,jns_perawatan_radiologi.nm_perawatan,permintaan_radiologi.tgl_permintaan,reg_periksa.kd_pj,penjab.png_jawab,"+
+                        "pasien.nm_pasien,jns_perawatan_radiologi.nm_perawatan,ifnull(mapping_radiologi_modality.modality_code,'') as modality_code,permintaan_radiologi.tgl_permintaan,reg_periksa.kd_pj,penjab.png_jawab,"+
                         "if(permintaan_radiologi.jam_permintaan='00:00:00','',permintaan_radiologi.jam_permintaan) as jam_permintaan,permintaan_radiologi.tgl_sampel,"+
                         "if(permintaan_radiologi.jam_sampel='00:00:00','',permintaan_radiologi.jam_sampel) as jam_sampel, permintaan_radiologi.tgl_hasil,"+
                         "if(permintaan_radiologi.jam_hasil='00:00:00','',permintaan_radiologi.jam_hasil) as jam_hasil,"+
-                        "permintaan_radiologi.dokter_perujuk,dokter.nm_dokter,ifnull(bangsal.nm_bangsal,'Ranap Gabung') as nm_bangsal,permintaan_radiologi.informasi_tambahan,permintaan_radiologi.diagnosa_klinis from permintaan_radiologi "+
+                        "permintaan_radiologi.dokter_perujuk,dokter.nm_dokter,concat(ifnull(ki_last.kd_kamar,''),' ',ifnull(bangsal.nm_bangsal,'Ranap Gabung')) as nm_bangsal,"+
+                        "permintaan_radiologi.informasi_tambahan,permintaan_radiologi.diagnosa_klinis from permintaan_radiologi "+
                         "inner join reg_periksa on permintaan_radiologi.no_rawat=reg_periksa.no_rawat "+
                         "inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                         "inner join permintaan_pemeriksaan_radiologi on permintaan_radiologi.noorder=permintaan_pemeriksaan_radiologi.noorder "+
                         "inner join jns_perawatan_radiologi on jns_perawatan_radiologi.kd_jenis_prw=permintaan_pemeriksaan_radiologi.kd_jenis_prw "+
+                        "left join mapping_radiologi_modality on jns_perawatan_radiologi.kd_jenis_prw=mapping_radiologi_modality.kd_jenis_prw "+
                         "inner join dokter on permintaan_radiologi.dokter_perujuk=dokter.kd_dokter "+
-                        "left join kamar_inap on reg_periksa.no_rawat=kamar_inap.no_rawat "+
-                        "left join kamar on kamar_inap.kd_kamar=kamar.kd_kamar  "+
+                        "left join (select kamar_inap.no_rawat,kamar_inap.kd_kamar,kamar_inap.tgl_masuk,kamar_inap.jam_masuk from kamar_inap "+
+                        "inner join (select no_rawat,max(concat(tgl_masuk,' ',jam_masuk)) as max_masuk from kamar_inap where stts_pulang='-' group by no_rawat) latest "+
+                        "on kamar_inap.no_rawat=latest.no_rawat and concat(kamar_inap.tgl_masuk,' ',kamar_inap.jam_masuk)=latest.max_masuk "+
+                        "where kamar_inap.stts_pulang='-') ki_last "+
+                        "on reg_periksa.no_rawat=ki_last.no_rawat "+
+                        "left join kamar on ki_last.kd_kamar=kamar.kd_kamar  "+
                         "left join bangsal on kamar.kd_bangsal=bangsal.kd_bangsal "+
                         "inner join penjab on reg_periksa.kd_pj=penjab.kd_pj "+
-                        "where permintaan_radiologi.status='ranap' and kamar_inap.stts_pulang='-' and permintaan_radiologi.tgl_permintaan between ? and ? "+
+                        "where permintaan_radiologi.status='ranap' and permintaan_radiologi.tgl_permintaan between ? and ? "+
                         (semua?"":"and dokter.nm_dokter like ? and bangsal.nm_bangsal like ? and "+
                         "(permintaan_radiologi.noorder like ? or permintaan_radiologi.no_rawat like ? or "+
                         "reg_periksa.no_rkm_medis like ? or pasien.nm_pasien like ? or "+
                         "permintaan_radiologi.diagnosa_klinis like ? or jns_perawatan_radiologi.nm_perawatan like ? or "+
-                        "dokter.nm_dokter like ? or penjab.png_jawab like ?)")+" group by permintaan_radiologi.noorder,jns_perawatan_radiologi.kd_jenis_prw order by permintaan_radiologi.tgl_permintaan desc,permintaan_radiologi.jam_permintaan desc,kamar_inap.tgl_masuk desc,kamar_inap.jam_masuk desc");
+                        "dokter.nm_dokter like ? or penjab.png_jawab like ?)")+" group by permintaan_radiologi.noorder,jns_perawatan_radiologi.kd_jenis_prw order by permintaan_radiologi.tgl_permintaan desc,permintaan_radiologi.jam_permintaan desc,ki_last.tgl_masuk desc,ki_last.jam_masuk desc");
             }
                 
             try {
@@ -2788,13 +3688,13 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                     
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode4.addRow(new String[]{
+                    tabMode4.addRow(new Object[]{
                         rs.getString("noorder"),rs.getString("no_rawat"),rs.getString("no_rkm_medis")+" "+rs.getString("nm_pasien"),
                         rs.getString("nm_perawatan"),rs.getString("tgl_permintaan"),rs.getString("jam_permintaan"),
                         rs.getString("tgl_sampel"),rs.getString("jam_sampel"),rs.getString("tgl_hasil"),
                         rs.getString("jam_hasil"),rs.getString("dokter_perujuk"),rs.getString("nm_dokter"),
                         rs.getString("nm_bangsal"),rs.getString("informasi_tambahan"),rs.getString("diagnosa_klinis"),
-                        rs.getString("kd_pj"),rs.getString("png_jawab")
+                        rs.getString("kd_pj"), rs.getString("png_jawab"), rs.getString("modality_code")
                     });
                 }
             } catch (Exception e) {
@@ -2825,9 +3725,16 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
 
                 detik = nol_detik + Integer.toString(nilai_detik);
                 if(detik.equals("05")){
+                    if(formalarm.contains("ralan")){
+                        runBackground(() -> tampil());
+                    }
+                }else if(detik.equals("15")){
+                    if(formalarm.contains("ranap")){
+                        runBackground(() -> tampil3());
+                    }
+                }else if(detik.equals("25")){
                     permintaanbaru=0;
                     if(formalarm.contains("ralan")){
-                        tampil();
                         for(i=0;i<tbRadiologiRalan.getRowCount();i++){
                             if((!tbRadiologiRalan.getValueAt(i,0).toString().equals(""))&&tbRadiologiRalan.getValueAt(i,5).toString().equals("")){
                                 permintaanbaru++;
@@ -2836,7 +3743,6 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
                     }
 
                     if(formalarm.contains("ranap")){
-                        tampil3();
                         for(i=0;i<tbRadiologiRanap.getRowCount();i++){
                             if((!tbRadiologiRanap.getValueAt(i,0).toString().equals(""))&&tbRadiologiRanap.getValueAt(i,5).toString().equals("")){
                                 permintaanbaru++;
@@ -2889,4 +3795,1299 @@ private void tbRadiologiRalanKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRS
             ChkAccor.setVisible(true);
         }
     }
+
+    /**
+     * HELPER METHODS
+     */
+
+    /**
+     * Clear field SINGLE LINE - Home → Shift+End → Delete
+     * Untuk field SINGLE LINE (First Name, Last Name, Patient ID, dll)
+     */
+    private void clearFieldSingleLine(Robot robot) {
+        System.out.println("   🗑️  Clearing single line field...");
+        robot.delay(80);
+
+        // STEP 1: Home (ke awal field)
+        robot.keyPress(KeyEvent.VK_HOME);
+        robot.delay(20);
+        robot.keyRelease(KeyEvent.VK_HOME);
+        robot.delay(50);
+
+        // STEP 2: Shift+End (select semua dari awal ke akhir)
+        robot.keyPress(KeyEvent.VK_SHIFT);
+        robot.delay(20);
+        robot.keyPress(KeyEvent.VK_END);
+        robot.delay(50);
+        robot.keyRelease(KeyEvent.VK_END);
+        robot.delay(20);
+        robot.keyRelease(KeyEvent.VK_SHIFT);
+        robot.delay(80);
+
+        // STEP 3: Delete (hapus yang terselect)
+        robot.keyPress(KeyEvent.VK_DELETE);
+        robot.delay(50);
+        robot.keyRelease(KeyEvent.VK_DELETE);
+        robot.delay(100);
+
+        System.out.println("   ✓ Cleared");
+    }
+
+    /**
+     * Clear field SAFE - fallback jika ada masalah
+     * Pakai Home→Shift+End→Delete juga
+     */
+    private void clearFieldSafe(Robot robot) {
+        System.out.println("   🗑️  Safe clearing...");
+        clearFieldSingleLine(robot);
+    }
+
+    /**
+     * Clear field MULTILINE - Ctrl+A → Delete
+     * KHUSUS untuk Patient Comments yang support Ctrl+A
+     */
+    private void clearFieldMultiline(Robot robot) {
+        System.out.println("   🗑️  Clearing multiline field (Ctrl+A → Delete)...");
+        robot.delay(80);
+
+        // STEP 1: Ctrl+A (select all)
+        robot.keyPress(KeyEvent.VK_CONTROL);
+        robot.delay(20);
+        robot.keyPress(KeyEvent.VK_A);
+        robot.delay(80);
+        robot.keyRelease(KeyEvent.VK_A);
+        robot.delay(20);
+        robot.keyRelease(KeyEvent.VK_CONTROL);
+        robot.delay(100);
+
+        // STEP 2: Delete (hapus yang terselect)
+        robot.keyPress(KeyEvent.VK_DELETE);
+        robot.delay(50);
+        robot.keyRelease(KeyEvent.VK_DELETE);
+        robot.delay(150);
+
+        System.out.println("   ✓ Cleared multiline");
+    }
+
+    /**
+     * Input field SINGLE LINE dengan clear efisien
+     */
+    private void inputFieldSingleLine(Robot robot, String fieldName, String value, boolean clearFirst) {
+        System.out.println("📝 Field: " + fieldName);
+        System.out.println("   Value: " + value);
+
+        robot.delay(250);
+
+        // STEP 1: HAPUS field dengan Home→Shift+End→Delete
+        if (clearFirst) {
+            clearFieldSingleLine(robot);
+        }
+
+        // STEP 2: ISI field dengan paste
+        System.out.println("   📋 Pasting data...");
+
+        StringSelection stringSelection = new StringSelection(value);
+        Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
+        clipboard.setContents(stringSelection, null);
+
+        robot.delay(150);
+
+        // Paste dengan Ctrl+V
+        robot.keyPress(KeyEvent.VK_CONTROL);
+        robot.delay(20);
+        robot.keyPress(KeyEvent.VK_V);
+        robot.delay(60);
+        robot.keyRelease(KeyEvent.VK_V);
+        robot.delay(20);
+        robot.keyRelease(KeyEvent.VK_CONTROL);
+
+        robot.delay(250);
+        System.out.println("   ✓ Pasted");
+
+        // STEP 3: TAB
+        tabNext(robot);
+    }
+
+    /**
+     * Input field MULTILINE dengan Ctrl+A → Delete
+     */
+    private void inputFieldMultiline(Robot robot, String fieldName, String value) {
+        System.out.println("📝 Field: " + fieldName + " (MULTILINE)");
+        System.out.println("   Value length: " + value.length() + " chars");
+
+        robot.delay(250);
+
+        // STEP 1: HAPUS dengan Ctrl+A → Delete
+        clearFieldMultiline(robot);
+
+        // STEP 2: ISI field
+        System.out.println("   📋 Pasting multiline data...");
+
+        StringSelection stringSelection = new StringSelection(value);
+        Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
+        clipboard.setContents(stringSelection, null);
+
+        robot.delay(150);
+
+        robot.keyPress(KeyEvent.VK_CONTROL);
+        robot.delay(20);
+        robot.keyPress(KeyEvent.VK_V);
+        robot.delay(80);
+        robot.keyRelease(KeyEvent.VK_V);
+        robot.delay(20);
+        robot.keyRelease(KeyEvent.VK_CONTROL);
+
+        robot.delay(300);
+        System.out.println("   ✓ Pasted multiline");
+
+        // STEP 3: TAB
+        tabNext(robot);
+    }
+
+    /**
+     * Tab ke field berikutnya
+     */
+    private void tabNext(Robot robot) {
+        System.out.println("   ⇥ Tab to next field");
+        robot.delay(200);
+        robot.keyPress(KeyEvent.VK_TAB);
+        robot.delay(80);
+        robot.keyRelease(KeyEvent.VK_TAB);
+        robot.delay(300);
+    }
+
+    /**
+     * METHOD UTAMA - ISI DATA KE APLIKASI DR DROC
+     */
+    private void isiDataKeAplikasiDroc(JTable table, int selectedRow) {
+        try {
+            System.out.println("=== EXTRACT DATA DARI TABEL ===");
+
+            // Extract data dari tabel
+            String noOrder = table.getValueAt(selectedRow, 0).toString();
+            System.out.println("No. Order: " + noOrder);
+
+            // Parse No. RM dan Nama Pasien
+            String pasienInfo = table.getValueAt(selectedRow, 2).toString();
+            String[] parts = pasienInfo.split(" ", 2);
+            String noRM = parts[0];
+            String namaPasien = parts.length > 1 ? parts[1] : "";
+            System.out.println("No. RM: " + noRM);
+            System.out.println("Nama Pasien: " + namaPasien);
+
+            // Ambil data dari database
+            String jk = Sequel.cariIsi(
+                    "SELECT jk FROM pasien WHERE no_rkm_medis = ?",
+                    noRM
+            );
+            String tglLahir = Sequel.cariIsi(
+                    "SELECT tgl_lahir FROM pasien WHERE no_rkm_medis = ?",
+                    noRM
+            );
+
+            // Hitung umur
+            String umurTahun = Sequel.cariIsi(
+                    "SELECT TIMESTAMPDIFF(YEAR, tgl_lahir, CURDATE()) FROM pasien WHERE no_rkm_medis = ?",
+                    noRM
+            );
+            String umurBulan = Sequel.cariIsi(
+                    "SELECT TIMESTAMPDIFF(MONTH, tgl_lahir, CURDATE()) FROM pasien WHERE no_rkm_medis = ?",
+                    noRM
+            );
+            String umurHari = Sequel.cariIsi(
+                    "SELECT TIMESTAMPDIFF(DAY, tgl_lahir, CURDATE()) FROM pasien WHERE no_rkm_medis = ?",
+                    noRM
+            );
+
+            String kategoriUmur = "";
+            String umurDisplay = "";
+
+            int tahun = Integer.parseInt(umurTahun != null ? umurTahun : "0");
+            int bulan = Integer.parseInt(umurBulan != null ? umurBulan : "0");
+            int hari = Integer.parseInt(umurHari != null ? umurHari : "0");
+
+            if (tahun >= 1) {
+                kategoriUmur = "Y";
+                umurDisplay = umurTahun;
+            } else if (bulan >= 1) {
+                kategoriUmur = "M";
+                umurDisplay = umurBulan;
+            } else {
+                kategoriUmur = "D";
+                umurDisplay = umurHari;
+            }
+
+            String dokter = Sequel.cariIsi(
+                    "SELECT d.nm_dokter FROM dokter d " +
+                    "INNER JOIN permintaan_radiologi p ON d.kd_dokter = p.dokter_perujuk " +
+                    "WHERE p.noorder = ?",
+                    noOrder
+            );
+
+            if (dokter == null || dokter.trim().isEmpty() || dokter.equals("-")) {
+                dokter = Sequel.cariIsi(
+                        "SELECT d.nm_dokter FROM dokter d " +
+                        "INNER JOIN reg_periksa r ON d.kd_dokter = r.kd_dokter " +
+                        "WHERE r.no_rawat = (SELECT no_rawat FROM permintaan_radiologi WHERE noorder = ?)",
+                        noOrder
+                );
+            }
+
+            String informasiTambahan = Sequel.cariIsi(
+                    "SELECT informasi_tambahan FROM permintaan_radiologi WHERE noorder = ?",
+                    noOrder
+            );
+
+            String diagnosaKlinis = Sequel.cariIsi(
+                    "SELECT diagnosa_klinis FROM permintaan_radiologi WHERE noorder = ?", 
+                    noOrder
+            );
+
+            // Ambil nama perawatan
+            String namaPerawatan = "";
+            try {
+                PreparedStatement ps2 = koneksi.prepareStatement(
+                    "SELECT permintaan_pemeriksaan_radiologi.kd_jenis_prw, jns_perawatan_radiologi.nm_perawatan " +
+                    "FROM permintaan_pemeriksaan_radiologi INNER JOIN jns_perawatan_radiologi ON " +
+                    "permintaan_pemeriksaan_radiologi.kd_jenis_prw = jns_perawatan_radiologi.kd_jenis_prw " +
+                    "WHERE permintaan_pemeriksaan_radiologi.noorder = ?"
+                );
+                ps2.setString(1, noOrder);
+                ResultSet rs2 = ps2.executeQuery();
+
+                StringBuilder perawatanList = new StringBuilder();
+                while (rs2.next()) {
+                    if (perawatanList.length() > 0) {
+                        perawatanList.append(", ");
+                    }
+                    perawatanList.append(rs2.getString("nm_perawatan"));
+                }
+                namaPerawatan = perawatanList.toString();
+                rs2.close();
+                ps2.close();
+            } catch (Exception ex) {
+                System.err.println("Error ambil nama perawatan: " + ex.getMessage());
+            }
+
+            System.out.println("Nama Perawatan: " + namaPerawatan);
+
+            // Format patient comments
+            String patientComments = "";
+            if ((diagnosaKlinis != null && !diagnosaKlinis.trim().isEmpty()) ||
+                (informasiTambahan != null && !informasiTambahan.trim().isEmpty()) ||
+                (namaPerawatan != null && !namaPerawatan.trim().isEmpty())) {
+
+                StringBuilder comments = new StringBuilder();
+
+                if (namaPerawatan != null && !namaPerawatan.trim().isEmpty()) {
+                    comments.append("Pemeriksaan: ").append(namaPerawatan.trim());
+                }
+
+                if (diagnosaKlinis != null && !diagnosaKlinis.trim().isEmpty()) {
+                    if (comments.length() > 0) {
+                        comments.append(" | ");
+                    }
+                    comments.append("Diagnosa: ").append(diagnosaKlinis.trim());
+                }
+
+                if (informasiTambahan != null && !informasiTambahan.trim().isEmpty()) {
+                    if (comments.length() > 0) {
+                        comments.append(" | ");
+                    }
+                    comments.append("Info: ").append(informasiTambahan.trim());
+                }
+
+                patientComments = comments.toString();
+            }
+
+            // === SPLIT NAMA - FIXED ===
+            String[] namaParts = namaPasien.trim().split("\\s+");
+            String firstName = "";
+            String middleName = "";
+            String lastName = "";
+
+            boolean hasTitle = false;
+            int startIndex = 0;
+
+            if (namaParts.length > 0) {
+                String firstPart = namaParts[0].toUpperCase();
+                if (firstPart.matches("(TN|NY|AN|NN|SDR|TUAN|NYONYA|ANAK)\\.?")) {
+                    hasTitle = true;
+                    startIndex = 1;
+                }
+            }
+
+            int namaWordCount = namaParts.length - startIndex;
+
+            if (namaWordCount == 0) {
+                firstName = "";
+                middleName = "";
+                lastName = "";
+            } else if (namaWordCount == 1) {
+                firstName = namaParts[startIndex];
+                middleName = "";
+                lastName = "";
+            } else if (namaWordCount == 2) {
+                firstName = namaParts[startIndex];
+                middleName = "";
+                lastName = namaParts[startIndex + 1];
+            } else if (namaWordCount == 3) {
+                firstName = namaParts[startIndex];
+                middleName = namaParts[startIndex + 1];
+                lastName = namaParts[startIndex + 2];
+            } else if (namaWordCount > 3) {
+                firstName = namaParts[startIndex];
+                middleName = namaParts[startIndex + 1];
+
+                StringBuilder lastNameBuilder = new StringBuilder();
+                for (int i = startIndex + 2; i < namaParts.length; i++) {
+                    lastNameBuilder.append(namaParts[i]);
+                    if (i < namaParts.length - 1) {
+                        lastNameBuilder.append(" ");
+                    }
+                }
+                lastName = lastNameBuilder.toString();
+            }
+
+            System.out.println("First Name: " + firstName);
+            System.out.println("Middle Name: " + middleName);
+            System.out.println("Last Name: " + lastName);
+            System.out.println("Jenis Kelamin: " + jk);
+            System.out.println("Tanggal Lahir: " + tglLahir);
+            System.out.println("Umur: " + umurDisplay + " (" + kategoriUmur + ")");
+            System.out.println("Dokter: " + dokter);
+
+            // Format tanggal lahir
+            String formattedBirthDate = "";
+            if (tglLahir != null && !tglLahir.isEmpty()) {
+                String[] dateParts = tglLahir.split("-");
+                if (dateParts.length == 3) {
+                    formattedBirthDate = dateParts[2] + "/" + dateParts[1] + "/" + dateParts[0];
+                }
+            }
+
+            Robot robot = new Robot();
+            robot.setAutoDelay(50);
+
+            // Dialog Instruksi
+            JOptionPane.showMessageDialog(null, 
+                "════════════════════════════════════\n" +
+                "   ISI DATA KE DR DROC (AUTO)    \n" +
+                "════════════════════════════════════\n\n" +
+                "LANGKAH:\n" +
+                "1. Klik OK\n" +
+                "2. Buka DR Droc\n" +
+                "3. Klik field 'First Name'\n" +
+                "4. Tunggu 5 detik - jalan otomatis\n" +
+                "5. Jangan sentuh apapun!\n\n" +
+                "DATA:\n" +
+                "• " + firstName + " " + middleName + " " + lastName + "\n" +
+                "• RM: " + noRM + " | " + formattedBirthDate + "\n" +
+                "• Order: " + noOrder + "\n" +
+                "• Dr: " + dokter + "\n" +
+                "════════════════════════════════════",
+                "Instruksi", 
+                JOptionPane.INFORMATION_MESSAGE);
+
+            // Countdown
+            System.out.println("\n╔═══════════════════════════════════════════════╗");
+            System.out.println("║           COUNTDOWN DIMULAI!                  ║");
+            System.out.println("╚═══════════════════════════════════════════════╝\n");
+            System.out.println("⏰ CEPAT! Klik field 'First Name' di DR Droc sekarang!");
+            System.out.println("   Automasi akan dimulai dalam 5 detik...\n");
+
+            for (int i = 5; i >= 1; i--) {
+                System.out.println("   ⏳ " + i + " detik...");
+                Thread.sleep(1000);
+            }
+
+            System.out.println("\n╔═══════════════════════════════════════════════╗");
+            System.out.println("║   AUTOMASI DIMULAI - JANGAN SENTUH APAPUN!   ║");
+            System.out.println("╚═══════════════════════════════════════════════╝\n");
+
+            // === PENGISIAN FIELD ===
+
+            // FIELD 1: First Name
+            if (!firstName.isEmpty()) {
+                inputFieldSingleLine(robot, "First Name", firstName, true);
+            } else {
+                System.out.println("📝 Field: First Name");
+                clearFieldSingleLine(robot);
+                System.out.println("⊘ First Name kosong - hanya clear + tab");
+                tabNext(robot);
+            }
+
+            // FIELD 2: Middle Name
+            if (!middleName.isEmpty()) {
+                inputFieldSingleLine(robot, "Middle Name", middleName, true);
+            } else {
+                System.out.println("📝 Field: Middle Name");
+                clearFieldSingleLine(robot);
+                System.out.println("⊘ Middle Name kosong - hanya clear + tab");
+                tabNext(robot);
+            }
+
+            // FIELD 3: Last Name
+            if (!lastName.isEmpty()) {
+                inputFieldSingleLine(robot, "Last Name", lastName, true);
+            } else {
+                System.out.println("📝 Field: Last Name");
+                clearFieldSingleLine(robot);
+                System.out.println("⊘ Last Name kosong - hanya clear + tab");
+                tabNext(robot);
+            }
+
+            // FIELD 4: Patient ID
+            inputFieldSingleLine(robot, "Patient ID", noRM, true);
+
+            // FIELD 5: Birth Date
+            inputFieldSingleLine(robot, "Birth Date", formattedBirthDate, true);            
+
+            // FIELD 6-7: Age dan Age Category (auto calculate)
+            System.out.println("📝 Field: Age");
+            System.out.println("⊘ Age - auto calculated (skip)");
+            tabNext(robot);
+            System.out.println("📝 Field: Age Category");
+            System.out.println("⊘ Age Category - auto calculated (skip)");
+            tabNext(robot);
+
+            // FIELD 8: Accession No
+            inputFieldSingleLine(robot, "Accession No", noOrder, true);
+
+            // FIELD 9: Ref. Physician
+            if (!dokter.isEmpty() && !dokter.equals("-")) {
+                inputFieldSingleLine(robot, "Ref. Physician", dokter, true);
+            } else {
+                System.out.println("📝 Field: Ref. Physician");
+                clearFieldSingleLine(robot);
+                System.out.println("⊘ Ref. Physician kosong - hanya clear + tab");
+                tabNext(robot);
+            }
+
+            // FIELD 10: Study Comments (skip)
+            System.out.println("📝 Field: Study Comments");
+            System.out.println("⊘ Study Comments - skip");
+            tabNext(robot);
+
+            // FIELD 11: Patient Comments (MULTILINE - Ctrl+A → Delete)
+            if (!patientComments.isEmpty()) {
+                inputFieldMultiline(robot, "Patient Comments", patientComments);
+            } else {
+                System.out.println("📝 Field: Patient Comments");
+                clearFieldMultiline(robot);
+                System.out.println("⊘ Patient Comments kosong - hanya clear + tab");
+                tabNext(robot);
+            }
+
+            System.out.println("\n╔═══════════════════════════════════════════════╗");
+            System.out.println("║         ✓ AUTOMASI SELESAI!                  ║");
+            System.out.println("╚═══════════════════════════════════════════════╝\n");
+
+            JOptionPane.showMessageDialog(null, 
+                "════════════════════════════════════\n" +
+                "       ✓ DATA BERHASIL DIISI!\n" +
+                "════════════════════════════════════\n\n" +
+                "Silahkan cek di DR Droc dan\n" +
+                "sesuaikan jika perlu.\n\n" +
+                "════════════════════════════════════", 
+                "Sukses", 
+                JOptionPane.INFORMATION_MESSAGE);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.err.println("\n❌ ERROR: " + e.getMessage());
+            JOptionPane.showMessageDialog(null, 
+                "════════════════════════════════════\n" +
+                "          ❌ GAGAL ISI DATA!\n" +
+                "════════════════════════════════════\n\n" +
+                "Error: " + e.getMessage() + "\n\n" +
+                "TIPS:\n" +
+                "• DR Droc harus sudah terbuka\n" +
+                "• Klik field dalam waktu countdown\n" +
+                "• Jangan sentuh saat automasi jalan\n\n" +
+                "════════════════════════════════════",
+                "Error", 
+                JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private void isiDataKeAplikasiDroc2(JTable table, int selectedRow) {
+        try {
+            System.out.println("=== EXTRACT DATA DARI TABEL ===");
+
+            // Extract data dari tabel
+            String noOrder = table.getValueAt(selectedRow, 0).toString();
+            System.out.println("No. Order: " + noOrder);
+
+            // Parse No. RM dan Nama Pasien
+            String pasienInfo = table.getValueAt(selectedRow, 2).toString();
+            String[] parts = pasienInfo.split(" ", 2);
+            String noRM = parts[0];
+            String namaPasien = parts.length > 1 ? parts[1] : "";
+            System.out.println("No. RM: " + noRM);
+            System.out.println("Nama Pasien: " + namaPasien);
+
+            // Ambil data dari database
+            String jk = Sequel.cariIsi(
+                    "SELECT jk FROM pasien WHERE no_rkm_medis = ?",
+                    noRM
+            );
+            String tglLahir = Sequel.cariIsi(
+                    "SELECT tgl_lahir FROM pasien WHERE no_rkm_medis = ?",
+                    noRM
+            );
+
+            // Hitung umur
+            String umurTahun = Sequel.cariIsi(
+                    "SELECT TIMESTAMPDIFF(YEAR, tgl_lahir, CURDATE()) FROM pasien WHERE no_rkm_medis = ?",
+                    noRM
+            );
+            String umurBulan = Sequel.cariIsi(
+                    "SELECT TIMESTAMPDIFF(MONTH, tgl_lahir, CURDATE()) FROM pasien WHERE no_rkm_medis = ?",
+                    noRM
+            );
+            String umurHari = Sequel.cariIsi(
+                    "SELECT TIMESTAMPDIFF(DAY, tgl_lahir, CURDATE()) FROM pasien WHERE no_rkm_medis = ?",
+                    noRM
+            );
+
+            String kategoriUmur = "";
+            String umurDisplay = "";
+
+            int tahun = Integer.parseInt(umurTahun != null ? umurTahun : "0");
+            int bulan = Integer.parseInt(umurBulan != null ? umurBulan : "0");
+            int hari = Integer.parseInt(umurHari != null ? umurHari : "0");
+
+            if (tahun >= 1) {
+                kategoriUmur = "Y";
+                umurDisplay = umurTahun;
+            } else if (bulan >= 1) {
+                kategoriUmur = "M";
+                umurDisplay = umurBulan;
+            } else {
+                kategoriUmur = "D";
+                umurDisplay = umurHari;
+            }
+
+            String dokter = Sequel.cariIsi(
+                    "SELECT d.nm_dokter FROM dokter d " +
+                    "INNER JOIN permintaan_radiologi p ON d.kd_dokter = p.dokter_perujuk " +
+                    "WHERE p.noorder = ?",
+                    noOrder
+            );
+
+            if (dokter == null || dokter.trim().isEmpty() || dokter.equals("-")) {
+                dokter = Sequel.cariIsi(
+                        "SELECT d.nm_dokter FROM dokter d " +
+                        "INNER JOIN reg_periksa r ON d.kd_dokter = r.kd_dokter " +
+                        "WHERE r.no_rawat = (SELECT no_rawat FROM permintaan_radiologi WHERE noorder = ?)",
+                        noOrder
+                );
+            }
+
+            String informasiTambahan = Sequel.cariIsi(
+                    "SELECT informasi_tambahan FROM permintaan_radiologi WHERE noorder = ?",
+                    noOrder
+            );
+
+            String diagnosaKlinis = Sequel.cariIsi(
+                    "SELECT diagnosa_klinis FROM permintaan_radiologi WHERE noorder = ?", 
+                    noOrder
+            );
+
+            // Ambil nama perawatan
+            String namaPerawatan = "";
+            try {
+                PreparedStatement ps2 = koneksi.prepareStatement(
+                    "SELECT permintaan_pemeriksaan_radiologi.kd_jenis_prw, jns_perawatan_radiologi.nm_perawatan " +
+                    "FROM permintaan_pemeriksaan_radiologi INNER JOIN jns_perawatan_radiologi ON " +
+                    "permintaan_pemeriksaan_radiologi.kd_jenis_prw = jns_perawatan_radiologi.kd_jenis_prw " +
+                    "WHERE permintaan_pemeriksaan_radiologi.noorder = ?"
+                );
+                ps2.setString(1, noOrder);
+                ResultSet rs2 = ps2.executeQuery();
+
+                StringBuilder perawatanList = new StringBuilder();
+                while (rs2.next()) {
+                    if (perawatanList.length() > 0) {
+                        perawatanList.append(", ");
+                    }
+                    perawatanList.append(rs2.getString("nm_perawatan"));
+                }
+                namaPerawatan = perawatanList.toString();
+                rs2.close();
+                ps2.close();
+            } catch (Exception ex) {
+                System.err.println("Error ambil nama perawatan: " + ex.getMessage());
+            }
+
+            System.out.println("Nama Perawatan: " + namaPerawatan);
+
+            // Format patient comments
+            String patientComments = "";
+            if ((diagnosaKlinis != null && !diagnosaKlinis.trim().isEmpty()) ||
+                (informasiTambahan != null && !informasiTambahan.trim().isEmpty()) ||
+                (namaPerawatan != null && !namaPerawatan.trim().isEmpty())) {
+
+                StringBuilder comments = new StringBuilder();
+
+                if (namaPerawatan != null && !namaPerawatan.trim().isEmpty()) {
+                    comments.append("Pemeriksaan: ").append(namaPerawatan.trim());
+                }
+
+                if (diagnosaKlinis != null && !diagnosaKlinis.trim().isEmpty()) {
+                    if (comments.length() > 0) {
+                        comments.append(" | ");
+                    }
+                    comments.append("Diagnosa: ").append(diagnosaKlinis.trim());
+                }
+
+                if (informasiTambahan != null && !informasiTambahan.trim().isEmpty()) {
+                    if (comments.length() > 0) {
+                        comments.append(" | ");
+                    }
+                    comments.append("Info: ").append(informasiTambahan.trim());
+                }
+
+                patientComments = comments.toString();
+            }
+
+            // === SPLIT NAMA - FIXED ===
+            String[] namaParts = namaPasien.trim().split("\\s+");
+            String firstName = "";
+            String middleName = "";
+            String lastName = "";
+
+            boolean hasTitle = false;
+            int startIndex = 0;
+
+            if (namaParts.length > 0) {
+                String firstPart = namaParts[0].toUpperCase();
+                if (firstPart.matches("(TN|NY|AN|NN|SDR|TUAN|NYONYA|ANAK)\\.?")) {
+                    hasTitle = true;
+                    startIndex = 1;
+                }
+            }
+
+            int namaWordCount = namaParts.length - startIndex;
+
+            if (namaWordCount == 0) {
+                firstName = "";
+                middleName = "";
+                lastName = "";
+            } else if (namaWordCount == 1) {
+                firstName = namaParts[startIndex];
+                middleName = "";
+                lastName = "";
+            } else if (namaWordCount == 2) {
+                firstName = namaParts[startIndex];
+                middleName = "";
+                lastName = namaParts[startIndex + 1];
+            } else if (namaWordCount == 3) {
+                firstName = namaParts[startIndex];
+                middleName = namaParts[startIndex + 1];
+                lastName = namaParts[startIndex + 2];
+            } else if (namaWordCount > 3) {
+                firstName = namaParts[startIndex];
+                middleName = namaParts[startIndex + 1];
+
+                StringBuilder lastNameBuilder = new StringBuilder();
+                for (int i = startIndex + 2; i < namaParts.length; i++) {
+                    lastNameBuilder.append(namaParts[i]);
+                    if (i < namaParts.length - 1) {
+                        lastNameBuilder.append(" ");
+                    }
+                }
+                lastName = lastNameBuilder.toString();
+            }
+
+            System.out.println("First Name: " + firstName);
+            System.out.println("Middle Name: " + middleName);
+            System.out.println("Last Name: " + lastName);
+            System.out.println("Jenis Kelamin: " + jk);
+            System.out.println("Tanggal Lahir: " + tglLahir);
+            System.out.println("Umur: " + umurDisplay + " (" + kategoriUmur + ")");
+            System.out.println("Dokter: " + dokter);
+
+            // Format tanggal lahir
+            String formattedBirthDate = "";
+            if (tglLahir != null && !tglLahir.isEmpty()) {
+                String[] dateParts = tglLahir.split("-");
+                if (dateParts.length == 3) {
+                    String year = dateParts[0];
+                    String month = String.valueOf(Integer.parseInt(dateParts[1]));
+                    String day = dateParts[2];
+                    formattedBirthDate = month + "/" + day + "/" + year;
+                }
+            }
+
+            Robot robot = new Robot();
+            robot.setAutoDelay(50);
+
+            // Dialog Instruksi
+            JOptionPane.showMessageDialog(null, 
+                "════════════════════════════════════\n" +
+                "  ISI DATA 2 KE DR DROC (AUTO)    \n" +
+                "════════════════════════════════════\n\n" +
+                "LANGKAH:\n" +
+                "1. Klik OK\n" +
+                "2. Buka DR Droc\n" +
+                "3. Klik field 'First Name'\n" +
+                "4. Tunggu 5 detik - jalan otomatis\n" +
+                "5. Jangan sentuh apapun!\n\n" +
+                "DATA:\n" +
+                "• " + firstName + " " + middleName + " " + lastName + "\n" +
+                "• RM: " + noRM + " | " + formattedBirthDate + "\n" +
+                "• Order: " + noOrder + "\n" +
+                "• Dr: " + dokter + "\n" +
+                "════════════════════════════════════",
+                "Instruksi", 
+                JOptionPane.INFORMATION_MESSAGE);
+
+            // Countdown
+            System.out.println("\n╔═══════════════════════════════════════════════╗");
+            System.out.println("║           COUNTDOWN DIMULAI!                  ║");
+            System.out.println("╚═══════════════════════════════════════════════╝\n");
+            System.out.println("⏰ CEPAT! Klik field 'First Name' di DR Droc sekarang!");
+            System.out.println("   Automasi akan dimulai dalam 5 detik...\n");
+
+            for (int i = 5; i >= 1; i--) {
+                System.out.println("   ⏳ " + i + " detik...");
+                Thread.sleep(1000);
+            }
+
+            System.out.println("\n╔═══════════════════════════════════════════════╗");
+            System.out.println("║   AUTOMASI DIMULAI - JANGAN SENTUH APAPUN!   ║");
+            System.out.println("╚═══════════════════════════════════════════════╝\n");
+
+            // === PENGISIAN FIELD ===
+
+            // FIELD 1: First Name
+            if (!firstName.isEmpty()) {
+                inputFieldSingleLine(robot, "First Name", firstName, true);
+            } else {
+                System.out.println("📝 Field: First Name");
+                clearFieldSingleLine(robot);
+                System.out.println("⊘ First Name kosong - hanya clear + tab");
+                tabNext(robot);
+            }
+
+            // FIELD 2: Middle Name
+            if (!middleName.isEmpty()) {
+                inputFieldSingleLine(robot, "Middle Name", middleName, true);
+            } else {
+                System.out.println("📝 Field: Middle Name");
+                clearFieldSingleLine(robot);
+                System.out.println("⊘ Middle Name kosong - hanya clear + tab");
+                tabNext(robot);
+            }
+
+            // FIELD 3: Last Name
+            if (!lastName.isEmpty()) {
+                inputFieldSingleLine(robot, "Last Name", lastName, true);
+            } else {
+                System.out.println("📝 Field: Last Name");
+                clearFieldSingleLine(robot);
+                System.out.println("⊘ Last Name kosong - hanya clear + tab");
+                tabNext(robot);
+            }
+
+            // FIELD 4: Patient ID
+            inputFieldSingleLine(robot, "Patient ID", noRM, true);
+            
+            // FIELD 5: Ref. Physician
+            if (!dokter.isEmpty() && !dokter.equals("-")) {
+                inputFieldSingleLine(robot, "Ref. Physician", dokter, true);
+            } else {
+                System.out.println("📝 Field: Ref. Physician");
+                clearFieldSingleLine(robot);
+                System.out.println("⊘ Ref. Physician kosong - hanya clear + tab");
+                tabNext(robot);
+            }
+            
+            // FIELD 6: Birth Date
+            //inputFieldSingleLine(robot, "Birth Date", formattedBirthDate, true);
+            
+            // SESUDAH
+            System.out.println("📝 Field: Birth Date");
+            System.out.println("   Value: " + formattedBirthDate);
+            robot.delay(250);
+            clearFieldSingleLine(robot);
+            System.out.println("   ⌨️  Typing date: " + formattedBirthDate);
+            for (char c : formattedBirthDate.toCharArray()) {
+                if (c == '/') {
+                    robot.keyPress(KeyEvent.VK_SLASH);
+                    robot.keyRelease(KeyEvent.VK_SLASH);
+                } else {
+                    int keyCode = KeyEvent.getExtendedKeyCodeForChar(c);
+                    robot.keyPress(keyCode);
+                    robot.keyRelease(keyCode);
+                }
+                robot.delay(80);
+            }
+            System.out.println("   ✓ Date typed");
+            robot.delay(200);
+            tabNext(robot);
+
+            // FIELD 7-8: Age dan Age Category (auto calculate)
+            System.out.println("📝 Field: Age");
+            System.out.println("⊘ Age - auto calculated (skip)");
+            tabNext(robot);
+            System.out.println("📝 Field: Age Category");
+            System.out.println("⊘ Age Category - auto calculated (skip)");
+            tabNext(robot);
+
+            // FIELD 9: Accession No
+            inputFieldSingleLine(robot, "Accession No", noOrder, true);
+            
+            // FIELD 10: Study Comments (skip)
+            System.out.println("📝 Field: Study Comments");
+            System.out.println("⊘ Study Comments - skip");
+            tabNext(robot);
+            
+            // FIELD 11: Patient Comments (MULTILINE - Ctrl+A → Delete)
+            if (!patientComments.isEmpty()) {
+                inputFieldMultiline(robot, "Patient Comments", patientComments);
+            } else {
+                System.out.println("📝 Field: Patient Comments");
+                clearFieldMultiline(robot);
+                System.out.println("⊘ Patient Comments kosong - hanya clear + tab");
+                tabNext(robot);
+            }
+
+            System.out.println("\n╔═══════════════════════════════════════════════╗");
+            System.out.println("║         ✓ AUTOMASI SELESAI!                  ║");
+            System.out.println("╚═══════════════════════════════════════════════╝\n");
+
+            JOptionPane.showMessageDialog(null, 
+                "════════════════════════════════════\n" +
+                "       ✓ DATA BERHASIL DIISI!\n" +
+                "════════════════════════════════════\n\n" +
+                "Silahkan cek di DR Droc dan\n" +
+                "sesuaikan jika perlu.\n\n" +
+                "════════════════════════════════════", 
+                "Sukses", 
+                JOptionPane.INFORMATION_MESSAGE);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.err.println("\n❌ ERROR: " + e.getMessage());
+            JOptionPane.showMessageDialog(null, 
+                "════════════════════════════════════\n" +
+                "          ❌ GAGAL ISI DATA!\n" +
+                "════════════════════════════════════\n\n" +
+                "Error: " + e.getMessage() + "\n\n" +
+                "TIPS:\n" +
+                "• DR Droc harus sudah terbuka\n" +
+                "• Klik field dalam waktu countdown\n" +
+                "• Jangan sentuh saat automasi jalan\n\n" +
+                "════════════════════════════════════",
+                "Error", 
+                JOptionPane.ERROR_MESSAGE);
+        }
+    }
+            
+    // Method helper untuk kirim tanpa dialog dengan connection handling
+    private void kirimDataKeOrthancMWLSilent(JTable table, int selectedRow) throws Exception {
+        try {
+            // Extract data dari tabel
+            String noOrder = table.getValueAt(selectedRow, 0).toString();
+
+            // Parse No. RM dan Nama Pasien dari kolom
+            String pasienInfo = table.getValueAt(selectedRow, 2).toString();
+            String[] parts = pasienInfo.split(" ", 2);
+            String noRM = parts[0];
+            String namaPasien = parts.length > 1 ? parts[1] : "";
+
+            // Ambil data lain dari database
+            String jk = Sequel.cariIsi("SELECT jk FROM pasien WHERE no_rkm_medis = ?", noRM);
+            String tglLahir = Sequel.cariIsi("SELECT tgl_lahir FROM pasien WHERE no_rkm_medis = ?", noRM);
+
+            String tglReg = "";
+            String jamReg = "";
+            String namaPemeriksaanDariTabel = "";
+            String referringPhysician = "";
+
+            int columnCount = table.getColumnCount();
+
+            try {
+                if (columnCount == 18) {
+                    namaPemeriksaanDariTabel = table.getValueAt(selectedRow, 3).toString();
+                    tglReg = table.getValueAt(selectedRow, 4).toString();
+                    jamReg = table.getValueAt(selectedRow, 5).toString();
+                    referringPhysician = table.getValueAt(selectedRow, 12).toString();
+                } else {
+                    tglReg = table.getValueAt(selectedRow, 3).toString();
+                    jamReg = table.getValueAt(selectedRow, 4).toString();
+                    referringPhysician = table.getValueAt(selectedRow, 10).toString();
+                }
+            } catch (Exception e) {
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+                SimpleDateFormat sdfTime = new SimpleDateFormat("HH:mm:ss");
+                Date now = new Date();
+                tglReg = sdf.format(now);
+                jamReg = sdfTime.format(now);
+            }
+
+            // Ambil kode pemeriksaan dari database
+            String kodePemeriksaan = Sequel.cariIsi(
+                    "SELECT kd_jenis_prw FROM permintaan_pemeriksaan_radiologi WHERE noorder = ?",
+                    noOrder);
+
+            if ((kodePemeriksaan == null || kodePemeriksaan.trim().isEmpty()) && !namaPemeriksaanDariTabel.isEmpty()) {
+                kodePemeriksaan = Sequel.cariIsi(
+                        "SELECT kd_jenis_prw FROM jns_perawatan_radiologi WHERE nm_perawatan LIKE ? LIMIT 1",
+                        "%" + namaPemeriksaanDariTabel + "%");
+            }
+
+            if (kodePemeriksaan == null || kodePemeriksaan.trim().isEmpty()) {
+                kodePemeriksaan = "US001";
+            }
+
+            String namaPemeriksaan = "";
+            if (!namaPemeriksaanDariTabel.isEmpty()) {
+                namaPemeriksaan = namaPemeriksaanDariTabel;
+            } else {
+                namaPemeriksaan = Sequel.cariIsi(
+                        "SELECT nm_perawatan FROM jns_perawatan_radiologi WHERE kd_jenis_prw = ?",
+                        kodePemeriksaan);
+            }
+
+            // Logic Extract Modality from Table
+            String modalityFromTable = table.getValueAt(selectedRow, columnCount - 1).toString().trim();
+            String modalityCode = "";
+
+            if (!modalityFromTable.isEmpty()) {
+                // Use the first modality if multiple are present (e.g. "US, CR" -> "US")
+                if (modalityFromTable.contains(",")) {
+                    modalityCode = modalityFromTable.split(",")[0].trim();
+                } else {
+                    modalityCode = modalityFromTable;
+                }
+            } else {
+                if (kodePemeriksaan.length() >= 2) {
+                    modalityCode = kodePemeriksaan.substring(0, 2).toUpperCase();
+                } else if (kodePemeriksaan.length() == 1) {
+                    modalityCode = kodePemeriksaan.toUpperCase();
+                } else {
+                    modalityCode = "CR";
+                }
+            }
+
+            // Kirim ke Orthanc MWL (tanpa dialog)
+            kirimKeOrthancMWLSilent(
+                    noOrder,
+                    noRM,
+                    namaPasien,
+                    tglLahir,
+                    jk,
+                    "US",
+                    tglReg,
+                    jamReg,
+                    namaPemeriksaan,
+                    kodePemeriksaan,
+                    referringPhysician);
+
+        } catch (Exception e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+
+    // Method untuk kirimKeOrthancMWLSilent
+    private void kirimKeOrthancMWLSilent(
+            String noOrder,
+            String noRM,
+            String namaPasien,
+            String tglLahir,
+            String jenisKelamin,
+            String modalityCode,
+            String tglPemeriksaan,
+            String jamPemeriksaan,
+            String namaPemeriksaan,
+            String kodePemeriksaan,
+            String referringPhysician) throws Exception {
+
+        String patientName = namaPasien.toUpperCase();
+        String birthDate = tglLahir;
+        String sex = jenisKelamin.equalsIgnoreCase("L") ? "M" : "F";
+        String scheduledDate = tglPemeriksaan;
+        String scheduledTime = jamPemeriksaan;
+        String accessionNumber = noOrder;
+
+        String modality = modalityCode.toUpperCase();
+        if (modality.length() > 2) {
+            modality = modality.substring(0, 2);
+        }
+
+        String scheduledAET = getAETitleFromModality(modality);
+        String procedureDescription = namaPemeriksaan;
+
+        String jsonPayload = "{"
+                + "\"patient_id\":\"" + noRM + "\","
+                + "\"patient_name\":\"" + patientName + "\","
+                + "\"birth_date\":\"" + birthDate + "\","
+                + "\"sex\":\"" + sex + "\","
+                + "\"accession_number\":\"" + accessionNumber + "\","
+                + "\"modality\":\"" + modality + "\","
+                + "\"scheduled_date\":\"" + scheduledDate + "\","
+                + "\"scheduled_time\":\"" + scheduledTime + "\","
+                + "\"scheduled_station_ae_title\":\"" + scheduledAET + "\","
+                + "\"referring_physician\":\"" + referringPhysician + "\","
+                + "\"procedure_description\":\"" + procedureDescription + "\""
+                + "}";
+
+        String targetUrl = MWL_API_URL + "/api/v1/worklists/simrs";
+
+        try {
+            java.net.URL url = new java.net.URL(targetUrl);
+            java.net.HttpURLConnection connection = (java.net.HttpURLConnection) url.openConnection();
+
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(5000);  // 5 detik
+            connection.setReadTimeout(10000);    // 10 detik
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json");
+
+            if (MWL_API_USERNAME != null && !MWL_API_USERNAME.isEmpty()) {
+                String auth = MWL_API_USERNAME + ":" + MWL_API_PASSWORD;
+                String encodedAuth = java.util.Base64.getEncoder().encodeToString(auth.getBytes());
+                connection.setRequestProperty("Authorization", "Basic " + encodedAuth);
+            }
+
+            // Kirim data
+            try (java.io.OutputStream os = connection.getOutputStream()) {
+                byte[] input = jsonPayload.getBytes("utf-8");
+                os.write(input, 0, input.length);
+            }
+
+            int responseCode = connection.getResponseCode();
+
+            if (responseCode >= 200 && responseCode < 300) {
+                java.io.BufferedReader br = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(connection.getInputStream(), "utf-8"));
+                StringBuilder response = new StringBuilder();
+                String responseLine;
+                while ((responseLine = br.readLine()) != null) {
+                    response.append(responseLine.trim());
+                }
+                br.close();
+
+                com.fasterxml.jackson.databind.JsonNode root = mapper.readTree(response.toString());
+                boolean success = root.path("success").asBoolean();
+                String message = root.path("message").asText();
+
+                if (!success) {
+                    throw new Exception("API Error: " + message);
+                }
+            } else {
+                throw new Exception("HTTP " + responseCode + ": " + connection.getResponseMessage());
+            }
+
+            connection.disconnect();
+
+        } catch (java.net.SocketTimeoutException e) {
+            throw new Exception("Timeout - Server tidak merespon");
+        } catch (java.net.ConnectException e) {
+            throw new Exception("Connection refused - Server tidak aktif");
+        } catch (java.net.UnknownHostException e) {
+            throw new Exception("Unknown host: " + e.getMessage());
+        } catch (java.io.IOException e) {
+            throw new Exception("Network error: " + e.getMessage());
+        }
+    }
+
+    private String getAETitleFromModality(String modality) {
+        // Sesuaikan dengan konfigurasi modalitas di Orthanc
+        switch (modality.toUpperCase()) {
+            case "US":
+                return "CS04"; // USG CS04
+            case "CR":
+            case "DX":
+                return "XRAY"; // X-Ray
+            case "CT":
+                return "CT_SCANNER";
+            case "MR":
+                return "MRI_SCANNER";
+            case "MG":
+                return "MAMMO";
+            case "XA":
+                return "CATHLAB";
+            default:
+                // Query dari database mapping - check for multiple devices
+                try {
+                return selectDeviceAET(modality);
+            } catch (Exception e) {
+                System.out.println(
+                        "INFO: Table mapping_modality_radiologi tidak ada atau error query, menggunakan modality code sebagai AET: "
+                        + modality);
+            }
+            // Fallback: gunakan modality code sebagai AET
+            return modality;
+        }
+    }
+
+    private String selectDeviceAET(String modality) throws Exception {
+        // Query untuk cek apakah ada multiple device untuk modality ini
+        String countQuery = "SELECT COUNT(*) as count FROM mapping_modality_radiologi WHERE modality_code = ? AND active = 1";
+        String count = Sequel.cariIsi(countQuery, modality);
+
+        int deviceCount = Integer.parseInt(count != null ? count : "0");
+
+        if (deviceCount == 0) {
+            return modality; // Fallback ke modality code
+        } else if (deviceCount == 1) {
+            // Hanya satu device, ambil langsung
+            String aet = Sequel.cariIsi(
+                    "SELECT scheduled_aet FROM mapping_modality_radiologi WHERE modality_code = ? AND active = 1",
+                    modality);
+            return aet != null ? aet : modality;
+        } else {
+            // Multiple devices, tampilkan dialog pilihan
+            return showDeviceSelectionDialog(modality);
+        }
+    }
+
+    private String showDeviceSelectionDialog(String modality) throws Exception {
+        java.util.List<String[]> devices = new java.util.ArrayList<>();
+
+        // Query semua device untuk modality ini
+        String query = "SELECT device_code, scheduled_aet, station_name, location, is_default "
+                + "FROM mapping_modality_radiologi "
+                + "WHERE modality_code = ? AND active = 1 "
+                + "ORDER BY is_default DESC, priority ASC, station_name ASC";
+
+        java.sql.Connection conn = koneksiDB.condb();
+        java.sql.PreparedStatement ps = conn.prepareStatement(query);
+        ps.setString(1, modality);
+        java.sql.ResultSet rs = ps.executeQuery();
+
+        String defaultAET = null;
+        while (rs.next()) {
+            String deviceCode = rs.getString("device_code");
+            String scheduledAET = rs.getString("scheduled_aet");
+            String stationName = rs.getString("station_name");
+            String location = rs.getString("location");
+            boolean isDefault = rs.getBoolean("is_default");
+
+            String displayName = stationName + " (" + location + ")";
+            devices.add(new String[]{deviceCode, scheduledAET, displayName});
+
+            if (isDefault) {
+                defaultAET = scheduledAET;
+            }
+        }
+        rs.close();
+        ps.close();
+        conn.close();
+
+        if (devices.isEmpty()) {
+            return modality; // Fallback
+        }
+
+        // Jika hanya ada device default, gunakan langsung
+        if (defaultAET != null && devices.size() == 1) {
+            return defaultAET;
+        }
+
+        // Tampilkan dialog pemilihan
+        String[] options = devices.stream()
+                .map(device -> device[2]) // displayName
+                .toArray(String[]::new);
+
+        int selectedIndex = javax.swing.JOptionPane.showOptionDialog(
+                this,
+                "Pilih perangkat " + modality + " untuk pemeriksaan:",
+                "Pilih Perangkat Radiologi",
+                javax.swing.JOptionPane.DEFAULT_OPTION,
+                javax.swing.JOptionPane.QUESTION_MESSAGE,
+                null,
+                options,
+                options[0] // Default ke option pertama
+        );
+
+        if (selectedIndex >= 0 && selectedIndex < devices.size()) {
+            return devices.get(selectedIndex)[1]; // scheduled_aet
+        } else {
+            // User cancel atau error, gunakan default jika ada
+            return defaultAET != null ? defaultAET : modality;
+        }
+    }
+    
+    private org.springframework.web.client.RestTemplate createRestTemplateWithTimeout(int connectTimeout, int readTimeout) {
+        org.springframework.http.client.SimpleClientHttpRequestFactory requestFactory = 
+            new org.springframework.http.client.SimpleClientHttpRequestFactory();
+
+        // [juli] tahap 4: setBufferRequestBody dihapus di Spring 7; buffer dilakukan
+        // BufferingClientHttpRequestFactory di bawah (perilaku sama: Content-Length dikirim)
+
+        // Set timeout menggunakan reflection untuk kompatibilitas
+        try {
+            // Coba dengan int (Spring versi lama)
+            try {
+                java.lang.reflect.Method connectMethod = requestFactory.getClass()
+                    .getDeclaredMethod("setConnectTimeout", int.class);
+                connectMethod.invoke(requestFactory, connectTimeout);
+
+                java.lang.reflect.Method readMethod = requestFactory.getClass()
+                    .getDeclaredMethod("setReadTimeout", int.class);
+                readMethod.invoke(requestFactory, readTimeout);
+
+                System.out.println("✓ Timeout configured: connect=" + connectTimeout + "ms, read=" + readTimeout + "ms");
+
+            } catch (NoSuchMethodException e1) {
+                // Coba dengan Duration (Spring versi baru)
+                java.lang.reflect.Method connectMethod = requestFactory.getClass()
+                    .getDeclaredMethod("setConnectTimeout", java.time.Duration.class);
+                connectMethod.invoke(requestFactory, java.time.Duration.ofMillis(connectTimeout));
+
+                java.lang.reflect.Method readMethod = requestFactory.getClass()
+                    .getDeclaredMethod("setReadTimeout", java.time.Duration.class);
+                readMethod.invoke(requestFactory, java.time.Duration.ofMillis(readTimeout));
+
+                System.out.println("✓ Timeout configured (Duration): connect=" + connectTimeout + "ms, read=" + readTimeout + "ms");
+            }
+        } catch (Exception e) {
+            System.err.println("⚠ Warning: Could not set timeout - " + e.getMessage());
+            System.err.println("  Using default timeout settings");
+        }
+
+        org.springframework.web.client.RestTemplate restTemplate = new org.springframework.web.client.RestTemplate();
+        restTemplate.setRequestFactory(new org.springframework.http.client.BufferingClientHttpRequestFactory(requestFactory));
+
+        return restTemplate;
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
+    }
+    
+
 }

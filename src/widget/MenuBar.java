@@ -1,70 +1,71 @@
-/*
- * To change this template, choose Tools | Templates
- * and open the template in the editor.
- */
-
 package widget;
 
 import java.awt.Color;
-import java.awt.GradientPaint;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import javax.swing.BorderFactory;
 import javax.swing.JMenuBar;
+import javax.swing.UIManager;
 
 /**
- *
+ * MenuBar yang mengikuti tampilan sistem operasi.
+ * 
  * @author dosen
  */
 public class MenuBar extends JMenuBar {
     private static final long serialVersionUID = 1L;
     private BufferedImage gradientImage;
-    private BufferedImage ligthImage;
-    private final Color light = new Color(1F, 1F, 0.9F, 0.25F);
-    private final Color dark = new Color(1F, 1F, 0.9F, 0.25F);
-    private final Color black = new Color(225,61,142);
-    private final Color warna = new Color(225,61,142);
 
     public MenuBar() {
         super();
-        setBorder(BorderFactory.createEmptyBorder(5, 6,6, 6));
+        setBorder(BorderFactory.createEmptyBorder(5, 6, 6, 6));
+        setFont(getSystemFont()); // Atur font sesuai dengan sistem operasi
     }
 
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         setUpGradientImage();
-        setUpLigthImage();
+
         if (isOpaque()) {
             g.drawImage(gradientImage, 0, 0, getWidth(), getHeight(), null);
-            g.drawImage(ligthImage, 0, 0, getWidth(), getHeight() / 2, null);
         }
     }
 
     private void setUpGradientImage() {
         gradientImage = new BufferedImage(1, getHeight(), BufferedImage.TYPE_INT_ARGB);
-
-        GradientPaint paint = new GradientPaint(0, 0, warna, 0, getHeight(), black);
-
         Graphics2D g = (Graphics2D) gradientImage.getGraphics();
+
+        // Menggunakan satu warna untuk latar belakang (kode RGB [0, 156, 215])
+        Color menuColor = new Color(183, 177, 242); // Kode RGB yang diinginkan
+
+        // Menggunakan warna yang ditentukan
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setPaint(paint);
+        g.setColor(menuColor);
         g.fillRect(0, 0, 1, getHeight());
         g.dispose();
     }
 
-    private void setUpLigthImage() {
-        ligthImage = new BufferedImage(1, getHeight() / 2, BufferedImage.TYPE_INT_ARGB);
+    /**
+     * Method untuk mendapatkan font yang sesuai dengan sistem operasi.
+     */
+    private Font getSystemFont() {
+        // Mendapatkan font dari UIManager berdasarkan sistem operasi
+        String lookAndFeel = UIManager.getSystemLookAndFeelClassName();
+        Font systemFont;
 
-        GradientPaint paint = new GradientPaint(0, 0, light, 0, getHeight(), dark);
+        // Mengatur font berdasarkan Look and Feel
+        if (lookAndFeel.contains("Windows")) {
+            systemFont = new Font("Segoe UI", Font.PLAIN, 12); // Font untuk Windows
+        } else if (lookAndFeel.contains("Mac")) {
+            systemFont = new Font("Lucida Grande", Font.PLAIN, 12); // Font untuk Mac
+        } else {
+            systemFont = new Font("Tahoma", Font.PLAIN, 12); // Font default untuk sistem lain
+        }
 
-        Graphics2D g = (Graphics2D) ligthImage.getGraphics();
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setPaint(paint);
-        g.fillRect(0, 0, 1, getHeight() / 2);
-        g.dispose();
+        return systemFont;
     }
-
 }

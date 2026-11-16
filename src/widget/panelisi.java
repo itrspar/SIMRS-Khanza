@@ -67,8 +67,18 @@ public class panelisi extends JPanel{
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            setUpGradient();
-            g2.drawImage(gradientImage, 0, 0, getWidth(), getHeight(), null);
+            // [juli] Jalur cepat: warna atas = bawah (tema kita) cukup diisi datar, tanpa membuat gambar gradasi baru tiap kali digambar.
+            if (warnaAtas.equals(warnaBawah)) {
+                g2.setColor(warnaAtas);
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                if (Math.min(warnaAtas.getRed(), Math.min(warnaAtas.getGreen(), warnaAtas.getBlue())) >= 250) {
+                    g2.dispose();   // kilap putih tipis tak terlihat di atas warna sangat terang
+                    return;
+                }
+            } else {
+                setUpGradient();
+                g2.drawImage(gradientImage, 0, 0, getWidth(), getHeight(), null);
+            }
 
             int width = getWidth();
             int height = getHeight() * 1 / 200;
@@ -76,7 +86,6 @@ public class panelisi extends JPanel{
             Color light = new Color(1F, 1F, 1F, 0.5F);
             Color dark = new Color(1F, 1F, 1F, 0.0F);
 
-            createImageCache();
 
             GradientPaint paint = new GradientPaint(0, 0, light, 0, height, dark);
             GeneralPath path = new GeneralPath();

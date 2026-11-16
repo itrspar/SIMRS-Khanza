@@ -1,8 +1,3 @@
-/*
- * To change this template, choose Tools | Templates
- * and open the template in the editor.
- */
-
 package widget;
 
 import java.awt.Color;
@@ -13,21 +8,21 @@ import java.awt.RenderingHints;
 import java.awt.geom.GeneralPath;
 import java.awt.image.BufferedImage;
 import javax.swing.JPanel;
+import javax.swing.UIManager;
 
 /**
- *
+ * Panel yang mengikuti tampilan sistem operasi Windows.
+ * 
  * @author dosen
  */
 public class Panel extends JPanel {
 
     private static final long serialVersionUID = -1;
     private BufferedImage gradientImage;
-    private final Color black = new Color(30,30,0);
-    private final Color warna = new Color(80,80,0);
 
     public Panel() {
         super();
-        //this.setBorder(javax.swing.BorderFactory.createLineBorder(new Color(50,60,70)));
+        // this.setBorder(javax.swing.BorderFactory.createLineBorder(new Color(50,60,70)));
     }
 
     @Override
@@ -37,7 +32,7 @@ public class Panel extends JPanel {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            setUpGradient();
+            setUpGradient(g2);
             g2.drawImage(gradientImage, 0, 0, getWidth(), getHeight(), null);
 
             int width = getWidth();
@@ -71,16 +66,19 @@ public class Panel extends JPanel {
         }
     }
 
-    private void setUpGradient() {
+    private void setUpGradient(Graphics2D g2) {
         gradientImage = new BufferedImage(1, getHeight(), BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g2 = (Graphics2D) gradientImage.getGraphics();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Graphics2D g2Image = (Graphics2D) gradientImage.getGraphics();
+        g2Image.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        GradientPaint paint = new GradientPaint(0, 0, black, 0, getHeight(), warna);
+        // Mengambil warna dari UIManager untuk mengikuti tampilan Windows
+        Color topColor = UIManager.getColor("Panel.background");
+        Color bottomColor = UIManager.getColor("Panel.foreground");
 
-        g2.setPaint(paint);
-        g2.fillRect(0, 0, 1, getHeight());
-        g2.dispose();
+        GradientPaint paint = new GradientPaint(0, 0, topColor, 0, getHeight(), bottomColor);
+
+        g2Image.setPaint(paint);
+        g2Image.fillRect(0, 0, 1, getHeight());
+        g2Image.dispose();
     }
-
 }

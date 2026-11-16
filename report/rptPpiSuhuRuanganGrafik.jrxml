@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio version 6.8.0.final using JasperReports Library version 6.8.0-2ed8dfabb690ff337a5797129f2cd92902b0c87b  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="rptPpiSuhuRuanganGrafik" pageWidth="842" pageHeight="595" orientation="Landscape" columnWidth="812" leftMargin="15" rightMargin="15" topMargin="15" bottomMargin="15" uuid="8e2f4a61-9c3b-4d7e-a512-6f8b0c1d2e3f">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="com.jaspersoft.studio.unit." value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.pageHeight" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.pageWidth" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.topMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.bottomMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.leftMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.rightMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.columnWidth" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.columnSpacing" value="pixel"/>
+	<parameter name="namars" class="java.lang.String"/>
+	<parameter name="alamatrs" class="java.lang.String"/>
+	<parameter name="kotars" class="java.lang.String"/>
+	<parameter name="propinsirs" class="java.lang.String"/>
+	<parameter name="kontakrs" class="java.lang.String"/>
+	<parameter name="emailrs" class="java.lang.String"/>
+	<parameter name="logo" class="java.io.InputStream"/>
+	<parameter name="namapt" class="java.lang.String"/>
+	<queryString>
+		<![CDATA[SELECT p.nip, COALESCE(pt.nama,'') AS nama, p.tanggal, p.kategori,
+                        p.id_ruang, COALESCE(r.nama_ruang,'') AS ruangan, p.suhu, p.kelembaban, COALESCE(p.keterangan,'') AS keterangan
+                 FROM   ppi_suhu_ruangan p
+                 LEFT JOIN petugas pt ON p.nip = pt.nip
+                 LEFT JOIN ruang_audit_kepatuhan r ON p.id_ruang = r.id_ruang
+                 ORDER BY p.tanggal]]>
+	</queryString>
+	<field name="nip" class="java.lang.String"/>
+	<field name="nama" class="java.lang.String"/>
+	<field name="tanggal" class="java.sql.Timestamp"/>
+	<field name="kategori" class="java.lang.String"/>
+	<field name="ruangan" class="java.lang.String"/>
+	<field name="suhu" class="java.lang.Double"/>
+	<field name="kelembaban" class="java.lang.Double"/>
+	<field name="keterangan" class="java.lang.String"/>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<title>
+		<band height="102" splitType="Stretch">
+			<staticText>
+				<reportElement x="69" y="81" width="672" height="20" uuid="5f9ab1d8-6dac-4e4f-bc89-3a5c7d8e9f0a"/>
+				<textElement textAlignment="Center">
+					<font fontName="Tahoma" size="11" isBold="true"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[GRAFIK PEMANTAUAN SUHU RUANGAN]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="654" y="20" width="137" height="15" uuid="1e76f3e8-d469-4429-9bfe-5331a6d2d6ad"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{alamatrs}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="654" y="42" width="137" height="18" uuid="93200b29-eb12-4f61-be8f-63ee54d5e7a5"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA["E-mail : "+$P{emailrs}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="654" y="6" width="137" height="15" forecolor="#000000" backcolor="#00FF00" uuid="ca6eb1e2-8664-4b3d-9b7a-19ecf75b17d0"/>
+				<textElement textAlignment="Left" verticalAlignment="Bottom">
+					<font fontName="Tahoma" size="9" isBold="true" isItalic="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true">
+				<reportElement x="85" y="27" width="399" height="26" uuid="e0d29f27-b7d2-4c08-82a9-b11977e26117"/>
+				<textElement>
+					<font fontName="Tahoma" size="14" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="654" y="31" width="137" height="19" uuid="b70aa139-0966-4530-bb37-2a79f724327d"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
+			</textField>
+			<image scaleImage="FillFrame" onErrorType="Blank">
+				<reportElement x="12" y="5" width="70" height="70" uuid="6546950a-5436-4965-a65f-5c616187f3eb"/>
+				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
+			</image>
+			<textField>
+				<reportElement x="654" y="54" width="137" height="18" uuid="659a9b2e-ce66-423d-a189-898e2a1a6227"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{kontakrs}]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement x="5" y="76" width="798" height="1" uuid="616970ef-83a3-4932-a29a-a84cd93adaae"/>
+				<graphicElement>
+					<pen lineWidth="2.0" lineStyle="Double"/>
+				</graphicElement>
+			</line>
+		</band>
+	</title>
+	<detail>
+		<band splitType="Stretch"/>
+	</detail>
+	<pageFooter>
+		<band height="26" splitType="Stretch">
+			<line>
+				<reportElement x="4" y="0" width="802" height="1" uuid="6a0bc2e9-7ebd-4f5a-cd90-4b6d8e9f0a1b"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<textField pattern="" isBlankWhenNull="false">
+				<reportElement x="9" y="6" width="209" height="11" uuid="7b1cd3fa-8fce-4a6b-de01-5c7e9f0a1b2c"/>
+				<textElement>
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new Date()]]></textFieldExpression>
+			</textField>
+			<textField pattern="" isBlankWhenNull="false">
+				<reportElement x="597" y="6" width="170" height="11" uuid="8c2de40b-9adf-4b7c-ef12-6d8f0a1b2c3d"/>
+				<textElement textAlignment="Right">
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA["Page " + $V{PAGE_NUMBER} + " of "]]></textFieldExpression>
+			</textField>
+			<textField evaluationTime="Report" pattern="" isBlankWhenNull="false">
+				<reportElement x="767" y="6" width="34" height="11" uuid="9d3ef51c-0bea-4c8d-fa23-7e9a1b2c3d4e"/>
+				<textElement>
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA["" + $V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement x="4" y="23" width="802" height="1" uuid="0e4fa62d-1cfb-4d9e-ab34-8f0b2c3d4e5f"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+		</band>
+	</pageFooter>
+	<summary>
+		<band height="430" splitType="Prevent">
+			<lineChart>
+				<chart isShowLegend="true" evaluationTime="Report">
+					<reportElement x="12" y="0" width="794" height="430" uuid="1f5ab73e-2dac-4e0f-bc45-9a1c3d4e5f6a"/>
+					<chartTitle position="Top" color="#444444">
+						<font fontName="Tahoma" size="9"/>
+						<titleExpression><![CDATA["Rentang normal: suhu 20°C – 26°C, kelembaban 40% – 60%  |  Kategori: (P)=Pagi  (S)=Siang  (M)=Malam"]]></titleExpression>
+					</chartTitle>
+					<chartSubtitle/>
+					<chartLegend position="Bottom">
+						<font fontName="Tahoma" size="9"/>
+					</chartLegend>
+				</chart>
+				<categoryDataset>
+					<categorySeries>
+						<seriesExpression><![CDATA["Suhu (°C)"]]></seriesExpression>
+						<categoryExpression><![CDATA[new java.text.SimpleDateFormat("dd/MM HH:mm").format($F{tanggal}) + " (" + ($F{kategori} != null && $F{kategori}.length() > 0 ? $F{kategori}.substring(0,1).toUpperCase() : "-") + ")"]]></categoryExpression>
+						<valueExpression><![CDATA[$F{suhu}]]></valueExpression>
+						<labelExpression><![CDATA[new java.text.DecimalFormat("#.#").format($F{suhu}) + "°C"]]></labelExpression>
+					</categorySeries>
+					<categorySeries>
+						<seriesExpression><![CDATA["Kelembaban (%)"]]></seriesExpression>
+						<categoryExpression><![CDATA[new java.text.SimpleDateFormat("dd/MM HH:mm").format($F{tanggal}) + " (" + ($F{kategori} != null && $F{kategori}.length() > 0 ? $F{kategori}.substring(0,1).toUpperCase() : "-") + ")"]]></categoryExpression>
+						<valueExpression><![CDATA[$F{kelembaban}]]></valueExpression>
+						<labelExpression><![CDATA[new java.text.DecimalFormat("#.#").format($F{kelembaban}) + "%"]]></labelExpression>
+					</categorySeries>
+				</categoryDataset>
+				<linePlot isShowLines="true" isShowShapes="true">
+					<plot>
+						<seriesColor seriesOrder="0" color="#00468A"/>
+						<seriesColor seriesOrder="1" color="#228B22"/>
+					</plot>
+					<categoryAxisFormat>
+						<axisFormat/>
+					</categoryAxisFormat>
+					<valueAxisLabelExpression><![CDATA["Suhu (°C) / Kelembaban (%)"]]></valueAxisLabelExpression>
+					<valueAxisFormat>
+						<axisFormat>
+							<labelFont>
+								<font fontName="Tahoma" size="9" isBold="true"/>
+							</labelFont>
+							<tickLabelFont>
+								<font fontName="Tahoma" size="8"/>
+							</tickLabelFont>
+						</axisFormat>
+					</valueAxisFormat>
+				</linePlot>
+			</lineChart>
+		</band>
+	</summary>
+</jasperReport>

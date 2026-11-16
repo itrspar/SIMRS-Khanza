@@ -44,7 +44,7 @@ public class ApiLICA {
     private JsonNode root;
     private sekuel Sequel=new sekuel();
     private JsonNode response;
-    private ObjectMapper mapper = new ObjectMapper();
+    private ObjectMapper mapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
     private int i=0;
     
     public ApiLICA(){
@@ -302,7 +302,7 @@ public class ApiLICA {
         SSLSocketFactory sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
         Scheme scheme=new Scheme("https",443,sslFactory);
         HttpComponentsClientHttpRequestFactory factory=new HttpComponentsClientHttpRequestFactory();
-        factory.getHttpClient().getConnectionManager().getSchemeRegistry().register(scheme);
+        factory.setHttpClient(fungsi.KlienHttp.percayaSemua(sslContext));
         return new RestTemplate(factory);
     }
     

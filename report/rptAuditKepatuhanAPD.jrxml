@@ -17,6 +17,7 @@
 	<property name="com.jaspersoft.studio.unit.columnWidth" value="cm"/>
 	<property name="com.jaspersoft.studio.unit.columnSpacing" value="cm"/>
 	<parameter name="namars" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<parameter name="alamatrs" class="java.lang.String"/>
 	<parameter name="kotars" class="java.lang.String"/>
 	<parameter name="propinsirs" class="java.lang.String"/>
@@ -25,7 +26,7 @@
 	<parameter name="logo" class="java.io.InputStream"/>
 	<queryString>
 		<![CDATA[select audit_kepatuhan_apd.nik,pegawai.nama,pegawai.jbtn,audit_kepatuhan_apd.tindakan,audit_kepatuhan_apd.tanggal,audit_kepatuhan_apd.topi,
-audit_kepatuhan_apd.masker,audit_kepatuhan_apd.kacamata,audit_kepatuhan_apd.sarungtangan,audit_kepatuhan_apd.apron,audit_kepatuhan_apd.sepatu 
+audit_kepatuhan_apd.masker,audit_kepatuhan_apd.kacamata,audit_kepatuhan_apd.sarungtangan,audit_kepatuhan_apd.apron,audit_kepatuhan_apd.sepatu
 from audit_kepatuhan_apd inner join pegawai on audit_kepatuhan_apd.nik=pegawai.nik]]>
 	</queryString>
 	<field name="nik" class="java.lang.String">
@@ -92,83 +93,101 @@ from audit_kepatuhan_apd inner join pegawai on audit_kepatuhan_apd.nik=pegawai.n
 		<property name="com.jaspersoft.studio.field.tree.path" value="audit_kepatuhan_apd"/>
 		<fieldDescription><![CDATA[]]></fieldDescription>
 	</field>
-	<variable name="ttlpenilaian" class="java.lang.String" calculation="Sum">
-		<variableExpression><![CDATA[(((Double.parseDouble($F{topi}.replaceAll("Ya","1").replaceAll("Tidak","0"))+
-Double.parseDouble($F{masker}.replaceAll("Ya","1").replaceAll("Tidak","0"))+
-Double.parseDouble($F{kacamata}.replaceAll("Ya","1").replaceAll("Tidak","0"))+
-Double.parseDouble($F{sarungtangan}.replaceAll("Ya","1").replaceAll("Tidak","0"))+
-Double.parseDouble($F{apron}.replaceAll("Ya","1").replaceAll("Tidak","0"))+
-Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0")))/6)*100)]]></variableExpression>
+	<variable name="ttlpenilaian" class="java.lang.Double" calculation="Sum">
+		<variableExpression><![CDATA[((($F{topi}.equals("NA")?0:1)+($F{masker}.equals("NA")?0:1)+($F{kacamata}.equals("NA")?0:1)+($F{sarungtangan}.equals("NA")?0:1)+($F{apron}.equals("NA")?0:1)+($F{sepatu}.equals("NA")?0:1))==0) ? null :
+((($F{topi}.equals("NA")?0.0:Double.parseDouble($F{topi}.replaceAll("Ya","1").replaceAll("Tidak","0")))+
+($F{masker}.equals("NA")?0.0:Double.parseDouble($F{masker}.replaceAll("Ya","1").replaceAll("Tidak","0")))+
+($F{kacamata}.equals("NA")?0.0:Double.parseDouble($F{kacamata}.replaceAll("Ya","1").replaceAll("Tidak","0")))+
+($F{sarungtangan}.equals("NA")?0.0:Double.parseDouble($F{sarungtangan}.replaceAll("Ya","1").replaceAll("Tidak","0")))+
+($F{apron}.equals("NA")?0.0:Double.parseDouble($F{apron}.replaceAll("Ya","1").replaceAll("Tidak","0")))+
+($F{sepatu}.equals("NA")?0.0:Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0"))))
+/
+(($F{topi}.equals("NA")?0:1)+($F{masker}.equals("NA")?0:1)+($F{kacamata}.equals("NA")?0:1)+($F{sarungtangan}.equals("NA")?0:1)+($F{apron}.equals("NA")?0:1)+($F{sepatu}.equals("NA")?0:1)))*100]]></variableExpression>
 	</variable>
 	<variable name="topi" class="java.lang.Double" calculation="Average">
-		<variableExpression><![CDATA[Double.parseDouble($F{topi}.replaceAll("Ya","1").replaceAll("Tidak","0"))]]></variableExpression>
+		<variableExpression><![CDATA[$F{topi}.equals("NA")?null:Double.parseDouble($F{topi}.replaceAll("Ya","1").replaceAll("Tidak","0"))]]></variableExpression>
 	</variable>
 	<variable name="masker" class="java.lang.Double" calculation="Average">
-		<variableExpression><![CDATA[Double.parseDouble($F{masker}.replaceAll("Ya","1").replaceAll("Tidak","0"))]]></variableExpression>
+		<variableExpression><![CDATA[$F{masker}.equals("NA")?null:Double.parseDouble($F{masker}.replaceAll("Ya","1").replaceAll("Tidak","0"))]]></variableExpression>
 	</variable>
 	<variable name="kacamata" class="java.lang.Double" calculation="Average">
-		<variableExpression><![CDATA[Double.parseDouble($F{kacamata}.replaceAll("Ya","1").replaceAll("Tidak","0"))]]></variableExpression>
+		<variableExpression><![CDATA[$F{kacamata}.equals("NA")?null:Double.parseDouble($F{kacamata}.replaceAll("Ya","1").replaceAll("Tidak","0"))]]></variableExpression>
 	</variable>
 	<variable name="sarungtangan" class="java.lang.Double" calculation="Average">
-		<variableExpression><![CDATA[Double.parseDouble($F{sarungtangan}.replaceAll("Ya","1").replaceAll("Tidak","0"))]]></variableExpression>
+		<variableExpression><![CDATA[$F{sarungtangan}.equals("NA")?null:Double.parseDouble($F{sarungtangan}.replaceAll("Ya","1").replaceAll("Tidak","0"))]]></variableExpression>
 	</variable>
 	<variable name="apron" class="java.lang.Double" calculation="Average">
-		<variableExpression><![CDATA[Double.parseDouble($F{apron}.replaceAll("Ya","1").replaceAll("Tidak","0"))]]></variableExpression>
+		<variableExpression><![CDATA[$F{apron}.equals("NA")?null:Double.parseDouble($F{apron}.replaceAll("Ya","1").replaceAll("Tidak","0"))]]></variableExpression>
 	</variable>
 	<variable name="sepatu" class="java.lang.Double" calculation="Average">
-		<variableExpression><![CDATA[Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0"))]]></variableExpression>
+		<variableExpression><![CDATA[$F{sepatu}.equals("NA")?null:Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0"))]]></variableExpression>
 	</variable>
 	<background>
 		<band splitType="Stretch"/>
 	</background>
 	<title>
-		<band height="75" splitType="Stretch">
+		<band height="99" splitType="Stretch">
 			<staticText>
-				<reportElement x="2" y="52" width="797" height="23" uuid="ac6b5ade-def5-4da3-a9ec-6b5ba71a59b8"/>
+				<reportElement x="2" y="82" width="797" height="14" uuid="ac6b5ade-def5-4da3-a9ec-6b5ba71a59b8"/>
 				<textElement textAlignment="Center">
 					<font fontName="Tahoma" size="11" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[DATA AUDIT KEPATUHAN APD]]></text>
 			</staticText>
-			<image scaleImage="FillFrame" onErrorType="Blank">
-				<reportElement x="0" y="2" width="48" height="45" uuid="0b5ac850-d047-49b2-9a74-6249b9e226e8"/>
-				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
-			</image>
 			<textField>
-				<reportElement x="2" y="0" width="798" height="17" uuid="dace3819-932a-480b-b0b1-f5f7e8b4be00"/>
-				<textElement textAlignment="Center">
-					<font fontName="Tahoma" size="12"/>
-					<paragraph lineSpacing="Single"/>
-				</textElement>
-				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
-			</textField>
-			<textField>
-				<reportElement x="2" y="14" width="798" height="14" uuid="394913e0-9565-49b9-a406-7a5545e19543"/>
-				<textElement textAlignment="Center">
+				<reportElement x="650" y="20" width="137" height="15" uuid="81a16922-3357-4bb0-be00-327ab81f3aca"/>
+				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[$P{alamatrs}+", "+$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$P{alamatrs}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="2" y="35" width="798" height="14" uuid="80bbf59e-ceb5-4262-91b7-8497f698bbce"/>
-				<textElement textAlignment="Center">
+				<reportElement x="650" y="42" width="137" height="18" uuid="ff2ba820-4ed3-46ce-8d9b-2695483c7aa8"/>
+				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA["E-mail : "+$P{emailrs}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="2" y="25" width="798" height="14" uuid="4e807905-a6c5-40df-b608-bc62d78efc98"/>
-				<textElement textAlignment="Center">
+				<reportElement x="650" y="6" width="137" height="15" forecolor="#000000" backcolor="#00FF00" uuid="75931d76-15bc-43ab-8495-7a2f4eb1fb3d"/>
+				<textElement textAlignment="Left" verticalAlignment="Bottom">
+					<font fontName="Tahoma" size="9" isBold="true" isItalic="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true">
+				<reportElement x="81" y="27" width="399" height="26" uuid="ef6429ed-c358-4897-a8b4-3e16c991fcd4"/>
+				<textElement>
+					<font fontName="Tahoma" size="14" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="650" y="31" width="137" height="19" uuid="506ac9c8-32d7-4f2c-85f7-12b94faa85a2"/>
+				<textElement textAlignment="Left">
+					<font fontName="Tahoma" size="9"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
+			</textField>
+			<image scaleImage="FillFrame" onErrorType="Blank">
+				<reportElement x="8" y="5" width="70" height="70" uuid="6ab1af29-81a7-44a4-bd30-581918f0ff54"/>
+				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
+			</image>
+			<textField>
+				<reportElement x="650" y="54" width="137" height="18" uuid="398c0454-ae4f-40aa-ab3d-f1e71ce63129"/>
+				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$P{kontakrs}]]></textFieldExpression>
 			</textField>
 			<line>
-				<reportElement x="0" y="48" width="800" height="1" uuid="4fb76038-b325-403c-b1dd-64632d65ad1c"/>
+				<reportElement x="1" y="76" width="798" height="1" uuid="33197e80-f89b-4eea-bd6c-88f51c0ad4d6"/>
 				<graphicElement>
 					<pen lineWidth="2.0" lineStyle="Double"/>
 				</graphicElement>
@@ -418,12 +437,15 @@ Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0")))/6)*
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[Math.round(((Double.parseDouble($F{topi}.replaceAll("Ya","1").replaceAll("Tidak","0"))+
-Double.parseDouble($F{masker}.replaceAll("Ya","1").replaceAll("Tidak","0"))+
-Double.parseDouble($F{kacamata}.replaceAll("Ya","1").replaceAll("Tidak","0"))+
-Double.parseDouble($F{sarungtangan}.replaceAll("Ya","1").replaceAll("Tidak","0"))+
-Double.parseDouble($F{apron}.replaceAll("Ya","1").replaceAll("Tidak","0"))+
-Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0")))/6)*100)+" %"]]></textFieldExpression>
+				<textFieldExpression><![CDATA[((($F{topi}.equals("NA")?0:1)+($F{masker}.equals("NA")?0:1)+($F{kacamata}.equals("NA")?0:1)+($F{sarungtangan}.equals("NA")?0:1)+($F{apron}.equals("NA")?0:1)+($F{sepatu}.equals("NA")?0:1))==0) ? "-" :
+Math.round(((($F{topi}.equals("NA")?0.0:Double.parseDouble($F{topi}.replaceAll("Ya","1").replaceAll("Tidak","0")))+
+($F{masker}.equals("NA")?0.0:Double.parseDouble($F{masker}.replaceAll("Ya","1").replaceAll("Tidak","0")))+
+($F{kacamata}.equals("NA")?0.0:Double.parseDouble($F{kacamata}.replaceAll("Ya","1").replaceAll("Tidak","0")))+
+($F{sarungtangan}.equals("NA")?0.0:Double.parseDouble($F{sarungtangan}.replaceAll("Ya","1").replaceAll("Tidak","0")))+
+($F{apron}.equals("NA")?0.0:Double.parseDouble($F{apron}.replaceAll("Ya","1").replaceAll("Tidak","0")))+
+($F{sepatu}.equals("NA")?0.0:Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0"))))
+/
+(($F{topi}.equals("NA")?0:1)+($F{masker}.equals("NA")?0:1)+($F{kacamata}.equals("NA")?0:1)+($F{sarungtangan}.equals("NA")?0:1)+($F{apron}.equals("NA")?0:1)+($F{sepatu}.equals("NA")?0:1)))*100)+" %"]]></textFieldExpression>
 			</textField>
 		</band>
 	</detail>
@@ -499,7 +521,7 @@ Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0")))/6)*
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[Math.round($V{topi}*100)+" %"]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$V{topi}==null?"-":Math.round($V{topi}*100)+" %"]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
 				<reportElement positionType="Float" x="550" y="0" width="30" height="10" uuid="4055e148-280f-476a-9b86-4050455c4d2c">
@@ -509,7 +531,7 @@ Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0")))/6)*
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[Math.round($V{masker}*100)+" %"]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$V{masker}==null?"-":Math.round($V{masker}*100)+" %"]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
 				<reportElement positionType="Float" x="580" y="0" width="40" height="10" uuid="21682df1-d485-40c7-8020-e751ef9bc6d9">
@@ -519,7 +541,7 @@ Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0")))/6)*
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[Math.round($V{kacamata}*100)+" %"]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$V{kacamata}==null?"-":Math.round($V{kacamata}*100)+" %"]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
 				<reportElement positionType="Float" x="620" y="0" width="60" height="10" uuid="d18467a9-d1b7-4649-ad01-2b6346979b2f">
@@ -529,7 +551,7 @@ Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0")))/6)*
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[Math.round($V{sarungtangan}*100)+" %"]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$V{sarungtangan}==null?"-":Math.round($V{sarungtangan}*100)+" %"]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
 				<reportElement positionType="Float" x="680" y="0" width="30" height="10" uuid="476a21ed-3e42-48ce-8ec2-089ef2c9229d">
@@ -539,7 +561,7 @@ Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0")))/6)*
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[Math.round($V{apron}*100)+" %"]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$V{apron}==null?"-":Math.round($V{apron}*100)+" %"]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
 				<reportElement positionType="Float" x="710" y="0" width="30" height="10" uuid="b5d2b4fb-fece-411e-9974-61de5a4b3047">
@@ -549,7 +571,7 @@ Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0")))/6)*
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[Math.round($V{sepatu}*100)+" %"]]></textFieldExpression>
+				<textFieldExpression><![CDATA[$V{sepatu}==null?"-":Math.round($V{sepatu}*100)+" %"]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true">
 				<reportElement positionType="Float" x="740" y="0" width="59" height="10" uuid="b05f9985-6442-4992-94a2-b6a58eec536c">
@@ -559,13 +581,7 @@ Double.parseDouble($F{sepatu}.replaceAll("Ya","1").replaceAll("Tidak","0")))/6)*
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<textFieldExpression><![CDATA[Math.round((($V{topi}*100)+
-	($V{masker}*100)+
-	($V{kacamata}*100)+
-	($V{sarungtangan}*100)+
-	($V{apron}*100)+
-	($V{sepatu}*100)
-)/6)+" %"]]></textFieldExpression>
+				<textFieldExpression><![CDATA[($V{ttlpenilaian}==null || $V{REPORT_COUNT}==0) ? "-" : Math.round($V{ttlpenilaian}/$V{REPORT_COUNT})+" %"]]></textFieldExpression>
 			</textField>
 			<staticText>
 				<reportElement positionType="Float" x="0" y="0" width="145" height="10" uuid="09888425-967b-48f7-b721-d07cc1ecb2dd">

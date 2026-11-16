@@ -1,0 +1,108 @@
+# Zona CUSTOM yang DILINDUNGI: update upstream untuk file ini TIDAK PERNAH diterapkan otomatis,
+# hanya dilaporkan sebagai informasi. Satu pola per baris (glob: * = dalam satu folder, ** = lintas folder).
+# Baris yang diawali # adalah komentar.
+
+# --- konfigurasi & rahasia (jangan pernah ditimpa) ---
+setting/database*.xml
+**/setting/database*.xml
+**/setting/*.xml
+nbproject/private/**
+**/nbproject/private/**
+**/build/**
+**/dist/**
+**.class
+
+# --- dump database: dibandingkan lewat laporan skema, bukan digabung ---
+sik.sql
+
+# --- tema Khanza (FlatLaf) dan widget kita ---
+src/widget/TemaKhanza.java
+src/widget/ModernPopupMenu.java
+src/widget/MenuItemModel.java
+src/widget/ToastStyle.java
+src/widget/ScrollBarWin11UI.java
+src/widget/ScrollPaneWin11.java
+src/widget/ButtonKlik.java
+src/widget/PolygonCorner.java
+src/widget/Tanggal.java
+src/widget/Button.java
+src/widget/ButtonBig.java
+src/widget/CekBox.java
+src/widget/ComboBox.java
+src/widget/Desktop.java
+src/widget/InternalFrame.java
+src/widget/Label.java
+src/widget/MenuBar.java
+src/widget/Panel.java
+src/widget/PanelBiasa.java
+src/widget/PanelJudul.java
+src/widget/PasswordBox.java
+src/widget/ProgressBar.java
+src/widget/RadioButton.java
+src/widget/RoundedCornerBorder.java
+src/widget/ScrollPane.java
+src/widget/TabPane.java
+src/widget/Table.java
+src/widget/TextArea.java
+src/widget/TextBox.java
+src/widget/TextBox2.java
+src/widget/Toolbar.java
+src/widget/panelisi.java
+src/widget/panelisi2.java
+src/fungsi/PopupMenuHelper.java
+
+# --- modul yang kita rombak sendiri (lihat catatan memori) ---
+src/setting/DlgUser.java
+src/setting/DlgUpdateUser.java
+src/fungsi/akses.java
+
+# --- Audit Kepatuhan APD: ikut upstream (NA) + header custom (param namapt = nama PT di kop laporan) ---
+src/kepegawaian/DlgAuditKepatuhanAPD.java
+report/rptAuditKepatuhanAPD.jrxml
+report/rptAuditKepatuhanAPD.jasper
+
+# --- Modul custom lapangan: tabel produksi BERBEDA dari upstream (ventilator 22 kolom, edukasi RJ 70 kolom). Jangan ditimpa upstream, jangan tambah kolom upstream ---
+src/rekammedis/RMDataCatatanObservasiVentilator.*
+src/rekammedis/RMEdukasiPasienKeluargaRawatJalan.*
+
+# --- Pelaksanaan Informasi & Edukasi: form custom (Topik, Judul, Media, template); tabel produksi 14 kolom (upstream 11) ---
+src/rekammedis/RMPelaksanaanInformasiEdukasi.*
+
+# --- Kustom yang sempat tertimpa sinkron 24 Okt (dipulihkan 28 Okt): menu GrafikTTV, ringkasan kirim Allergy, tombol Apotek BPJS (SEP/Resep Lengkap) ---
+src/rekammedis/RMDataCatatanObservasiRuangOperasi.*
+src/bridging/SatuSehatKirimAllergyIntolerance.*
+src/bridging/ApotekBPJSDaftarResepObat.*
+src/bridging/ApotekBPJSInputResepObat.*
+
+# --- Widget menu/popup palet BIRU (sempat tertimpa sinkron, dipulihkan 28 Okt) ---
+src/widget/Menu.java
+src/widget/MenuItem.java
+src/widget/PopupMenu.java
+
+# dipulihkan 28 Okt 2026: SIP (no_ijn_praktek) & namapt pada cetak
+report/rptFormulirSkriningTOLAC.jrxml
+report/rptFormulirSkriningTOLAC.jasper
+report/rptFormulirAdmisiSkoringTOLAC.jrxml
+report/rptFormulirAdmisiSkoringTOLAC.jasper
+report/rptFormulirHasilPersalinanTOLAC.jrxml
+report/rptFormulirHasilPersalinanTOLAC.jasper
+report/rptFormulirMonitoringTOLAC.jrxml
+report/rptFormulirMonitoringTOLAC.jasper
+report/rptDataMonitoringTOLAC.jrxml
+report/rptDataMonitoringTOLAC.jasper
+report/rptCetakCatatanPengkajianPaskaOperasi.jrxml
+report/rptCetakCatatanPengkajianPaskaOperasi.jasper
+report/rptCetakLaporanTindakan.jrxml
+report/rptCetakLaporanTindakan.jasper
+report/rptFormulirChecklistKesiapanAnestesi.jrxml
+report/rptFormulirChecklistKesiapanAnestesi.jasper
+src/rekammedis/RMDataMonitoringTOLAC.java
+
+# Data & Cek Surat Kontrol VClaim (README_CUSTOM_SURAT_KONTROL_VCLAIM.md)
+src/bridging/BPJSSuratKontrolData.java
+src/bridging/BPJSSuratKontrolData.form
+src/bridging/BPJSSuratKontrolCek.java
+src/bridging/BPJSSuratKontrol.java
+src/bridging/BPJSSuratKontrol.form
+report/rptBridgingSuratKontrolData.jrxml
+report/rptBridgingSuratKontrolData.jasper

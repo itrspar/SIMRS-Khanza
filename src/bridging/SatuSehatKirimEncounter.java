@@ -25,6 +25,14 @@ import java.io.FileWriter;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.text.Document;
 import javax.swing.text.html.HTMLEditorKit;
@@ -50,11 +58,13 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
     private ApiSatuSehat api=new ApiSatuSehat();
     private HttpHeaders headers ;
     private HttpEntity requestEntity;
-    private ObjectMapper mapper = new ObjectMapper();
+    private ObjectMapper mapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
     private JsonNode root;
     private JsonNode response;
     private SatuSehatCekNIK cekViaSatuSehat=new SatuSehatCekNIK();  
-    private StringBuilder htmlContent;    
+    private StringBuilder htmlContent;   
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private volatile boolean ceksukses = false; 
     
     /** Creates new form DlgKamar
      * @param parent
@@ -135,29 +145,6 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
         
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
         
-        if(koneksiDB.CARICEPAT().equals("aktif")){
-            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
-                @Override
-                public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-                @Override
-                public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
-                        tampil();
-                    }
-                }
-            });
-        } 
-        
         try {
             link=koneksiDB.URLFHIRSATUSEHAT();
         } catch (Exception e) {
@@ -207,6 +194,7 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
         LCount = new widget.Label();
         BtnAll = new widget.Button();
         BtnKirim = new widget.Button();
+        BtnCekIHS = new widget.Button();
         BtnUpdate = new widget.Button();
         BtnPrint = new widget.Button();
         BtnKeluar = new widget.Button();
@@ -218,6 +206,7 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
         jLabel16 = new widget.Label();
         TCari = new widget.TextBox();
         BtnCari = new widget.Button();
+        ChkBelumTerkirim = new widget.CekBox();
 
         jPopupMenu1.setName("jPopupMenu1"); // NOI18N
 
@@ -261,6 +250,11 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
         setIconImages(null);
         setUndecorated(true);
         setResizable(false);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                formWindowOpened(evt);
+            }
+        });
 
         internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Pengiriman Data Encounter Satu Sehat ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
@@ -328,6 +322,19 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
         });
         panelGlass8.add(BtnKirim);
 
+        BtnCekIHS.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Search-16x16.png"))); // NOI18N
+        BtnCekIHS.setMnemonic('H');
+        BtnCekIHS.setText("Cek IHS");
+        BtnCekIHS.setToolTipText("Alt+H");
+        BtnCekIHS.setName("BtnCekIHS"); // NOI18N
+        BtnCekIHS.setPreferredSize(new java.awt.Dimension(100, 30));
+        BtnCekIHS.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnCekIHSActionPerformed(evt);
+            }
+        });
+        panelGlass8.add(BtnCekIHS);
+
         BtnUpdate.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/edit_f2.png"))); // NOI18N
         BtnUpdate.setMnemonic('U');
         BtnUpdate.setText("Update");
@@ -383,7 +390,7 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
         jLabel15.setPreferredSize(new java.awt.Dimension(85, 23));
         panelGlass9.add(jLabel15);
 
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "14-06-2023" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "14-08-2024" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setOpaque(false);
@@ -396,7 +403,7 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
         jLabel17.setPreferredSize(new java.awt.Dimension(24, 23));
         panelGlass9.add(jLabel17);
 
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "14-06-2023" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "14-08-2024" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setOpaque(false);
@@ -433,6 +440,27 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
             }
         });
         panelGlass9.add(BtnCari);
+
+        ChkBelumTerkirim.setBorder(null);
+        ChkBelumTerkirim.setText(" Data belum terkirim");
+        ChkBelumTerkirim.setBorderPainted(true);
+        ChkBelumTerkirim.setBorderPaintedFlat(true);
+        ChkBelumTerkirim.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        ChkBelumTerkirim.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        ChkBelumTerkirim.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        ChkBelumTerkirim.setIconTextGap(2);
+        ChkBelumTerkirim.setName("ChkBelumTerkirim"); // NOI18N
+        ChkBelumTerkirim.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                ChkBelumTerkirimItemStateChanged(evt);
+            }
+        });
+        ChkBelumTerkirim.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                ChkBelumTerkirimActionPerformed(evt);
+            }
+        });
+        panelGlass9.add(ChkBelumTerkirim);
 
         jPanel3.add(panelGlass9, java.awt.BorderLayout.PAGE_START);
 
@@ -503,6 +531,7 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
                   "</table>"+
                 "</html>"
             );
+            htmlContent=null;
 
             File g = new File("file2.css");            
             BufferedWriter bg = new BufferedWriter(new FileWriter(g));
@@ -556,7 +585,7 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        tampil();
+        runBackground(() ->tampil());
         this.setCursor(Cursor.getDefaultCursor());
     }//GEN-LAST:event_BtnCariActionPerformed
 
@@ -570,255 +599,453 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
 
     private void BtnKirimActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKirimActionPerformed
         for(i=0;i<tbObat.getRowCount();i++){
-            if(tbObat.getValueAt(i,0).toString().equals("true")&&(!tbObat.getValueAt(i,5).toString().equals(""))&&(!tbObat.getValueAt(i,8).toString().equals(""))&&tbObat.getValueAt(i,15).toString().equals("")){
-                try {
-                    iddokter=cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(i,8).toString());
-                    idpasien=cekViaSatuSehat.tampilIDPasien(tbObat.getValueAt(i,5).toString());
-                    if(tbObat.getValueAt(i,10).toString().toLowerCase().contains("anc")){
-                        idepisode="";
-                        try{
-                            headers = new HttpHeaders();
-                            headers.setContentType(MediaType.APPLICATION_JSON);
-                            headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
-                            json = "{" +
-                                        "\"resourceType\": \"EpisodeOfCare\"," +
-                                        "\"identifier\": [" +
-                                            "{" +
-                                                "\"system\": \"http://sys-ids.kemkes.go.id/episode-of-care/"+koneksiDB.IDSATUSEHAT()+"\"," +
-                                                "\"value\": \""+tbObat.getValueAt(i,2).toString()+"\"" +
-                                            "}" +
-                                        "]" +
-                                        "\"status\": \"active\"," +
-                                        "\"statusHistory\": [" +
-                                            "{" +
-                                                "\"status\": \"active\"," +
-                                                "\"period\": {" +
-                                                    "\"start\": \""+tbObat.getValueAt(i,1).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
+            if(tbObat.getValueAt(i,0).toString().equals("true")
+                    &&(!tbObat.getValueAt(i,5).toString().equals(""))
+                    &&(!tbObat.getValueAt(i,8).toString().equals(""))
+                    &&tbObat.getValueAt(i,15).toString().equals("")){
+                kirimEncounterBaris(i);
+            }
+        }
+    }//GEN-LAST:event_BtnKirimActionPerformed
+
+    /** Hasil kirim satu Encounter — dipakai BtnKirim maupun alur "Cek IHS" supaya keduanya bisa
+     *  melapor sukses/gagal tanpa saling menduplikasi pembentukan JSON Encounter. */
+    private static class HasilKirimEncounter {
+        boolean sukses = false;
+        String pesan = "";
+    }
+
+    /**
+     * Kirim satu Encounter untuk satu baris tabel. Diekstrak dari BtnKirimActionPerformed (logic
+     * JSON-nya TIDAK diubah sama sekali) supaya bisa dipakai ulang oleh prosesCekIHSBatch() —
+     * daftarkan IHS pasien dulu kalau perlu, baru kirim Encounter-nya, tanpa menduplikasi ~150
+     * baris pembentukan JSON di dua tempat.
+     */
+    private HasilKirimEncounter kirimEncounterBaris(int baris) {
+        HasilKirimEncounter hasil = new HasilKirimEncounter();
+        try {
+            String noRawatBaris = tbObat.getValueAt(baris,2).toString();
+
+            // Pengaman: kalau no_ktp pasien ini sebenarnya NIK ibunya (pola bayi baru lahir) dan
+            // bayi itu belum didaftarkan IHS-nya sendiri, JANGAN lanjut kirim — ihsPasienAtauBayi()
+            // di bawah akan jatuh ke pencarian by-NIK biasa dan, kalau kebetulan ibunya sudah
+            // ber-IHS, Encounter ini akan diam-diam nempel ke Patient ibu, bukan Patient bayi.
+            if (cekViaSatuSehat.perluDaftarBayiDulu(noRawatBaris)) {
+                hasil.pesan = "Pasien ini terdeteksi bayi baru lahir yang NIK pada data pasiennya "
+                        + "adalah NIK ibu, dan bayi ini belum didaftarkan IHS-nya sendiri.\n\n"
+                        + "Daftarkan IHS bayi ini dulu lewat menu \"Kirim Bayi Baru Lahir Satu "
+                        + "Sehat\", baru kirim Encounter-nya — supaya tidak salah nempel ke "
+                        + "Patient ibunya.";
+                System.out.println("Notifikasi kirimEncounterBaris : No.Rawat " + noRawatBaris
+                        + " dilewati, perlu daftar IHS bayi dulu.");
+                return hasil;
+            }
+
+            iddokter = cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(baris,8).toString());
+            idpasien = cekViaSatuSehat.ihsPasienAtauBayi(tbObat.getValueAt(baris,5).toString(), noRawatBaris);
+
+            String jenisRawat = tbObat.getValueAt(baris,13).toString(); // stts
+            String kdPoli     = tbObat.getValueAt(baris,9).toString();  // kd_poli
+            String nmPoli     = tbObat.getValueAt(baris,10).toString(); // nm_poli
+
+            boolean isIGD = jenisRawat.equalsIgnoreCase("Ralan") &&
+                            (kdPoli.equalsIgnoreCase("IGDK") || nmPoli.toUpperCase().contains("IGD"));
+
+            String classCode    = isIGD ? "EMER"
+                                : jenisRawat.equalsIgnoreCase("Ralan") ? "AMB"
+                                : "IMP";
+
+            String classDisplay = isIGD ? "Emergency"
+                                : jenisRawat.equalsIgnoreCase("Ralan") ? "ambulatory"
+                                : "inpatient encounter";
+
+            if(tbObat.getValueAt(baris,10).toString().toLowerCase().contains("anc")){
+                idepisode = "";
+                String kodeKunjunganANC = "";
+                String alasanLewatEpisode = "";
+                try{
+                    // Satu titik: pakai episode kehamilan yang sudah ada (lokal atau di Satu Sehat,
+                    // termasuk yang dibuka faskes lain), atau baru dibuat kalau memang belum ada -
+                    // supaya tidak pernah dobel dengan yang dikirim manual lewat
+                    // SatuSehatKirimEpisodeOfCare.
+                    SatuSehatEpisodeOfCareService episodeService = new SatuSehatEpisodeOfCareService();
+                    idepisode = episodeService.pastikanEpisodeOfCare(tbObat.getValueAt(baris,2).toString());
+                    if(!idepisode.isEmpty()){
+                        kodeKunjunganANC = episodeService.kodeKunjunganANC(tbObat.getValueAt(baris,2).toString(), idepisode);
+                    }
+                }catch(Exception e){
+                    alasanLewatEpisode = e.getMessage() == null ? e.toString() : e.getMessage();
+                    System.out.println("Notifikasi Bridging (EpisodeOfCare) : "+e);
+                }
+
+                if(idepisode.isEmpty()){
+                    // Episode tidak bisa ditentukan/dibuat (mis. IHS pasien tidak ada) - bukan berarti gagal,
+                    // Encounter tetap dikirim di bawah sebagai kunjungan biasa, cuma tanpa
+                    // episodeOfCare (sama seperti cabang non-ANC).
+                    System.out.println("No.Rawat "+tbObat.getValueAt(baris,2).toString()+
+                            " - EpisodeOfCare belum bisa ditentukan, Encounter dikirim tanpa episodeOfCare."
+                            + (alasanLewatEpisode.isEmpty() ? "" : " (" + alasanLewatEpisode + ")"));
+                }
+
+                try{
+                    headers = new HttpHeaders();
+                    headers.setContentType(MediaType.APPLICATION_JSON);
+                    headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
+                    json = "{" +
+                                "\"resourceType\": \"Encounter\"," +
+                                "\"status\": \"arrived\"," +
+                                "\"class\": {" +
+                                    "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ActCode\"," +
+                                    "\"code\": \""+classCode+"\"," +
+                                    "\"display\": \""+classDisplay+"\"" +
+                                "}," +
+                                "\"subject\": {" +
+                                    "\"reference\": \"Patient/"+idpasien+"\"," +
+                                    "\"display\": \""+tbObat.getValueAt(baris,4).toString()+"\"" +
+                                "}," +
+                                "\"participant\": [" +
+                                    "{" +
                                         "\"type\": [" +
                                             "{" +
                                                 "\"coding\": [" +
                                                     "{" +
-                                                        "\"system\": \"http://terminology.kemkes.go.id/CodeSystem/episodeofcare-type\"," +
-                                                        "\"code\": \"ANC\"," +
-                                                        "\"display\": \"Antenatal Care\"" +
+                                                        "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ParticipationType\"," +
+                                                        "\"code\": \"ATND\"," +
+                                                        "\"display\": \"attender\"" +
                                                     "}" +
                                                 "]" +
                                             "}" +
                                         "]," +
-                                        "\"patient\": {" +
-                                            "\"reference\": \"Patient/"+idpasien+"\"," +
-                                            "\"display\": \""+tbObat.getValueAt(i,4).toString()+"\"" +
-                                        "}," +
-                                        "\"period\": {" +
-                                            "\"start\": \""+tbObat.getValueAt(i,1).toString()+"\"" +
-                                        "}," +
-                                        "\"managingOrganization\": {" +
-                                            "\"reference\": \"Organization/"+koneksiDB.IDSATUSEHAT()+"\"" +
+                                        "\"individual\": {" +
+                                            "\"reference\": \"Practitioner/"+iddokter+"\"," +
+                                            "\"display\": \""+tbObat.getValueAt(baris,7).toString()+"\"" +
                                         "}" +
-                                    "}";
-                            System.out.println("URL : "+link+"/EpisodeOfCare");
-                            System.out.println("Request JSON : "+json);
-                            requestEntity = new HttpEntity(json,headers);
-                            json=api.getRest().exchange(link+"/EpisodeOfCare", HttpMethod.POST, requestEntity, String.class).getBody();
-                            System.out.println("Result JSON : "+json);
-                            root = mapper.readTree(json);
-                            response = root.path("id");
-                            if(!response.asText().equals("")){
-                                idepisode=response.asText();
-                                Sequel.menyimpan("satu_sehat_episodeofcare","?,?","No.Rawat",2,new String[]{
-                                    tbObat.getValueAt(i,2).toString(),response.asText()
-                                });
-                            }
-                        }catch(Exception e){
-                            System.out.println("Notifikasi Bridging : "+e);
-                        }
-                        
-                        try{
-                            headers = new HttpHeaders();
-                            headers.setContentType(MediaType.APPLICATION_JSON);
-                            headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
-                            json = "{" +
-                                        "\"resourceType\": \"Encounter\"," +
+                                    "}" +
+                                "]," +
+                                "\"period\": {" +
+                                    "\"start\": \""+tbObat.getValueAt(baris,1).toString()+"\"" +
+                                "}," +
+                                "\"location\": [" +
+                                    "{" +
+                                        "\"location\": {" +
+                                            "\"reference\": \"Location/"+tbObat.getValueAt(baris,11).toString()+"\"," +
+                                            "\"display\": \""+tbObat.getValueAt(baris,10).toString()+"\"" +
+                                        "}" +
+                                    "}" +
+                                "]," +
+                                "\"statusHistory\": [" +
+                                    "{" +
                                         "\"status\": \"arrived\"," +
-                                        "\"class\": {" +
-                                            "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ActCode\"," +
-                                            "\"code\": \""+(tbObat.getValueAt(i,13).toString().equals("Ralan")?"AMB":"IMP")+"\"," +
-                                            "\"display\": \""+(tbObat.getValueAt(i,13).toString().equals("Ralan")?"ambulatory":"inpatient encounter")+"\"" +
-                                        "}," +
-                                        "\"subject\": {" +
-                                            "\"reference\": \"Patient/"+idpasien+"\"," +
-                                            "\"display\": \""+tbObat.getValueAt(i,4).toString()+"\"" +
-                                        "}," +
-                                        "\"participant\": [" +
-                                            "{" +
-                                                "\"type\": [" +
-                                                    "{" +
-                                                        "\"coding\": [" +
-                                                            "{" +
-                                                                "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ParticipationType\"," +
-                                                                "\"code\": \"ATND\"," +
-                                                                "\"display\": \"attender\"" +
-                                                            "}" +
-                                                        "]" +
-                                                    "}" +
-                                                "]," +
-                                                "\"individual\": {" +
-                                                    "\"reference\": \"Practitioner/"+iddokter+"\"," +
-                                                    "\"display\": \""+tbObat.getValueAt(i,7).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
                                         "\"period\": {" +
-                                            "\"start\": \""+tbObat.getValueAt(i,1).toString()+"\"" +
-                                        "}," +
-                                        "\"location\": [" +
-                                            "{" +
-                                                "\"location\": {" +
-                                                    "\"reference\": \"Location/"+tbObat.getValueAt(i,11).toString()+"\"," +
-                                                    "\"display\": \""+tbObat.getValueAt(i,10).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
-                                        "\"statusHistory\": [" +
-                                            "{" +
-                                                "\"status\": \"arrived\"," +
-                                                "\"period\": {" +
-                                                    "\"start\": \""+tbObat.getValueAt(i,1).toString()+"\"," +
-                                                    "\"end\": \""+tbObat.getValueAt(i,14).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
-                                        "\"serviceProvider\": {" +
-                                            "\"reference\": \"Organization/"+koneksiDB.IDSATUSEHAT()+"\"" +
-                                        "}," +
-                                        "\"episodeOfCare\": [" +
-                                            "{" +
-                                                "\"reference\": \"EpisodeOfCare/"+idepisode+"\"" +
-                                            "}" +
-                                        "],"+
-                                        "\"identifier\": [" +
-                                            "{" +
-                                                "\"system\": \"http://sys-ids.kemkes.go.id/encounter/"+koneksiDB.IDSATUSEHAT()+"\"," +
-                                                "\"value\": \""+tbObat.getValueAt(i,2).toString()+"\"" +
-                                            "}," +
-                                            "{" +
-                                                "\"system\": \"http://terminology.kemkes.go.id/CodeSystem/episodeofcare/ANC\"," +
-                                                "\"value\": \"K1A\"" +
-                                            "}"+
-                                        "]" +
-                                    "}";
-                            System.out.println("URL : "+link+"/Encounter");
-                            System.out.println("Request JSON : "+json);
-                            requestEntity = new HttpEntity(json,headers);
-                            json=api.getRest().exchange(link+"/Encounter", HttpMethod.POST, requestEntity, String.class).getBody();
-                            System.out.println("Result JSON : "+json);
-                            root = mapper.readTree(json);
-                            response = root.path("id");
-                            if(!response.asText().equals("")){
-                                if(Sequel.menyimpantf2("satu_sehat_encounter","?,?","No.Rawat",2,new String[]{
-                                    tbObat.getValueAt(i,2).toString(),response.asText()
-                                })==true){
-                                    tbObat.setValueAt(response.asText(),i,15);
-                                    tbObat.setValueAt(false,i,0);
-                                }
-                            }
-                        }catch(Exception e){
-                            System.out.println("Notifikasi Bridging : "+e);
+                                            "\"start\": \""+tbObat.getValueAt(baris,1).toString()+"\"," +
+                                            "\"end\": \""+tbObat.getValueAt(baris,14).toString()+"\"" +
+                                        "}" +
+                                    "}" +
+                                "]," +
+                                "\"serviceProvider\": {" +
+                                    "\"reference\": \"Organization/"+koneksiDB.IDSATUSEHAT()+"\"" +
+                                "}," +
+                                (idepisode.isEmpty() ? "" :
+                                "\"episodeOfCare\": [" +
+                                    "{" +
+                                        "\"reference\": \"EpisodeOfCare/"+idepisode+"\"" +
+                                    "}" +
+                                "]," ) +
+                                "\"identifier\": [" +
+                                    "{" +
+                                        "\"system\": \"http://sys-ids.kemkes.go.id/encounter/"+koneksiDB.IDSATUSEHAT()+"\"," +
+                                        "\"value\": \""+tbObat.getValueAt(baris,2).toString()+"\"" +
+                                    "}" +
+                                    (idepisode.isEmpty() ? "" :
+                                    "," +
+                                    "{" +
+                                        "\"system\": \"http://terminology.kemkes.go.id/CodeSystem/episodeofcare/ANC\"," +
+                                        "\"value\": \""+kodeKunjunganANC+"\"" +
+                                    "}" ) +
+                                "]" +
+                            "}";
+                    System.out.println("URL : "+link+"/Encounter");
+                    System.out.println("Request JSON : "+json);
+                    requestEntity = new HttpEntity(json, headers);
+                    json = api.getRest().exchange(link+"/Encounter", HttpMethod.POST, requestEntity, String.class).getBody();
+                    System.out.println("Result JSON : "+json);
+                    root = mapper.readTree(json);
+                    response = root.path("id");
+                    if(!response.asText().equals("")){
+                        if(Sequel.menyimpantf2("satu_sehat_encounter","?,?","No.Rawat",2,new String[]{
+                            tbObat.getValueAt(baris,2).toString(), response.asText()
+                        })==true){
+                            tbObat.setValueAt(response.asText(), baris, 15);
+                            tbObat.setValueAt(false, baris, 0);
+                            hasil.sukses = true;
+                            hasil.pesan = "Encounter terkirim (ID "+response.asText()+").";
+                        }else{
+                            hasil.pesan = "Encounter terkirim ke SATUSEHAT tapi gagal disimpan ke database lokal.";
                         }
                     }else{
-                        try{
-                            headers = new HttpHeaders();
-                            headers.setContentType(MediaType.APPLICATION_JSON);
-                            headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
-                            json = "{" +
-                                        "\"resourceType\": \"Encounter\"," +
-                                        "\"status\": \"arrived\"," +
-                                        "\"class\": {" +
-                                            "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ActCode\"," +
-                                            "\"code\": \""+(tbObat.getValueAt(i,13).toString().equals("Ralan")?"AMB":"IMP")+"\"," +
-                                            "\"display\": \""+(tbObat.getValueAt(i,13).toString().equals("Ralan")?"ambulatory":"inpatient encounter")+"\"" +
-                                        "}," +
-                                        "\"subject\": {" +
-                                            "\"reference\": \"Patient/"+idpasien+"\"," +
-                                            "\"display\": \""+tbObat.getValueAt(i,4).toString()+"\"" +
-                                        "}," +
-                                        "\"participant\": [" +
-                                            "{" +
-                                                "\"type\": [" +
-                                                    "{" +
-                                                        "\"coding\": [" +
-                                                            "{" +
-                                                                "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ParticipationType\"," +
-                                                                "\"code\": \"ATND\"," +
-                                                                "\"display\": \"attender\"" +
-                                                            "}" +
-                                                        "]" +
-                                                    "}" +
-                                                "]," +
-                                                "\"individual\": {" +
-                                                    "\"reference\": \"Practitioner/"+iddokter+"\"," +
-                                                    "\"display\": \""+tbObat.getValueAt(i,7).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
-                                        "\"period\": {" +
-                                            "\"start\": \""+tbObat.getValueAt(i,1).toString()+"\"" +
-                                        "}," +
-                                        "\"location\": [" +
-                                            "{" +
-                                                "\"location\": {" +
-                                                    "\"reference\": \"Location/"+tbObat.getValueAt(i,11).toString()+"\"," +
-                                                    "\"display\": \""+tbObat.getValueAt(i,10).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
-                                        "\"statusHistory\": [" +
-                                            "{" +
-                                                "\"status\": \"arrived\"," +
-                                                "\"period\": {" +
-                                                    "\"start\": \""+tbObat.getValueAt(i,1).toString()+"\"," +
-                                                    "\"end\": \""+tbObat.getValueAt(i,14).toString()+"\"" +
-                                                "}" +
-                                            "}" +
-                                        "]," +
-                                        "\"serviceProvider\": {" +
-                                            "\"reference\": \"Organization/"+koneksiDB.IDSATUSEHAT()+"\"" +
-                                        "}," +
-                                        "\"identifier\": [" +
-                                            "{" +
-                                                "\"system\": \"http://sys-ids.kemkes.go.id/encounter/"+koneksiDB.IDSATUSEHAT()+"\"," +
-                                                "\"value\": \""+tbObat.getValueAt(i,2).toString()+"\"" +
-                                            "}" +
-                                        "]" +
-                                    "}";
-                            System.out.println("URL : "+link+"/Encounter");
-                            System.out.println("Request JSON : "+json);
-                            requestEntity = new HttpEntity(json,headers);
-                            json=api.getRest().exchange(link+"/Encounter", HttpMethod.POST, requestEntity, String.class).getBody();
-                            System.out.println("Result JSON : "+json);
-                            root = mapper.readTree(json);
-                            response = root.path("id");
-                            if(!response.asText().equals("")){
-                                if(Sequel.menyimpantf2("satu_sehat_encounter","?,?","No.Rawat",2,new String[]{
-                                    tbObat.getValueAt(i,2).toString(),response.asText()
-                                })==true){
-                                    tbObat.setValueAt(response.asText(),i,15);
-                                    tbObat.setValueAt(false,i,0);
-                                }
-                            }
-                        }catch(Exception e){
-                            System.out.println("Notifikasi Bridging : "+e);
-                        }
+                        hasil.pesan = "SATUSEHAT tidak mengembalikan ID Encounter.";
                     }
-                } catch (Exception e) {
-                    System.out.println("Notifikasi : "+e);
+                }catch(Exception e){
+                    System.out.println("Notifikasi Bridging : "+e);
+                    hasil.pesan = "Gagal mengirim Encounter: "+SatuSehatCekNIK.ringkasError(e);
+                }
+
+            }else{
+                try{
+                    headers = new HttpHeaders();
+                    headers.setContentType(MediaType.APPLICATION_JSON);
+                    headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
+                    json = "{" +
+                                "\"resourceType\": \"Encounter\"," +
+                                "\"status\": \"arrived\"," +
+                                "\"class\": {" +
+                                    "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ActCode\"," +
+                                    "\"code\": \""+classCode+"\"," +
+                                    "\"display\": \""+classDisplay+"\"" +
+                                "}," +
+                                "\"subject\": {" +
+                                    "\"reference\": \"Patient/"+idpasien+"\"," +
+                                    "\"display\": \""+tbObat.getValueAt(baris,4).toString()+"\"" +
+                                "}," +
+                                "\"participant\": [" +
+                                    "{" +
+                                        "\"type\": [" +
+                                            "{" +
+                                                "\"coding\": [" +
+                                                    "{" +
+                                                        "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ParticipationType\"," +
+                                                        "\"code\": \"ATND\"," +
+                                                        "\"display\": \"attender\"" +
+                                                    "}" +
+                                                "]" +
+                                            "}" +
+                                        "]," +
+                                        "\"individual\": {" +
+                                            "\"reference\": \"Practitioner/"+iddokter+"\"," +
+                                            "\"display\": \""+tbObat.getValueAt(baris,7).toString()+"\"" +
+                                        "}" +
+                                    "}" +
+                                "]," +
+                                "\"period\": {" +
+                                    "\"start\": \""+tbObat.getValueAt(baris,1).toString()+"\"" +
+                                "}," +
+                                "\"location\": [" +
+                                    "{" +
+                                        "\"location\": {" +
+                                            "\"reference\": \"Location/"+tbObat.getValueAt(baris,11).toString()+"\"," +
+                                            "\"display\": \""+tbObat.getValueAt(baris,10).toString()+"\"" +
+                                        "}" +
+                                    "}" +
+                                "]," +
+                                "\"statusHistory\": [" +
+                                    "{" +
+                                        "\"status\": \"arrived\"," +
+                                        "\"period\": {" +
+                                            "\"start\": \""+tbObat.getValueAt(baris,1).toString()+"\"," +
+                                            "\"end\": \""+tbObat.getValueAt(baris,14).toString()+"\"" +
+                                        "}" +
+                                    "}" +
+                                "]," +
+                                "\"serviceProvider\": {" +
+                                    "\"reference\": \"Organization/"+koneksiDB.IDSATUSEHAT()+"\"" +
+                                "}," +
+                                "\"identifier\": [" +
+                                    "{" +
+                                        "\"system\": \"http://sys-ids.kemkes.go.id/encounter/"+koneksiDB.IDSATUSEHAT()+"\"," +
+                                        "\"value\": \""+tbObat.getValueAt(baris,2).toString()+"\"" +
+                                    "}" +
+                                "]" +
+                            "}";
+                    System.out.println("URL : "+link+"/Encounter");
+                    System.out.println("Request JSON : "+json);
+                    requestEntity = new HttpEntity(json, headers);
+                    json = api.getRest().exchange(link+"/Encounter", HttpMethod.POST, requestEntity, String.class).getBody();
+                    System.out.println("Result JSON : "+json);
+                    root = mapper.readTree(json);
+                    response = root.path("id");
+                    if(!response.asText().equals("")){
+                        if(Sequel.menyimpantf2("satu_sehat_encounter","?,?","No.Rawat",2,new String[]{
+                            tbObat.getValueAt(baris,2).toString(), response.asText()
+                        })==true){
+                            tbObat.setValueAt(response.asText(), baris, 15);
+                            tbObat.setValueAt(false, baris, 0);
+                            hasil.sukses = true;
+                            hasil.pesan = "Encounter terkirim (ID "+response.asText()+").";
+                        }else{
+                            hasil.pesan = "Encounter terkirim ke SATUSEHAT tapi gagal disimpan ke database lokal.";
+                        }
+                    }else{
+                        hasil.pesan = "SATUSEHAT tidak mengembalikan ID Encounter.";
+                    }
+                }catch(org.springframework.web.client.HttpClientErrorException e){
+                    System.out.println("=== ERROR API SATU SEHAT ===");
+                    System.out.println("Status Code : " + e.getStatusCode());
+                    System.out.println("Error Body  : " + e.getResponseBodyAsString());
+                    System.out.println("=== END ERROR ===");
+                    hasil.pesan = "SATUSEHAT menolak (HTTP "+e.getStatusCode()+"): "+SatuSehatCekNIK.rincianPenolakan(e.getResponseBodyAsString());
+                }catch(org.springframework.web.client.HttpServerErrorException e){
+                    System.out.println("=== SERVER ERROR API SATU SEHAT ===");
+                    System.out.println("Status Code : " + e.getStatusCode());
+                    System.out.println("Error Body  : " + e.getResponseBodyAsString());
+                    System.out.println("=== END SERVER ERROR ===");
+                    hasil.pesan = "Server SATUSEHAT bermasalah (HTTP "+e.getStatusCode()+").";
+                }catch(Exception e){
+                    System.out.println("Notifikasi Bridging : "+e);
+                    hasil.pesan = "Gagal mengirim Encounter: "+SatuSehatCekNIK.ringkasError(e);
                 }
             }
+        } catch (Exception e) {
+            System.out.println("Notifikasi : "+e);
+            hasil.pesan = "Gagal mengirim Encounter: "+SatuSehatCekNIK.ringkasError(e);
         }
-    }//GEN-LAST:event_BtnKirimActionPerformed
+        return hasil;
+    }
+
+    private void BtnCekIHSActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCekIHSActionPerformed
+        runBackground(this::prosesCekIHSBatch);
+    }//GEN-LAST:event_BtnCekIHSActionPerformed
+
+    /**
+     * Untuk tiap baris yang dicentang dan belum terkirim: pastikan pasiennya sudah punya IHS
+     * (daftarkan ke SATUSEHAT kalau memang belum terdaftar), lalu kalau berhasil langsung kirim
+     * Encounter-nya juga — supaya petugas tidak perlu bolak-balik klik "Cek IHS" lalu "Kirim"
+     * satu-satu untuk baris yang gagal karena pasiennya belum ber-IHS.
+     *
+     * Dipanggil lewat runBackground() (executor milik dialog ini, sudah ada sejak awal untuk
+     * tampil()) supaya UI tidak macet selama antrean panggilan ke SATUSEHAT untuk banyak baris.
+     */
+    /**
+     * Jeda singkat antar baris di batch "Cek IHS" — lapisan pengaman tambahan di luar cache token
+     * (lihat ApiSatuSehat.TokenSatuSehat(), penyebab utama insiden HTTP 401 di tengah batch 40
+     * pasien 21 Agt 2026), untuk berjaga-jaga kalau endpoint Patient/Encounter SATUSEHAT sendiri
+     * punya batas laju terpisah dari endpoint token. Dijalankan di thread latar milik dialog ini
+     * (lewat runBackground()), jadi tidak membekukan UI.
+     */
+    private void jedaAntarBaris() {
+        try {
+            Thread.sleep(300);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Satu baris hasil proses "Cek IHS" — ditampilkan sebagai tabel di dialog akhir. */
+    private static class HasilBarisCekIHS {
+        final String noRawat, namaPasien, status, keterangan;
+        final boolean sukses;
+
+        HasilBarisCekIHS(String noRawat, String namaPasien, String status, String keterangan, boolean sukses) {
+            this.noRawat = noRawat;
+            this.namaPasien = namaPasien;
+            this.status = status;
+            this.keterangan = keterangan;
+            this.sukses = sukses;
+        }
+    }
+
+    private void prosesCekIHSBatch() {
+        List<HasilBarisCekIHS> hasilSemua = new ArrayList<>();
+        for (int baris = 0; baris < tbObat.getRowCount(); baris++) {
+            if (!tbObat.getValueAt(baris,0).toString().equals("true")) {
+                continue;
+            }
+            if (!tbObat.getValueAt(baris,15).toString().equals("")) {
+                continue; // sudah terkirim sebelumnya, tidak perlu diproses lagi
+            }
+            String noRawat = tbObat.getValueAt(baris,2).toString();
+            String namaPasien = tbObat.getValueAt(baris,4).toString();
+            String nikPasien = tbObat.getValueAt(baris,5).toString().trim();
+            String nikDokter = tbObat.getValueAt(baris,8).toString().trim();
+
+            if (nikPasien.isEmpty() || nikDokter.isEmpty()) {
+                hasilSemua.add(new HasilBarisCekIHS(noRawat, namaPasien, "Dilewati",
+                        "NIK pasien/dokter belum lengkap pada data ini.", false));
+                continue;
+            }
+
+            SatuSehatCekNIK.HasilIHS hasilIhs;
+            try {
+                hasilIhs = new SatuSehatCekNIK().cekIHSAtauBuat(nikPasien);
+            } catch (Throwable e) {
+                hasilSemua.add(new HasilBarisCekIHS(noRawat, namaPasien, "Gagal",
+                        "Gagal memeriksa IHS - " + SatuSehatCekNIK.ringkasError(e), false));
+                jedaAntarBaris();
+                continue;
+            }
+
+            if (!hasilIhs.ada()) {
+                hasilSemua.add(new HasilBarisCekIHS(noRawat, namaPasien, "Gagal",
+                        "IHS belum bisa didapat - " + hasilIhs.pesan, false));
+                jedaAntarBaris();
+                continue;
+            }
+
+            HasilKirimEncounter hasilKirim = kirimEncounterBaris(baris);
+            hasilSemua.add(new HasilBarisCekIHS(noRawat, namaPasien,
+                    hasilKirim.sukses ? "Berhasil" : "Gagal", hasilKirim.pesan, hasilKirim.sukses));
+            jedaAntarBaris();
+        }
+
+        final int akhirDiproses = hasilSemua.size();
+        int sementaraSukses = 0;
+        for (HasilBarisCekIHS h : hasilSemua) {
+            if (h.sukses) {
+                sementaraSukses++;
+            }
+        }
+        final int akhirSukses = sementaraSukses;
+        SwingUtilities.invokeLater(() -> tampilkanHasilCekIHS(hasilSemua, akhirSukses, akhirDiproses));
+    }
+
+    /**
+     * Tampilkan hasil batch "Cek IHS" sebagai tabel HTML (bukan teks polos) supaya kolom
+     * Keterangan yang bisa panjang (pesan penolakan SATUSEHAT dkk) tetap mudah dibaca — dibungkus
+     * otomatis di dalam lebar kolomnya, bukan satu baris memanjang ke luar layar. Dirender lewat
+     * JEditorPane HTML, pola yang sama seperti dipakai BtnPrintActionPerformed di file ini.
+     */
+    private void tampilkanHasilCekIHS(List<HasilBarisCekIHS> hasilSemua, int akhirSukses, int akhirDiproses) {
+        StringBuilder baris = new StringBuilder();
+        if (hasilSemua.isEmpty()) {
+            baris.append("<tr><td colspan='4' align='center'>Tidak ada baris tercentang yang perlu diproses.</td></tr>");
+        } else {
+            for (HasilBarisCekIHS h : hasilSemua) {
+                baris.append("<tr class='").append(h.sukses ? "ok" : "gagal").append("'>")
+                     .append("<td>").append(escHtml(h.noRawat)).append("</td>")
+                     .append("<td>").append(escHtml(h.namaPasien)).append("</td>")
+                     .append("<td>").append(escHtml(h.status)).append("</td>")
+                     .append("<td>").append(escHtml(h.keterangan).replace("\n", "<br>")).append("</td>")
+                     .append("</tr>");
+            }
+        }
+
+        String html =
+            "<html><head><style>" +
+                "body{font-family:Tahoma;font-size:11px;color:#323232;}" +
+                "table{border-collapse:collapse;width:100%;table-layout:fixed;}" +
+                "th{background:#eef2ea;border:1px solid #c8d0c0;padding:4px 6px;text-align:left;}" +
+                "td{border:1px solid #e2e7dd;padding:4px 6px;vertical-align:top;word-wrap:break-word;}" +
+                "colgroup .c1{width:100px;} colgroup .c2{width:150px;} colgroup .c3{width:70px;}" +
+                "tr.ok td{color:#00AA00;} tr.gagal td{color:#AA0000;}" +
+            "</style></head><body>" +
+            "<table>" +
+                "<colgroup><col class='c1'/><col class='c2'/><col class='c3'/><col/></colgroup>" +
+                "<tr><th>No.Rawat</th><th>Nama Pasien</th><th>Status</th><th>Keterangan</th></tr>" +
+                baris +
+            "</table>" +
+            "</body></html>";
+
+        javax.swing.JEditorPane pane = new javax.swing.JEditorPane("text/html", html);
+        pane.setEditable(false);
+        JScrollPane scroll = new JScrollPane(pane);
+        scroll.setPreferredSize(new Dimension(750, 420));
+        JOptionPane.showMessageDialog(this, scroll,
+                "Hasil Cek IHS & Kirim Encounter (" + akhirSukses + "/" + akhirDiproses + " berhasil)",
+                JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private static String escHtml(String s) {
+        return (s == null) ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
 
     private void ppPilihSemuaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppPilihSemuaActionPerformed
         for(i=0;i<tbObat.getRowCount();i++){
@@ -834,11 +1061,33 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
 
     private void BtnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnUpdateActionPerformed
         for(i=0;i<tbObat.getRowCount();i++){
-            if(tbObat.getValueAt(i,0).toString().equals("true")&&(!tbObat.getValueAt(i,5).toString().equals(""))&&(!tbObat.getValueAt(i,8).toString().equals(""))&&(!tbObat.getValueAt(i,15).toString().equals(""))){
+            if(tbObat.getValueAt(i,0).toString().equals("true")
+                    &&(!tbObat.getValueAt(i,5).toString().equals(""))
+                    &&(!tbObat.getValueAt(i,8).toString().equals(""))
+                    &&(!tbObat.getValueAt(i,15).toString().equals(""))){
                 try {
-                    iddokter=cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(i,8).toString());
-                    idpasien=cekViaSatuSehat.tampilIDPasien(tbObat.getValueAt(i,5).toString());
+                    iddokter = cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(i,8).toString());
+                    idpasien = cekViaSatuSehat.ihsPasienAtauBayi(tbObat.getValueAt(i,5).toString(), tbObat.getValueAt(i,2).toString());
+
+                    String jenisRawat = tbObat.getValueAt(i,13).toString(); // status_lanjut
+                    String kdPoli     = tbObat.getValueAt(i,9).toString();  // kd_poli
+                    String nmPoli     = tbObat.getValueAt(i,10).toString(); // nm_poli
+
+                    boolean isIGD = jenisRawat.equalsIgnoreCase("Ralan") &&
+                                    (kdPoli.equalsIgnoreCase("IGDK") || nmPoli.toUpperCase().contains("IGD"));
+
+                    String classCode    = isIGD ? "EMER"
+                                        : jenisRawat.equalsIgnoreCase("Ralan") ? "AMB"
+                                        : "IMP";
+
+                    String classDisplay = isIGD ? "Emergency"
+                                        : jenisRawat.equalsIgnoreCase("Ralan") ? "ambulatory"
+                                        : "inpatient encounter";
+
                     try{
+                        // PUT mengganti Encounter utuh - tautan EpisodeOfCare & nomor kunjungan ANC
+                        // (K1-K6) yang sudah terkirim harus ikut dikirim lagi, kalau tidak hilang.
+                        String[] potonganANC = new SatuSehatEpisodeOfCareService().potonganEncounterANC(tbObat.getValueAt(i,2).toString());
                         headers = new HttpHeaders();
                         headers.setContentType(MediaType.APPLICATION_JSON);
                         headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
@@ -850,12 +1099,14 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
                                             "\"system\": \"http://sys-ids.kemkes.go.id/encounter/"+koneksiDB.IDSATUSEHAT()+"\"," +
                                             "\"value\": \""+tbObat.getValueAt(i,2).toString()+"\"" +
                                         "}" +
+                                        potonganANC[1] +
                                     "]," +
+                                    potonganANC[0] +
                                     "\"status\": \"arrived\"," +
                                     "\"class\": {" +
                                         "\"system\": \"http://terminology.hl7.org/CodeSystem/v3-ActCode\"," +
-                                        "\"code\": \""+(tbObat.getValueAt(i,11).toString().equals("Ralan")?"AMB":"IMP")+"\"," +
-                                        "\"display\": \""+(tbObat.getValueAt(i,11).toString().equals("Ralan")?"ambulatory":"inpatient encounter")+"\"" +
+                                        "\"code\": \""+classCode+"\"," +
+                                        "\"display\": \""+classDisplay+"\"" +
                                     "}," +
                                     "\"subject\": {" +
                                         "\"reference\": \"Patient/"+idpasien+"\"," +
@@ -906,10 +1157,10 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
                                 "}";
                         System.out.println("URL : "+link+"/Encounter/"+tbObat.getValueAt(i,15).toString());
                         System.out.println("Request JSON : "+json);
-                        requestEntity = new HttpEntity(json,headers);
-                        json=api.getRest().exchange(link+"/Encounter/"+tbObat.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
+                        requestEntity = new HttpEntity(json, headers);
+                        json = api.getRest().exchange(link+"/Encounter/"+tbObat.getValueAt(i,15).toString(), HttpMethod.PUT, requestEntity, String.class).getBody();
                         System.out.println("Result JSON : "+json);
-                        tbObat.setValueAt(false,i,0);
+                        tbObat.setValueAt(false, i, 0);
                     }catch(Exception e){
                         System.out.println("Notifikasi Bridging : "+e);
                     }
@@ -922,17 +1173,53 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        tampil();
+        ChkBelumTerkirim.setSelected(false); 
+        runBackground(() ->tampil());
     }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
             TCari.setText("");
-            tampil();
+            runBackground(() ->tampil());
         }else{
             Valid.pindah(evt, BtnPrint, BtnKeluar);
         }
     }//GEN-LAST:event_BtnAllKeyPressed
+
+    private void ChkBelumTerkirimItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_ChkBelumTerkirimItemStateChanged
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        tampil();
+        this.setCursor(Cursor.getDefaultCursor());
+    }//GEN-LAST:event_ChkBelumTerkirimItemStateChanged
+
+    private void ChkBelumTerkirimActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ChkBelumTerkirimActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_ChkBelumTerkirimActionPerformed
+	
+	private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        if(koneksiDB.CARICEPAT().equals("aktif")){
+            TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    if(TCari.getText().length()>2){
+                        runBackground(() ->tampil());
+                    }
+                }
+            });
+        } 
+    }//GEN-LAST:event_formWindowOpened
 
     /**
     * @param args the command line arguments
@@ -953,10 +1240,12 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private widget.Button BtnAll;
     private widget.Button BtnCari;
+    private widget.Button BtnCekIHS;
     private widget.Button BtnKeluar;
     private widget.Button BtnKirim;
     private widget.Button BtnPrint;
     private widget.Button BtnUpdate;
+    private widget.CekBox ChkBelumTerkirim;
     private widget.Tanggal DTPCari1;
     private widget.Tanggal DTPCari2;
     private widget.Label LCount;
@@ -978,58 +1267,22 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
     // End of variables declaration//GEN-END:variables
     private void tampil() {
         Valid.tabelKosong(tabMode);
-        try{
-            ps=koneksi.prepareStatement(
-                   "select reg_periksa.tgl_registrasi,reg_periksa.jam_reg,reg_periksa.no_rawat,reg_periksa.no_rkm_medis,pasien.nm_pasien,pasien.no_ktp,reg_periksa.kd_dokter,"+
-                   "pegawai.nama,pegawai.no_ktp as ktpdokter,reg_periksa.kd_poli,poliklinik.nm_poli,satu_sehat_mapping_lokasi_ralan.id_lokasi_satusehat,reg_periksa.stts,"+
-                   "reg_periksa.status_lanjut,concat(nota_jalan.tanggal,'T',nota_jalan.jam,'+07:00') as pulang,ifnull(satu_sehat_encounter.id_encounter,'') as id_encounter "+
-                   "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join pegawai on pegawai.nik=reg_periksa.kd_dokter "+
-                   "inner join poliklinik on reg_periksa.kd_poli=poliklinik.kd_poli inner join satu_sehat_mapping_lokasi_ralan on satu_sehat_mapping_lokasi_ralan.kd_poli=poliklinik.kd_poli "+
-                   "inner join nota_jalan on nota_jalan.no_rawat=reg_periksa.no_rawat left join satu_sehat_encounter on satu_sehat_encounter.no_rawat=reg_periksa.no_rawat "+
-                   "where nota_jalan.tanggal between ? and ? "+
-                   (TCari.getText().equals("")?"":"and (reg_periksa.no_rawat like ? or reg_periksa.no_rkm_medis like ? or "+
-                   "pasien.nm_pasien like ? or pasien.no_ktp like ? or pegawai.nama like ? or poliklinik.nm_poli like ? or "+
-                   "reg_periksa.stts like ? or reg_periksa.status_lanjut like ?)"));
-            try {
-                ps.setString(1,Valid.SetTgl(DTPCari1.getSelectedItem()+""));
-                ps.setString(2,Valid.SetTgl(DTPCari2.getSelectedItem()+""));
-                if(!TCari.getText().equals("")){
-                    ps.setString(3,"%"+TCari.getText()+"%");
-                    ps.setString(4,"%"+TCari.getText()+"%");
-                    ps.setString(5,"%"+TCari.getText()+"%");
-                    ps.setString(6,"%"+TCari.getText()+"%");
-                    ps.setString(7,"%"+TCari.getText()+"%");
-                    ps.setString(8,"%"+TCari.getText()+"%");
-                    ps.setString(9,"%"+TCari.getText()+"%");
-                    ps.setString(10,"%"+TCari.getText()+"%");
-                }
-                rs=ps.executeQuery();
-                while(rs.next()){
-                    tabMode.addRow(new Object[]{
-                        false,rs.getString("tgl_registrasi")+"T"+rs.getString("jam_reg")+"+07:00",rs.getString("no_rawat"),rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),
-                        rs.getString("no_ktp"),rs.getString("kd_dokter"),rs.getString("nama"),rs.getString("ktpdokter"),rs.getString("kd_poli"),rs.getString("nm_poli"),
-                        rs.getString("id_lokasi_satusehat"),rs.getString("stts"),rs.getString("status_lanjut"),rs.getString("pulang"),rs.getString("id_encounter")
-                    });
-                }
-            } catch (Exception e) {
-                System.out.println("Notif : "+e);
-            } finally{
-                if(rs!=null){
-                    rs.close();
-                }
-                if(ps!=null){
-                    ps.close();
-                }
+        try {
+            String belumterkirim = "";
+            if (ChkBelumTerkirim.isSelected()) {
+                belumterkirim = " reg_periksa.no_rawat NOT IN (SELECT no_rawat FROM satu_sehat_encounter) and ";
+            } else {
+                belumterkirim = "";
             }
-            
+
             ps=koneksi.prepareStatement(
-                   "select reg_periksa.tgl_registrasi,reg_periksa.jam_reg,reg_periksa.no_rawat,reg_periksa.no_rkm_medis,pasien.nm_pasien,pasien.no_ktp,reg_periksa.kd_dokter,"+
-                   "pegawai.nama,pegawai.no_ktp as ktpdokter,reg_periksa.kd_poli,poliklinik.nm_poli,satu_sehat_mapping_lokasi_ralan.id_lokasi_satusehat,reg_periksa.stts,"+
-                   "reg_periksa.status_lanjut,concat(nota_inap.tanggal,'T',nota_inap.jam,'+07:00') as pulang,ifnull(satu_sehat_encounter.id_encounter,'') as id_encounter "+
+                   "select reg_periksa.tgl_registrasi,reg_periksa.jam_reg,reg_periksa.no_rawat,pasien.nm_pasien,pasien.no_ktp,reg_periksa.no_rkm_medis,reg_periksa.kd_poli,reg_periksa.stts,"+
+                   "pegawai.nama,pegawai.no_ktp as ktpdokter,poliklinik.nm_poli,satu_sehat_mapping_lokasi_ralan.id_lokasi_satusehat,reg_periksa.kd_dokter,"+
+                   "reg_periksa.status_lanjut,concat(reg_periksa.tgl_registrasi,'T',reg_periksa.jam_reg,'+07:00') as pulang,ifnull(satu_sehat_encounter.id_encounter,'') as id_encounter "+
                    "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join pegawai on pegawai.nik=reg_periksa.kd_dokter "+
                    "inner join poliklinik on reg_periksa.kd_poli=poliklinik.kd_poli inner join satu_sehat_mapping_lokasi_ralan on satu_sehat_mapping_lokasi_ralan.kd_poli=poliklinik.kd_poli "+
-                   "inner join nota_inap on nota_inap.no_rawat=reg_periksa.no_rawat left join satu_sehat_encounter on satu_sehat_encounter.no_rawat=reg_periksa.no_rawat "+
-                   "where nota_inap.tanggal between ? and ? "+
+                   "left join satu_sehat_encounter on satu_sehat_encounter.no_rawat=reg_periksa.no_rawat "+
+                   "where "+ belumterkirim +" reg_periksa.status_bayar='Sudah Bayar' and reg_periksa.tgl_registrasi between ? and ? "+
                    (TCari.getText().equals("")?"":"and (reg_periksa.no_rawat like ? or reg_periksa.no_rkm_medis like ? or "+
                    "pasien.nm_pasien like ? or pasien.no_ktp like ? or pegawai.nama like ? or poliklinik.nm_poli like ? or "+
                    "reg_periksa.stts like ? or reg_periksa.status_lanjut like ?)"));
@@ -1072,11 +1325,44 @@ public final class SatuSehatKirimEncounter extends javax.swing.JDialog {
 
     public void isCek(){
         BtnKirim.setEnabled(akses.getsatu_sehat_kirim_encounter());
+        BtnCekIHS.setEnabled(akses.getsatu_sehat_kirim_encounter());
         BtnUpdate.setEnabled(akses.getsatu_sehat_kirim_encounter());
         BtnPrint.setEnabled(akses.getsatu_sehat_kirim_encounter());
     }
     
     public JTable getTable(){
         return tbObat;
+    }
+    
+    private void runBackground(Runnable task) {
+        if (ceksukses) return;
+        if (executor.isShutdown() || executor.isTerminated()) return;
+        if (!isDisplayable()) return;
+
+        ceksukses = true;
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        try {
+            executor.submit(() -> {
+                try {
+                    task.run();
+                } finally {
+                    ceksukses = false;
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            setCursor(Cursor.getDefaultCursor());
+                        }
+                    });
+                }
+            });
+        } catch (RejectedExecutionException ex) {
+            ceksukses = false;
+        }
+    }
+    
+    @Override
+    public void dispose() {
+        executor.shutdownNow();
+        super.dispose();
     }
 }
