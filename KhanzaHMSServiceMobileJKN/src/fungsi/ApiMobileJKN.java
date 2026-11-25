@@ -17,8 +17,6 @@ import javax.crypto.spec.SecretKeySpec;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
-import org.apache.http.conn.scheme.Scheme;
-import org.apache.http.conn.ssl.SSLSocketFactory;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
 
@@ -30,9 +28,7 @@ public class ApiMobileJKN {
     private Mac mac;
     private long millis;
     private SSLContext sslContext;
-    private SSLSocketFactory sslFactory;
     private SecretKeySpec secretKey;
-    private Scheme scheme;
     private HttpComponentsClientHttpRequestFactory factory;
     private ApiBPJSAesKeySpec mykey;
     
@@ -85,21 +81,37 @@ public class ApiMobileJKN {
         return data;
     }
     
+    // [juli] Java 25 (18 Nov 2026): Spring 7 + HttpClient 5 lewat fungsi.KlienHttp.
+    // Dulu tiap panggilan membuat SSLContext + connection pool baru yang tidak pernah ditutup
+    // (bocor koneksi/thread pada service yang jalan berhari-hari) dan tanpa batas waktu
+    // (satu request macet = sinkronisasi berikutnya tak pernah jalan). Kini satu RestTemplate
+    // dipakai ulang (keep-alive ke BPJS) dengan batas waktu sambung/baca 30 detik.
+    private static final int TIMEOUT_MS = 30000;
+    private static volatile RestTemplate restBersama;
+
     public RestTemplate getRest() throws NoSuchAlgorithmException, KeyManagementException {
-        sslContext = SSLContext.getInstance("SSL");
-        TrustManager[] trustManagers= {
-            new X509TrustManager() {
-                public X509Certificate[] getAcceptedIssuers() {return null;}
-                public void checkServerTrusted(X509Certificate[] arg0, String arg1)throws CertificateException {}
-                public void checkClientTrusted(X509Certificate[] arg0, String arg1)throws CertificateException {}
+        RestTemplate r = restBersama;
+        if (r == null) {
+            synchronized (ApiMobileJKN.class) {
+                r = restBersama;
+                if (r == null) {
+                    sslContext = SSLContext.getInstance("TLS");
+                    TrustManager[] trustManagers= {
+                        new X509TrustManager() {
+                            public X509Certificate[] getAcceptedIssuers() {return new X509Certificate[0];}
+                            public void checkServerTrusted(X509Certificate[] arg0, String arg1)throws CertificateException {}
+                            public void checkClientTrusted(X509Certificate[] arg0, String arg1)throws CertificateException {}
+                        }
+                    };
+                    sslContext.init(null,trustManagers , new SecureRandom());
+                    factory=new HttpComponentsClientHttpRequestFactory();
+                    factory.setHttpClient(KlienHttp.percayaSemua(sslContext, TIMEOUT_MS));
+                    r = new RestTemplate(factory);
+                    restBersama = r;
+                }
             }
-        };
-        sslContext.init(null,trustManagers , new SecureRandom());
-        sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
-        scheme=new Scheme("https",443,sslFactory);
-        factory=new HttpComponentsClientHttpRequestFactory();
-        factory.setHttpClient(org.apache.http.impl.client.HttpClients.custom().setSSLContext(sslContext).setSSLHostnameVerifier(org.apache.http.conn.ssl.NoopHostnameVerifier.INSTANCE).build());
-        return new RestTemplate(factory);
+        }
+        return r;
     }
 
 }

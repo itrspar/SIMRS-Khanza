@@ -6,7 +6,7 @@
 package fungsi;
 
 import AESsecurity.EnkripsiAES;
-import com.mysql.jdbc.jdbc2.optional.MysqlDataSource;
+import com.mysql.cj.jdbc.MysqlDataSource;
 import java.io.FileInputStream;
 import java.sql.Connection;
 import java.util.Properties;
@@ -27,10 +27,10 @@ public class koneksiDB {
         if(connection == null){
             try{
                 prop.loadFromXML(new FileInputStream("setting/database.xml"));
-                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&autoReconnect=true&useCompression=true");
+                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&characterEncoding=Cp1252&autoReconnect=true&useCompression=true");
                 dataSource.setUser(EnkripsiAES.decrypt(prop.getProperty("USER")));
                 dataSource.setPassword(EnkripsiAES.decrypt(prop.getProperty("PAS")));
-                connection=dataSource.getConnection();       
+                connection=fungsi.KompatDriver.bungkus(dataSource.getConnection());       
                 System.out.println("  Koneksi Berhasil. Sorry bro loading, silahkan baca dulu.... \n\n"+
                         "	Software ini adalah Software Menejemen Rumah Sakit/Klinik/\n" +
                         "  Puskesmas yang  gratis dan boleh digunakan siapa saja tanpa dikenai \n" +
@@ -54,10 +54,10 @@ public class koneksiDB {
                 try {
                     if(connection.isClosed()){
                         prop.loadFromXML(new FileInputStream("setting/database.xml"));
-                        dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&amp;autoReconnect=true&amp;cachePrepStmts=true");
+                        dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&characterEncoding=Cp1252&autoReconnect=true&cachePrepStmts=true");
                         dataSource.setUser(EnkripsiAES.decrypt(prop.getProperty("USER")));
                         dataSource.setPassword(EnkripsiAES.decrypt(prop.getProperty("PAS")));
-                        connection=dataSource.getConnection();  
+                        connection=fungsi.KompatDriver.bungkus(dataSource.getConnection());  
                     }
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(null,"Koneksi Putus : "+e);
@@ -272,7 +272,26 @@ public class koneksiDB {
             prop.loadFromXML(new FileInputStream("setting/database.xml"));
             var=prop.getProperty("URLAPIBPJS");
         }catch(Exception e){
-            var=""; 
+            var="";
+        }
+        return var;
+    }
+
+    /**
+     * Mode pengiriman waktu taskid antrean Mobile JKN :
+     * 1 = data real semua taskid 1 s/d 7 (tanpa koreksi)
+     * 2 = taskid 1 & 2 real, taskid 3 dikoreksi otomatis mengikuti taskid 4 (default)
+     * 3 = taskid 1, 2 & 3 dikoreksi agar jaraknya ke taskid 4 maksimal 60 menit
+     */
+    public static String MODETASKIDMOBILEJKN(){
+        try{
+            prop.loadFromXML(new FileInputStream("setting/database.xml"));
+            var=prop.getProperty("MODETASKIDMOBILEJKN");
+            if(var==null||var.trim().equals("")){
+                var="2";
+            }
+        }catch(Exception e){
+            var="2";
         }
         return var;
     }

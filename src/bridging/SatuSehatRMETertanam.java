@@ -88,6 +88,78 @@ public class SatuSehatRMETertanam extends JPanel {
         mulai(true);
     }
 
+    /** Muat tautan yang sudah diminta pemanggil (mis. dari SatuSehatSSRMEDialog). Harus dipanggil di EDT. */
+    public void muat(String url) {
+        noRmDimuat = tNoRm.getText().trim();
+        sudahCadangan = false;
+        tampilkan(++generasi, url, true);
+    }
+
+    /** Hentikan pemuatan/pemeriksaan dan kosongkan halaman (saat jendela ditutup). */
+    public void lepas() {
+        generasi++;
+        noRmDimuat = "";
+        final WebEngine we = engine;
+        if (we != null) {
+            Platform.runLater(() -> we.load("about:blank"));
+        }
+    }
+
+    /**
+     * Jendela terpisah (di dalam aplikasi) berisi RME Nasional, untuk form yang tidak punya tab sendiri
+     * (Registrasi, Rawat Jalan, Rawat Inap, IGD). Kembalikan panelnya; jendela sudah tampil.
+     */
+    public static SatuSehatRMETertanam bukaJendela(java.awt.Window owner, String judul, String noRawat, String noRm) {
+        final javax.swing.JDialog d = new javax.swing.JDialog(owner, judul, java.awt.Dialog.ModalityType.MODELESS);
+        final SatuSehatRMETertanam p = new SatuSehatRMETertanam(new javax.swing.JTextField(noRawat), new javax.swing.JTextField(noRm));
+        d.setContentPane(p);
+        d.setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        d.addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosed(java.awt.event.WindowEvent e) {
+                p.lepas();
+            }
+        });
+        if (owner != null) {
+            // Form asal ditutup/disembunyikan (banyak form Khanza hanya di-hide) -> jendela RME ikut ditutup & halaman dikosongkan,
+            // jangan sampai RME pasien tetap terbuka/muncul lagi saat form dibuka untuk pasien lain.
+            final java.awt.Window pemilik = owner;
+            final java.awt.event.WindowAdapter tutupWin = new java.awt.event.WindowAdapter() {
+                @Override
+                public void windowClosing(java.awt.event.WindowEvent e) {
+                    d.dispose();
+                }
+
+                @Override
+                public void windowClosed(java.awt.event.WindowEvent e) {
+                    d.dispose();
+                }
+            };
+            final java.awt.event.ComponentAdapter tutupHide = new java.awt.event.ComponentAdapter() {
+                @Override
+                public void componentHidden(java.awt.event.ComponentEvent e) {
+                    d.dispose();
+                }
+            };
+            pemilik.addWindowListener(tutupWin);
+            pemilik.addComponentListener(tutupHide);
+            d.addWindowListener(new java.awt.event.WindowAdapter() {
+                @Override
+                public void windowClosed(java.awt.event.WindowEvent e) {
+                    pemilik.removeWindowListener(tutupWin); // jangan menumpuk listener di form yang dipakai ulang
+                    pemilik.removeComponentListener(tutupHide);
+                }
+            });
+        }
+        java.awt.Rectangle layar = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        // Selalu di tengah layar kerja (bukan relatif ke form asal, yang bisa lebih besar dari layar/berada di posisi lain)
+        int w = Math.min(layar.width, Math.max(900, layar.width * 9 / 10));
+        int h = Math.min(layar.height, Math.max(600, layar.height * 9 / 10));
+        d.setBounds(layar.x + (layar.width - w) / 2, layar.y + (layar.height - h) / 2, w, h);
+        d.setVisible(true);
+        return p;
+    }
+
     private static String esc(String s) {
         return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }

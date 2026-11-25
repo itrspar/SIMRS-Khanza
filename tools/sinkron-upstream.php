@@ -91,9 +91,11 @@ function rapikan_setting($p, $isi) {
     $n = 0; $catatan = [];
     $DB = 'new\s+FileInputStream\(\s*"setting\/database\.xml"\s*\)';
     if ($p === 'src/fungsi/koneksiDB.java') {
+        // bentuk satu baris (upstream 20 Nov 2026): try (FileInputStream fisx = ...) { prop.loadFromXML(fisx); }
+        $isi = preg_replace('/try\s*\(\s*(?:final\s+)?FileInputStream\s+(\w+)\s*=\s*' . $DB . '\s*\)\s*\{\s*prop\.loadFromXML\(\s*\1\s*\)\s*;\s*\}/', 'Properties prop=pengaturan();', $isi, -1, $c0);
         $isi = preg_replace('/try\s*\(\s*(?:final\s+)?FileInputStream\s+(\w+)\s*=\s*' . $DB . '\s*\)\s*\{(\s*)prop\.loadFromXML\(\s*\1\s*\)\s*;/', 'try {$2Properties prop=pengaturan();', $isi, -1, $c1);
         $isi = preg_replace('/^(\s*)prop\.loadFromXML\(\s*' . $DB . '\s*\)\s*;/m', '$1Properties prop=pengaturan();', $isi, -1, $c2);
-        $n = $c1 + $c2;
+        $n = $c0 + $c1 + $c2;
         if (preg_match_all('/^.*\bprop\.(?:loadFromXML|getProperty)\b.*$/m', $isi, $m)) {
             // getProperty sah bila prop lokal dari pengaturan(); yang tersisa loadFromXML pasti pola lama
             foreach ($m[0] as $l) if (strpos($l, 'loadFromXML') !== false && strpos(ltrim($l), '//') !== 0 && strpos(ltrim($l), '*') !== 0) $catatan[] = trim($l);
@@ -102,7 +104,9 @@ function rapikan_setting($p, $isi) {
     }
     $isi = preg_replace('/^(\s*)(\w+)\.loadFromXML\(\s*' . $DB . '\s*\)\s*;/m', '$1$2.putAll(fungsi.koneksiDB.setting());', $isi, -1, $c1);
     $isi = preg_replace('/^(\s*)(\w+)\.loadFromXML\(\s*new\s+FileInputStream\(\s*("setting\/[^"]+\.xml")\s*\)\s*\)\s*;/m', '$1$2.loadFromXML(new java.io.BufferedInputStream(new FileInputStream($3)));', $isi, -1, $c2);
-    $n = $c1 + $c2;
+    // upstream 20 Nov 2026: try (FileInputStream fisx = new FileInputStream("setting/database.xml")) { prop.loadFromXML(fisx); }  (satu baris)
+    $isi = preg_replace('/^(\s*)try\s*\(\s*(?:final\s+)?FileInputStream\s+(\w+)\s*=\s*' . $DB . '\s*\)\s*\{\s*(\w+)\.loadFromXML\(\s*\2\s*\)\s*;\s*\}/m', '$1$3.putAll(fungsi.koneksiDB.setting());', $isi, -1, $c3);
+    $n = $c1 + $c2 + $c3;
     if (preg_match_all('/^.*FileInputStream\(\s*"setting\/database\.xml"\s*\).*$/m', $isi, $m)) {
         foreach ($m[0] as $l) { $t = ltrim($l); if (strpos($t, '//') !== 0 && strpos($t, '*') !== 0) $catatan[] = trim($l); }
     }
@@ -231,7 +235,10 @@ $setFlip = array_flip($set); $diterapkan = []; $lewat = [];
 foreach ($set as $p) {                                    // aturan pasangan .java/.form
     if (preg_match('#^(.*)\.(java|form)$#', $p, $m)) {
         $other = $m[1] . '.' . ($m[2] === 'java' ? 'form' : 'java');
-        if (is_file($other) && !isset($setFlip[$other]) && !in_array($other, $kat['IDENTIK'], true)) { $lewat[] = $p; continue; }
+        // lewati hanya bila pasangannya JUGA diubah upstream tetapi tidak ikut diterapkan (KONFLIK/DILINDUNGI);
+        // pasangan yang tak disentuh upstream tetap cocok dengan versi baru
+        $pasanganBerubah = ($tBase[$other] ?? null) !== ($tNew[$other] ?? null);
+        if (is_file($other) && $pasanganBerubah && !isset($setFlip[$other]) && !in_array($other, $kat['IDENTIK'], true)) { $lewat[] = $p; continue; }
     }
     $diterapkan[] = $p;
 }

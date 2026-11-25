@@ -14,8 +14,6 @@ import javax.crypto.spec.SecretKeySpec;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
-import org.apache.http.conn.scheme.Scheme;
-import org.apache.http.conn.ssl.SSLSocketFactory;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
 
@@ -29,9 +27,7 @@ public class BPJSApiAplicare {
     private Mac mac;
     private long millis;
     private SSLContext sslContext;
-    private SSLSocketFactory sslFactory;
     private SecretKeySpec secretKey;
-    private Scheme scheme;
     private HttpComponentsClientHttpRequestFactory factory;
     public BPJSApiAplicare(){
         try {
@@ -85,10 +81,8 @@ public class BPJSApiAplicare {
             }
         };
         sslContext.init(null,trustManagers , new SecureRandom());
-        sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
-        scheme=new Scheme("https",443,sslFactory);
         factory=new HttpComponentsClientHttpRequestFactory();
-        factory.setHttpClient(org.apache.http.impl.client.HttpClients.custom().setSSLContext(sslContext).setSSLHostnameVerifier(org.apache.http.conn.ssl.NoopHostnameVerifier.INSTANCE).build());
+        factory.setHttpClient(KlienHttp.percayaSemua(sslContext, 60000)); // [juli] Java 25: Spring 7 + HttpClient 5; batas 60 dtk agar timer tak menggantung
         return new RestTemplate(factory);
     }
 

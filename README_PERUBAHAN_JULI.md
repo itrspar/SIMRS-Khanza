@@ -496,6 +496,29 @@ penyebab sebenarnya (mis. `Data too long for column 'pemeriksaan_kebidanan_letak
   - resolusi asli 720x480.
 - Pindah kamar: ditambah `validasiWaktuPindah()` untuk mencegah bentrok PK ketika jam pindah sama
   dengan jam masuk.
+- **Port upstream 17 Nov 2026** (`42a87e326` → `fb751347c`, dev, belum dirilis; SQL
+  `update_port_upstream_20261117.sql` **wajib** sebelum jar baru):
+  - Form baru: Hasil Pemeriksaan Spirometri, Hasil USG Kepala / Mammae / Testis, Profil Ringkas Rawat
+    Jalan, Surat Kesediaan Menunggu di IGD, Surat Pernyataan Bersedia Dirujuk (+ cetak, + 6 modul webapps).
+  - Menu: DlgReg, KasirRalan, IGD, KamarInap (item dibuat sekali saat `isCek()` di method terpisah,
+    disisipkan sesudah USG Abdomen / Treadmill / akhir submenu Surat & Data RM; `initComponents` tidak
+    disentuh karena batas 64KB); tombol di DlgRawatJalan/DlgRawatInap (sesudah BISHOP, tinggi panel ikut);
+    7 tombol menu utama frmUtama (kategori, semua, pencarian).
+  - Riwayat Perawatan: 4 seksi baru (ikut tampil bertahap) + tab ke-10 "Profil Ringkas Ralan" (data form
+    baru; tab PRMRJ juli tetap). Centang dibuat di luar `initComponents`.
+  - Hak akses: 7 kolom `user` di akses/DlgUser/DlgUpdateUser.
+  - webapps modul baru sudah diberi tambalan keamanan juli (formProtek `$_REQUEST`, sesi wajib di
+    `storeImage`). Sampel unggahan/temp upstream (foto tanda tangan, nama orang) tidak diambil.
+    `webapps/index.php` (+2 ikon kios surat), CSS (`font-family`) & `validator.js` (perbaikan `<select>`
+    khusus macOS) di 57 modul ikut diperbarui. `inacbg/conf/wsinacbg*.php` upstream (kunci E-Klaim RS lain)
+    sempat tertimpa lalu DIKEMBALIKAN 18 Nov; kini masuk `tools/zona-dilindungi.txt` bersama temp/upload.
+  - Ke server webapps (`/var/www/html/mlite/webapps/`): salin 6 folder modul baru, `index.php`,
+    `images/document_6777296.png`, `images/flashcard_5386247.png`, dan `sesi_keepalive.php` (dipakai
+    halaman kamera modul baru). Jangan salin `conf/` dan `inacbg/conf/`.
+  - Tidak diambil (kosmetik): font `MnFormulir`, tanggal DlgAbout, `validator.js` khusus macOS,
+    96 `.jasper` hasil kompilasi ulang upstream yang isinya tak berubah.
+  - Skrip & cadangan: `_port_20261117/` (tambah_hak_akses/tambah_menu/tambah_frmutama/tambah_riwayat.py),
+    `tools/laporan/cadangan-20261117-162238/`, `_keamanan_webapps/cadangan/port_20261117/`.
 
 ### 4.4 Admin & data
 - **Transfer Data No.Rawat**: memindahkan data dari no_rawat yang salah ke yang benar
@@ -509,7 +532,8 @@ penyebab sebenarnya (mis. `Data too long for column 'pemeriksaan_kebidanan_letak
 ## 5. SQL yang wajib dijalankan di DB produksi
 
 **Cara cek (14 Nov 2026):** jalankan `tools/cek_migrasi_produksi.sql` di DB produksi. Isinya hanya
-SELECT. Hasil 1 = status SUDAH/BELUM untuk 18 berkas (urut nomor). Hasil 2 = kolom hak akses yang
+SELECT. Hasil 1 = status SUDAH/BELUM untuk 19 berkas (urut nomor; dibuat ulang dengan
+`python tools/buat_cek_migrasi.py .` setiap kali akses.java/daftar migrasi berubah). Hasil 2 = kolom hak akses yang
 dibaca `akses.java` (`select * from user`) tapi tidak ada di tabel `user`. Hasil 2 **harus kosong**:
 satu kolom hilang membuat semua user gagal login. Skrip dibuat ulang dari `akses.java` oleh
 generator (lihat catatan sesi 14 Nov). Di DB dev: 0 kolom hilang, BELUM = perioperatif, index Orthanc.
@@ -521,6 +545,7 @@ berisi `DROP TABLE`: jangan dijalankan bila statusnya SUDAH (datanya akan terhap
 
 | Berkas | Untuk |
 |---|---|
+| `update_port_upstream_20261117.sql` | Port upstream 17 Nov: 15 tabel + 7 kolom `user` – **wajib** sebelum jar yang memuat port ini (no.19 di pemeriksa) |
 | `update_penilaian_bishop_20261112.sql` | Penilaian BISHOP Score (tabel + kolom `user`) – **wajib** untuk rilis_20261112 |
 | `pemeriksaan_ralan_sbar.sql`, `ssrme_log_hak_akses.sql`, `migrasi_composition_awal_keperawatan_igd.sql`, `migrasi_grace_ubah_enum.sql`, `migrasi_audit_apd_ke_na.sql`, `sql_alter_surat_buta_warna_keperluan.sql`, `update_skrining_tolac_20260927.sql` | SBAR ralan, RME Satu Sehat, Composition IGD, enum GRACE, Audit APD, Surat buta warna, Skrining TOLAC |
 | `migrasi_grace_reaksi_transfusi.sql` | **Wajib** sebelum `akses.java` baru dipakai |

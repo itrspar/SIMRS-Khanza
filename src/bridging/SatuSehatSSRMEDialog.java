@@ -30,7 +30,8 @@ import javax.swing.text.JTextComponent;
 
 /**
  * [juli] Dialog SATUSEHAT Rekam Medis: (1) minta persetujuan pasien -> halaman consent terbuka di
- * browser terpisah; (2) sesudah pasien memberi Kode Akses, buka RME Nasional.
+ * jendela RME di dalam aplikasi (SatuSehatRMETertanam, WebView); (2) sesudah pasien memberi Kode Akses,
+ * buka RME Nasional di jendela yang sama. Browser terpisah hanya cadangan bila WebView gagal.
  * Pemakaian dari form: SatuSehatSSRMEDialog.pasangTombol(...) atau pasangMenu(...).
  */
 public class SatuSehatSSRMEDialog extends JDialog {
@@ -330,6 +331,21 @@ public class SatuSehatSSRMEDialog extends JDialog {
         }
     }
 
+    /** Satu jendela RME per dialog: langkah 1 (persetujuan) dan langkah 2 (RME) dimuat di jendela yang sama. */
+    private SatuSehatRMETertanam panelRme;
+
+    private void tampilDiAplikasi(String url, boolean consent) {
+        Window jendela = panelRme == null ? null : SwingUtilities.getWindowAncestor(panelRme);
+        if (jendela == null || !jendela.isDisplayable()) {
+            // pemilik = form asal, agar jendela RME tetap terbuka walau dialog kecil ini ditutup
+            panelRme = SatuSehatRMETertanam.bukaJendela(getOwner(),
+                    "SATUSEHAT Rekam Medis - " + noRm + (noRawat.isEmpty() ? "" : " / " + noRawat), noRawat, noRm);
+        } else {
+            jendela.toFront();
+        }
+        panelRme.muat(url);
+    }
+
     private void jalankan(final boolean consent) {
         final boolean darurat = consent && chkDarurat.isSelected();
         if (darurat && JOptionPane.showConfirmDialog(this,
@@ -349,10 +365,12 @@ public class SatuSehatSSRMEDialog extends JDialog {
             SatuSehatSSRME.Hasil h = consent ? ssrme.mintaConsent(noRawat, noRm, darurat) : ssrme.bukaRme(noRawat, noRm);
             String err = "";
             if (h.ok) {
+                // Tampil di jendela dalam aplikasi (WebView); browser terpisah hanya cadangan bila WebView gagal.
                 try {
-                    SatuSehatSSRME.bukaDiBrowser(h.url);
+                    final String url = h.url;
+                    SwingUtilities.invokeAndWait(() -> tampilDiAplikasi(url, consent));
                 } catch (Exception ex) {
-                    err = "Tautan berhasil dibuat tetapi browser gagal dibuka: " + ex.getMessage();
+                    err = "Tautan berhasil dibuat tetapi tampilan gagal dibuka: " + ex.getMessage();
                 }
             }
             final boolean berhasil = h.ok && err.isEmpty();
@@ -362,7 +380,7 @@ public class SatuSehatSSRMEDialog extends JDialog {
                     berhasil, h.kode, teksGalat, h.requestId);
             final String pesan = berhasil
                     ? (consent ? "Halaman persetujuan dibuka. Masukkan <b>Kode Akses</b> dari pasien di halaman itu, lalu lanjut ke langkah 2."
-                            : "Rekam medis nasional dibuka di jendela terpisah.")
+                            : "Rekam medis nasional dibuka di jendela RME (di dalam aplikasi).")
                     : esc(teksGalat);
             final String rujukan = h.requestId.isEmpty() ? "" : "<br><font color='#607480' size='2'>ID permintaan: " + esc(h.requestId) + "</font>";
             SwingUtilities.invokeLater(() -> {

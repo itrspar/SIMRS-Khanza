@@ -60,7 +60,7 @@ import java.text.SimpleDateFormat;
 import rekammedis.RMAsesmenKeperawatanPerioperatif;
 import rekammedis.RMChecklistKesiapanAnestesi;
 import rekammedis.RMFormRobsonKlasifikasi;
-import rekammedis.DlgPemberianObatPasien;
+import rekammedis.LembarJadwalObat; // [juli] jadwal pemberian obat -> lembar isian cepat
 
 /**
  *
@@ -2552,7 +2552,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         } else {
             if (tbObat.getSelectedRow() != -1) {
                 this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-                DlgPemberianObatPasien form=new DlgPemberianObatPasien(null,false);
+                LembarJadwalObat form=new LembarJadwalObat(null,false); // [juli] form lama via tombol Mode Lengkap
                 form.isCek();
                 form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
                 form.setLocationRelativeTo(internalFrame1);

@@ -1,5 +1,5 @@
 -- Cek migrasi DB produksi SIMRS juli. HANYA SELECT: tidak mengubah apa pun.
--- Dibuat otomatis dari akses.java (1248 kolom hak akses) + daftar migrasi README bagian 5.
+-- Dibuat otomatis dari akses.java (1256 kolom hak akses) + daftar migrasi README bagian 5.
 -- Jalankan di DB produksi (pilih database-nya dulu), lalu jalankan berkas yang statusnya BELUM, urut no.
 
 -- 1) Status tiap berkas migrasi
@@ -38,6 +38,10 @@ UNION ALL
 SELECT 17 AS no, 'katalog_alergi_satusehat.sql' AS berkas, IF(EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='satu_sehat_ref_allergy_reaction'),'SUDAH','BELUM') AS status, 'INSERT IGNORE, aman diulang walau SUDAH' AS catatan
 UNION ALL
 SELECT 18 AS no, 'fix_mapping_radiologi_loinc_iyem.sql' AS berkas, IF(NOT EXISTS(SELECT 1 FROM satu_sehat_mapping_radiologi WHERE code IN ('30701-3','30703-9','30704-7','30746-8','30752-6','30765-9','30766-7','36588-1','36592-3','36626-9','36647-4','37622-5','37632-4','37634-0','38067-2','38852-4','39468-3','39469-1','69045-1','69155-8')),'SUDAH','BELUM') AS status, 'SUDAH = tidak ada lagi 20 kode LOINC lama yang ditolak SATUSEHAT' AS catatan
+UNION ALL
+SELECT 19 AS no, 'update_port_upstream_20261117.sql' AS berkas, IF(EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='hasil_pemeriksaan_spirometri') AND EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='surat_pernyataan_bersedia_dirujuk_pembuat_pernyataan') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user' AND COLUMN_NAME='surat_kesediaan_menunggu_igd'),'SUDAH','BELUM') AS status, 'Spirometri, USG Kepala/Mammae/Testis, Profil Ringkas, 2 surat IGD: 15 tabel + 7 kolom user' AS catatan
+UNION ALL
+SELECT 20 AS no, 'update_port_upstream_20261120.sql' AS berkas, IF(EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='penilaian_awal_medis_gigi_mulut') AND EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='penilaian_awal_medis_gigi_odontogram') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user' AND COLUMN_NAME='penilaian_awal_medis_gigi_mulut'),'SUDAH','BELUM') AS status, 'Pengkajian Awal Medis Ralan Gigi: 2 tabel + 1 kolom user' AS catatan
 ORDER BY no;
 
 -- 2) Kolom hak akses yang dibaca akses.java tapi TIDAK ADA di tabel user.
@@ -420,9 +424,13 @@ UNION ALL SELECT 'hasil_pemeriksaan_usg' AS kolom
 UNION ALL SELECT 'hasil_pemeriksaan_usg_abdomen' AS kolom
 UNION ALL SELECT 'hasil_pengujian_sampel_lab_kesehatan_lingkungan' AS kolom
 UNION ALL SELECT 'hasil_persalinan_tolac' AS kolom
+UNION ALL SELECT 'hasil_spirometri' AS kolom
 UNION ALL SELECT 'hasil_tindakan_eswl' AS kolom
 UNION ALL SELECT 'hasil_usg_gynecologi' AS kolom
+UNION ALL SELECT 'hasil_usg_kepala' AS kolom
+UNION ALL SELECT 'hasil_usg_mammae' AS kolom
 UNION ALL SELECT 'hasil_usg_neonatus' AS kolom
+UNION ALL SELECT 'hasil_usg_testis' AS kolom
 UNION ALL SELECT 'hasil_usg_urologi' AS kolom
 UNION ALL SELECT 'hemodialisa' AS kolom
 UNION ALL SELECT 'hibah_aset_inventaris' AS kolom
@@ -780,6 +788,7 @@ UNION ALL SELECT 'penilaian_awal_keperawatan_ranap' AS kolom
 UNION ALL SELECT 'penilaian_awal_keperawatan_ranap_bayi' AS kolom
 UNION ALL SELECT 'penilaian_awal_keperawatan_ranap_neonatus' AS kolom
 UNION ALL SELECT 'penilaian_awal_keperawatan_ranapkebidanan' AS kolom
+UNION ALL SELECT 'penilaian_awal_medis_gigi_mulut' AS kolom
 UNION ALL SELECT 'penilaian_awal_medis_igd' AS kolom
 UNION ALL SELECT 'penilaian_awal_medis_ralan' AS kolom
 UNION ALL SELECT 'penilaian_awal_medis_ralan_anak' AS kolom
@@ -902,6 +911,7 @@ UNION ALL SELECT 'ppi_suhu_ruangan' AS kolom
 UNION ALL SELECT 'ppn_obat' AS kolom
 UNION ALL SELECT 'presensi_bulanan' AS kolom
 UNION ALL SELECT 'presensi_harian' AS kolom
+UNION ALL SELECT 'profil_ringkas_rawat_jalan' AS kolom
 UNION ALL SELECT 'ranap_per_ruang' AS kolom
 UNION ALL SELECT 'referensi_dokter_mobilejknfktp' AS kolom
 UNION ALL SELECT 'referensi_mobilejkn_bpjs' AS kolom
@@ -1165,6 +1175,7 @@ UNION ALL SELECT 'surat_cuti_hamil' AS kolom
 UNION ALL SELECT 'surat_hamil' AS kolom
 UNION ALL SELECT 'surat_indeks' AS kolom
 UNION ALL SELECT 'surat_keluar' AS kolom
+UNION ALL SELECT 'surat_kesediaan_menunggu_igd' AS kolom
 UNION ALL SELECT 'surat_keterangan_berobat' AS kolom
 UNION ALL SELECT 'surat_keterangan_covid' AS kolom
 UNION ALL SELECT 'surat_keterangan_layak_terbang' AS kolom
@@ -1183,6 +1194,7 @@ UNION ALL SELECT 'surat_penolakan_resusitasi' AS kolom
 UNION ALL SELECT 'surat_permintaan_perlindungan_dari_kekerasan' AS kolom
 UNION ALL SELECT 'surat_permintaan_second_opinion' AS kolom
 UNION ALL SELECT 'surat_permohonan_privasi' AS kolom
+UNION ALL SELECT 'surat_pernyataan_bersedia_dirujuk' AS kolom
 UNION ALL SELECT 'surat_pernyataan_memilih_dpjp' AS kolom
 UNION ALL SELECT 'surat_pernyataan_pasien_umum' AS kolom
 UNION ALL SELECT 'surat_persetujuan_naik_kelas_rawat_inap' AS kolom

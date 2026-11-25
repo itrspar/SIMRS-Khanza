@@ -77,6 +77,7 @@ public class DlgPemberianObatPasien extends javax.swing.JDialog {
     public DlgPemberianObatPasien(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        kunciDobelCek(); // [juli]
 
             Object[] row = {
                 "Cek", "No. Rawat", "No. RM", "Nama Pasien", "", "Rg. Rawat/Inst./Poli", "Nama Obat", "Jns. Obat", 
@@ -4802,6 +4803,7 @@ private String buildReportQuery(String unitCondition, String tglBeri, String noR
             chkSaya1.setEnabled(false);
             chkSaya2.setEnabled(false);
         }
+        kunciDobelCek(); // [juli]
     }//GEN-LAST:event_chkDobelActionPerformed
 
     private void BtnNotepadActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnNotepadActionPerformed
@@ -6063,6 +6065,7 @@ private String buildReportQuery(String unitCondition, String tglBeri, String noR
         BtnHapusPtgs2.setEnabled(false);
         chkSaya1.setEnabled(false);
         chkSaya2.setEnabled(false);
+        kunciDobelCek(); // [juli]
         
         if (status.equals("IGD (Ralan)") || status.equals("IGD (Ranap)")) {
             cmbResep.setSelectedIndex(1);
@@ -6145,6 +6148,48 @@ private String buildReportQuery(String unitCondition, String tglBeri, String noR
         }
     }
     
+    /**
+     * [juli] Dobel cek obat hanya diisi lewat lembar jadwal (LembarJadwalObat): di sana nama petugas wajib
+     * dibuktikan orangnya sendiri (user login / ID + password). Di form ini isian dobel cek hanya-baca supaya
+     * tidak bisa memilih nama orang lain. Data dobel cek yang sudah ada tetap tampil & ikut tersimpan apa adanya.
+     */
+    private void kunciDobelCek() {
+        chkDobel.setEnabled(false);
+        BtnPetugas1.setEnabled(false);
+        BtnPetugas2.setEnabled(false);
+        BtnHapusPtgs1.setEnabled(false);
+        BtnHapusPtgs2.setEnabled(false);
+        chkSaya1.setEnabled(false);
+        chkSaya2.setEnabled(false);
+        chkDobel.setToolTipText("Dobel cek diisi di lembar Jadwal Pemberian Obat (verifikasi petugas)");
+    }
+
+    /**
+     * [juli] Dipanggil LembarJadwalObat (tombol Cetak): buka jendela cetak laporan lama
+     * untuk tanggal tertentu tanpa menampilkan form ini. Panggil setData() dulu.
+     * Form ini di-dispose otomatis setelah jendela cetak ditutup.
+     */
+    public void bukaJendelaCetak(Date tgl, java.awt.Component dekat) {
+        cmbJnsObat1.setSelectedIndex(0);
+        tgl_beriCetak.setDate(tgl);
+        txtFilterRuangan.setText("");
+        if (status.equals("ranap")) {
+            cmbJnsRawat.setSelectedIndex(1);
+        } else {
+            cmbJnsRawat.setSelectedIndex(0);
+        }
+        WindowCetak.addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosed(java.awt.event.WindowEvent e) {
+                dispose();
+            }
+        });
+        WindowCetak.setSize(598, 128);
+        WindowCetak.setLocationRelativeTo(dekat);
+        WindowCetak.setAlwaysOnTop(false);
+        WindowCetak.setVisible(true);
+    }
+
     public void setData(String norw, String norm, String nmpasien, String sttsrawat, String unit) {
         TNoRW.setText(norw);
         TNoRM.setText(norm);
@@ -6507,6 +6552,7 @@ private String buildReportQuery(String unitCondition, String tglBeri, String noR
             chkSaya1.setEnabled(false);
             chkSaya2.setEnabled(false);
         }
+        kunciDobelCek(); // [juli]
     }
     
     private void tampilResep() {

@@ -68,6 +68,7 @@ public class DlgMarkingImageAssMedisIGD extends javax.swing.JDialog {
     private ResultSet rs;
     private int index = 0;
     private Point[] arr = new Point[100000];
+    private KanvasMarking kanvasMarking; // [juli] coretan + simpan (Java 25), lihat KanvasMarking
     private BufferedImage img;
     private SimpleDateFormat tanggalNow = new SimpleDateFormat("yyyy-MM-dd");
     private SimpleDateFormat jamNow = new SimpleDateFormat("HH:mm:ss");
@@ -83,6 +84,9 @@ public class DlgMarkingImageAssMedisIGD extends javax.swing.JDialog {
         //setSize(800, 400);
         setResizable(false);
         this.setLocation(0,0);
+        // [juli] Java 25: coretan tidak lagi digambar ke layar (getGraphics + koordinat layar),
+        // tapi ke KanvasMarking di atas PanelWall; simpan tanpa Robot/tmpImageFreehand.
+        kanvasMarking=KanvasMarking.pasang(PanelWall);
 //        setSize(885,674); 
     }
     @SuppressWarnings("unchecked")
@@ -246,21 +250,11 @@ public class DlgMarkingImageAssMedisIGD extends javax.swing.JDialog {
      
 
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
-        Robot r = null;
-        try {
-            r = new Robot();
-        } catch (AWTException ex) {
-            Logger.getLogger(DlgMarkingImageAssMedisIGD.class.getName()).log(Level.SEVERE, null, ex);
+        // [juli] simpan PNG langsung dari kanvas (dulu Robot memotret layar ke tmpImageFreehand/,
+        // gagal di Java 25/HiDPI dan bila folder itu tidak ada di folder rilis). Gagal unggah -> DB tidak ditulis.
+        if(!kanvasMarking.unggah(this,"assMdsIGD"+TNoRawat.getText().replaceAll("/", "")+".png","assesmentmedisigd/imagemarking")){
+            return;
         }
-        Rectangle capture = 
-            new Rectangle(Toolkit.getDefaultToolkit().getScreenSize());
-            BufferedImage Image = r.createScreenCapture(panelGlass9.bounds());
-        try {
-            ImageIO.write(Image, "png", new File("tmpImageFreehand/assMdsIGD"+TNoRawat.getText().replaceAll("/", "")+".png"));
-        } catch (IOException ex) {
-            Logger.getLogger(DlgMarkingImageAssMedisIGD.class.getName()).log(Level.SEVERE, null, ex);
-        }
-        uploadImage("assMdsIGD"+TNoRawat.getText().replaceAll("/", "")+".png","assesmentmedisigd/imagemarking");
         
         if(Sequel.cariInteger("select count(no_rawat) as jumlah from asesmen_medis_igd_image_marking where no_rawat='"+TNoRawat.getText()+"'")>0){
             if(Sequel.mengedittf("asesmen_medis_igd_image_marking","no_rawat=?","tanggal=?,jam=?,url_image=?",4,new String[]{
@@ -296,6 +290,7 @@ public class DlgMarkingImageAssMedisIGD extends javax.swing.JDialog {
     }//GEN-LAST:event_formWindowActivated
 
     private void PanelWallMouseDragged(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_PanelWallMouseDragged
+        if(true) return; // [juli] digantikan KanvasMarking
         arr[index] = new Point(evt.getXOnScreen(), evt.getYOnScreen());
         index++;
         Graphics g = getGraphics() ;
@@ -306,6 +301,7 @@ public class DlgMarkingImageAssMedisIGD extends javax.swing.JDialog {
     }//GEN-LAST:event_PanelWallMouseDragged
 
     private void PanelWallMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_PanelWallMouseReleased
+        if(true) return; // [juli] digantikan KanvasMarking
         arr = new Point[100000];
         index = 0;
     }//GEN-LAST:event_PanelWallMouseReleased
@@ -313,6 +309,7 @@ public class DlgMarkingImageAssMedisIGD extends javax.swing.JDialog {
     private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnHapusActionPerformed
 
 //        System.out.println(index);
+        kanvasMarking.bersihkan(); // [juli] buang coretan, kembali ke gambar yang dimuat
         repaint();
     }//GEN-LAST:event_BtnHapusActionPerformed
 
@@ -415,7 +412,9 @@ void deleteFile(){
 void imageAssesment(String url){  
     try {
             BufferedImage img = ImageIO.read(new URL(url.trim()));
-            PanelWall.setBackgroundImage(new javax.swing.ImageIcon(img));
+            if(img!=null){ // [juli] gambar dimuat ke kanvas (KanvasMarking menutupi PanelWall)
+                kanvasMarking.setGambarDasar(img);
+            }
         }
         catch(IOException ex) {
 

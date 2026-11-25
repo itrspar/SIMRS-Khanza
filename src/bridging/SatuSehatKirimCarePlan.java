@@ -561,21 +561,29 @@ public final class SatuSehatKirimCarePlan extends javax.swing.JDialog {
     }//GEN-LAST:event_BtnCariKeyPressed
 
     private void BtnKirimActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnKirimActionPerformed
+        java.util.List<String> dilewati=new java.util.ArrayList<>(); // [juli]
         for(i=0;i<tbObat.getRowCount();i++){
             if(tbObat.getValueAt(i,0).toString().equals("true")&&(!tbObat.getValueAt(i,5).toString().equals(""))&&(!tbObat.getValueAt(i,6).toString().equals(""))&&(!tbObat.getValueAt(i,9).toString().equals(""))&&tbObat.getValueAt(i,11).toString().equals("")){
                 try {
                     idpraktisi=cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(i,9).toString());
                     idpasien=cekViaSatuSehat.tampilIDPasien(tbObat.getValueAt(i,5).toString());
+                    // [juli] Pasien/petugas belum terdaftar di SatuSehat -> "Patient/" atau "Practitioner/" kosong
+                    // pasti ditolak 400. Baris dilewati lalu dilaporkan sekaligus di akhir.
+                    if(idpraktisi.trim().isEmpty()||idpasien.trim().isEmpty()){
+                        dilewati.add(tbObat.getValueAt(i,2).toString()+" - "+tbObat.getValueAt(i,8).toString()
+                            +(idpasien.trim().isEmpty()?" (pasien belum terdaftar SatuSehat)":" (petugas belum terdaftar Practitioner SatuSehat)"));
+                        continue;
+                    }
                     try{
                         headers = new HttpHeaders();
                         headers.setContentType(MediaType.APPLICATION_JSON);
                         headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
                         json = "{" +
                                     "\"resourceType\" : \"CarePlan\"," +
-                                    "\"identifier\" : {" +
+                                    "\"identifier\" : [{" + // [juli] FHIR CarePlan.identifier 0..* = array (objek ditolak)
                                         "\"system\" : \"http://sys-ids.kemkes.go.id/careplan/"+koneksiDB.IDSATUSEHAT()+"\"," +
                                         "\"value\" : \""+tbObat.getValueAt(i,2).toString()+"\"" +
-                                    "}," +
+                                    "}]," +
                                     "\"title\" : \"Instruksi Medik dan Keperawatan Pasien\"," +
                                     "\"status\" : \"active\"," +
                                     (tbObat.getValueAt(i,12).toString().equals("Ralan")?
@@ -603,19 +611,19 @@ public final class SatuSehatKirimCarePlan extends javax.swing.JDialog {
                                         "],"
                                     )+
                                     "\"intent\" : \"plan\"," +
-                                    "\"description\" : \""+tbObat.getValueAt(i,7).toString().replaceAll("(\r\n|\r|\n|\n\r)","<br>").replaceAll("\t", " ")+"\"," +
+                                    "\"description\" : \""+jsonEscape(tbObat.getValueAt(i,7).toString().replaceAll("(\r\n|\r|\n|\n\r)","<br>").replaceAll("\t", " "))+"\"," + // [juli] escape
                                     "\"subject\" : {" +
                                         "\"reference\" : \"Patient/"+idpasien+"\"," +
-                                        "\"display\" : \""+tbObat.getValueAt(i,4).toString()+"\"" +
+                                        "\"display\" : \""+jsonEscape(tbObat.getValueAt(i,4).toString())+"\"" +
                                     "}," +
                                     "\"encounter\" : {" +
                                         "\"reference\" : \"Encounter/"+tbObat.getValueAt(i,6).toString()+"\","+
-                                        "\"display\" : \"Kunjungan "+tbObat.getValueAt(i,4).toString()+" pada tanggal "+tbObat.getValueAt(i,1).toString()+" dengan nomor kunjungan "+tbObat.getValueAt(i,2).toString()+"\""+
+                                        "\"display\" : \""+jsonEscape("Kunjungan "+tbObat.getValueAt(i,4).toString()+" pada tanggal "+tbObat.getValueAt(i,1).toString()+" dengan nomor kunjungan "+tbObat.getValueAt(i,2).toString())+"\""+
                                     "}," +
                                     "\"created\" : \""+tbObat.getValueAt(i,10).toString().replaceAll(" ","T")+"+07:00\"," +
                                     "\"author\" : {" +
                                         "\"reference\" : \"Practitioner/"+idpraktisi+"\"," +
-                                        "\"display\" : \""+tbObat.getValueAt(i,8).toString()+"\"" +
+                                        "\"display\" : \""+jsonEscape(tbObat.getValueAt(i,8).toString())+"\"" +
                                     "}" +
                                 "}";
                         System.out.println("URL : "+link+"/CarePlan");
@@ -634,13 +642,15 @@ public final class SatuSehatKirimCarePlan extends javax.swing.JDialog {
                             }
                         }
                     }catch(Exception e){
-                        System.out.println("Notifikasi Bridging : "+e);
+                        // [juli] tampilkan alasan penolakan SatuSehat (body OperationOutcome), bukan hanya "400 Bad Request"
+                        System.out.println("Notifikasi Bridging : "+e+(e instanceof org.springframework.web.client.HttpStatusCodeException?" "+((org.springframework.web.client.HttpStatusCodeException)e).getResponseBodyAsString():""));
                     }
                 } catch (Exception e) {
                     System.out.println("Notifikasi : "+e);
                 }
             }
         }
+        laporDilewati(dilewati); // [juli]
     }//GEN-LAST:event_BtnKirimActionPerformed
 
     private void ppPilihSemuaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppPilihSemuaActionPerformed
@@ -656,11 +666,19 @@ public final class SatuSehatKirimCarePlan extends javax.swing.JDialog {
     }//GEN-LAST:event_ppBersihkanActionPerformed
 
     private void BtnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnUpdateActionPerformed
+        java.util.List<String> dilewati=new java.util.ArrayList<>(); // [juli]
         for(i=0;i<tbObat.getRowCount();i++){
             if(tbObat.getValueAt(i,0).toString().equals("true")&&(!tbObat.getValueAt(i,5).toString().equals(""))&&(!tbObat.getValueAt(i,6).toString().equals(""))&&(!tbObat.getValueAt(i,9).toString().equals(""))&&(!tbObat.getValueAt(i,11).toString().equals(""))){
                 try {
                     idpraktisi=cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(i,9).toString());
                     idpasien=cekViaSatuSehat.tampilIDPasien(tbObat.getValueAt(i,5).toString());
+                    // [juli] Pasien/petugas belum terdaftar di SatuSehat -> "Patient/" atau "Practitioner/" kosong
+                    // pasti ditolak 400. Baris dilewati lalu dilaporkan sekaligus di akhir.
+                    if(idpraktisi.trim().isEmpty()||idpasien.trim().isEmpty()){
+                        dilewati.add(tbObat.getValueAt(i,2).toString()+" - "+tbObat.getValueAt(i,8).toString()
+                            +(idpasien.trim().isEmpty()?" (pasien belum terdaftar SatuSehat)":" (petugas belum terdaftar Practitioner SatuSehat)"));
+                        continue;
+                    }
                     try{
                         headers = new HttpHeaders();
                         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -668,10 +686,10 @@ public final class SatuSehatKirimCarePlan extends javax.swing.JDialog {
                         json = "{" +
                                     "\"resourceType\" : \"CarePlan\"," +
                                     "\"id\": \""+tbObat.getValueAt(i,11).toString()+"\"," +
-                                    "\"identifier\" : {" +
+                                    "\"identifier\" : [{" + // [juli] FHIR CarePlan.identifier 0..* = array (objek ditolak)
                                         "\"system\" : \"http://sys-ids.kemkes.go.id/careplan/"+koneksiDB.IDSATUSEHAT()+"\"," +
                                         "\"value\" : \""+tbObat.getValueAt(i,2).toString()+"\"" +
-                                    "}," +
+                                    "}]," +
                                     "\"title\" : \"Instruksi Medik dan Keperawatan Pasien\"," +
                                     "\"status\" : \"active\"," +
                                     (tbObat.getValueAt(i,12).toString().equals("Ralan")?
@@ -699,19 +717,19 @@ public final class SatuSehatKirimCarePlan extends javax.swing.JDialog {
                                         "],"
                                     )+
                                     "\"intent\" : \"plan\"," +
-                                    "\"description\" : \""+tbObat.getValueAt(i,7).toString().replaceAll("(\r\n|\r|\n|\n\r)","<br>").replaceAll("\t", " ")+"\"," +
+                                    "\"description\" : \""+jsonEscape(tbObat.getValueAt(i,7).toString().replaceAll("(\r\n|\r|\n|\n\r)","<br>").replaceAll("\t", " "))+"\"," + // [juli] escape
                                     "\"subject\" : {" +
                                         "\"reference\" : \"Patient/"+idpasien+"\"," +
-                                        "\"display\" : \""+tbObat.getValueAt(i,4).toString()+"\"" +
+                                        "\"display\" : \""+jsonEscape(tbObat.getValueAt(i,4).toString())+"\"" +
                                     "}," +
                                     "\"encounter\" : {" +
                                         "\"reference\" : \"Encounter/"+tbObat.getValueAt(i,6).toString()+"\","+
-                                        "\"display\" : \"Kunjungan "+tbObat.getValueAt(i,4).toString()+" pada tanggal "+tbObat.getValueAt(i,1).toString()+" dengan nomor kunjungan "+tbObat.getValueAt(i,2).toString()+"\""+
+                                        "\"display\" : \""+jsonEscape("Kunjungan "+tbObat.getValueAt(i,4).toString()+" pada tanggal "+tbObat.getValueAt(i,1).toString()+" dengan nomor kunjungan "+tbObat.getValueAt(i,2).toString())+"\""+
                                     "}," +
                                     "\"created\" : \""+tbObat.getValueAt(i,10).toString().replaceAll(" ","T")+"+07:00\"," +
                                     "\"author\" : {" +
                                         "\"reference\" : \"Practitioner/"+idpraktisi+"\"," +
-                                        "\"display\" : \""+tbObat.getValueAt(i,8).toString()+"\"" +
+                                        "\"display\" : \""+jsonEscape(tbObat.getValueAt(i,8).toString())+"\"" +
                                     "}" +
                                 "}";
                         System.out.println("URL : "+link+"/CarePlan/"+tbObat.getValueAt(i,11).toString());
@@ -721,13 +739,15 @@ public final class SatuSehatKirimCarePlan extends javax.swing.JDialog {
                         System.out.println("Result JSON : "+json);
                         tbObat.setValueAt(false,i,0);
                     }catch(Exception e){
-                        System.out.println("Notifikasi Bridging : "+e);
+                        // [juli] tampilkan alasan penolakan SatuSehat (body OperationOutcome), bukan hanya "400 Bad Request"
+                        System.out.println("Notifikasi Bridging : "+e+(e instanceof org.springframework.web.client.HttpStatusCodeException?" "+((org.springframework.web.client.HttpStatusCodeException)e).getResponseBodyAsString():""));
                     }
                 } catch (Exception e) {
                     System.out.println("Notifikasi : "+e);
                 }
             }
         }
+        laporDilewati(dilewati); // [juli]
     }//GEN-LAST:event_BtnUpdateActionPerformed
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
@@ -931,6 +951,32 @@ public final class SatuSehatKirimCarePlan extends javax.swing.JDialog {
         return tbObat;
     }
     
+    // [juli] Teks bebas (RTL, nama) bisa berisi " atau \ yang merusak JSON rakitan string -> ditolak SatuSehat.
+    private static String jsonEscape(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder(s.length() + 8);
+        for (int idx = 0; idx < s.length(); idx++) {
+            char c = s.charAt(idx);
+            switch (c) {
+                case '"':  sb.append("\\\""); break;
+                case '\\': sb.append("\\\\"); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:
+                    if (c < 0x20) sb.append(String.format("\\u%04x", (int) c)); else sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    // [juli] Laporkan sekaligus baris yang tidak dikirim karena pasien/petugas belum terdaftar SatuSehat.
+    private void laporDilewati(java.util.List<String> dilewati) {
+        if (dilewati.isEmpty()) return;
+        javax.swing.JOptionPane.showMessageDialog(this, "Tidak dikirim ("+dilewati.size()+" data), daftarkan dulu pasien/tenaga kesehatannya di SatuSehat:\n- "
+            +String.join("\n- ", dilewati.subList(0, Math.min(15, dilewati.size())))+(dilewati.size()>15?"\n...":""));
+    }
+
     private void runBackground(Runnable task) {
         if (ceksukses) return;
         if (executor.isShutdown() || executor.isTerminated()) return;

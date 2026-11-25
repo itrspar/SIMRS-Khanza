@@ -16,8 +16,6 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 import javax.swing.JOptionPane;
 import org.apache.commons.codec.binary.Base64;
-import org.apache.http.conn.scheme.Scheme;
-import org.apache.http.conn.ssl.SSLSocketFactory;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -36,8 +34,6 @@ public class ApiOrthanc {
     private HttpEntity requestEntity;
     private ObjectMapper mapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
     private SSLContext sslContext;
-    private SSLSocketFactory sslFactory;
-    private Scheme scheme;
     private HttpComponentsClientHttpRequestFactory factory;
     private String auth,authEncrypt,requestJson;
     private byte[] encodedBytes;
@@ -78,12 +74,14 @@ public class ApiOrthanc {
             System.out.println("Result JSON : "+requestJson);
             root = mapper.readTree(requestJson);
         }catch(Exception e){
-            System.out.println("Notifikasi : "+e);
-            JOptionPane.showMessageDialog(null,"Gagal mengambil data dari Orthanc, silahkan hubungi administrator ..!!");
+            // [juli] Tanpa popup: method ini dipanggil timer otomatis (kirimdicomrouter) di thread latar.
+            // Dialog modal memblok thread itu -> isSending tetap true -> semua siklus berikutnya terlewat.
+            System.out.println("Notifikasi : Gagal mengambil data dari Orthanc ("+Norm+") : "+e);
+            root = null;
         }
         return root;
     }
-    
+
     public JsonNode AmbilPng(String NoRawat,String Series){
         System.out.println("Percobaan Mengambil Gambar PNG : "+NoRawat+", Series : "+Series);
         try{
@@ -271,10 +269,8 @@ public class ApiOrthanc {
             }
         };
         sslContext.init(null,trustManagers , new SecureRandom());
-        sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
-        scheme=new Scheme("https",443,sslFactory);
         factory=new HttpComponentsClientHttpRequestFactory();
-        factory.setHttpClient(org.apache.http.impl.client.HttpClients.custom().setSSLContext(sslContext).setSSLHostnameVerifier(org.apache.http.conn.ssl.NoopHostnameVerifier.INSTANCE).build());
+        factory.setHttpClient(KlienHttp.percayaSemua(sslContext)); // [juli] Spring 7 + HttpClient 5
         return new RestTemplate(factory);
     }
 
@@ -294,10 +290,8 @@ public class ApiOrthanc {
             }
         };
         ctx.init(null, trustManagers, new SecureRandom());
-        SSLSocketFactory sslF = new SSLSocketFactory(ctx, SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
-        Scheme sch = new Scheme("https", 443, sslF);
         HttpComponentsClientHttpRequestFactory f = new HttpComponentsClientHttpRequestFactory();
-        f.setHttpClient(org.apache.http.impl.client.HttpClients.custom().setSSLContext(ctx).setSSLHostnameVerifier(org.apache.http.conn.ssl.NoopHostnameVerifier.INSTANCE).setDefaultRequestConfig(org.apache.http.client.config.RequestConfig.custom().setConnectTimeout(detikTimeout * 1000).setSocketTimeout(detikTimeout * 1000).build()).build());
+        f.setHttpClient(KlienHttp.percayaSemua(ctx, detikTimeout * 1000)); // [juli] Spring 7 + HttpClient 5
         f.setReadTimeout(detikTimeout * 1000);
         return new RestTemplate(f);
     }

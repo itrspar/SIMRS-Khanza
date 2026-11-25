@@ -6,7 +6,7 @@
 package fungsi;
 
 import AESsecurity.EnkripsiAES;
-import com.mysql.jdbc.jdbc2.optional.MysqlDataSource;
+import com.mysql.cj.jdbc.MysqlDataSource;
 import java.io.FileInputStream;
 import java.sql.Connection;
 import java.util.Properties;
@@ -27,10 +27,10 @@ public class koneksiDB {
         if(connection == null){
             try{
                 prop.loadFromXML(new FileInputStream("setting/database.xml"));
-                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&autoReconnect=true&useCompression=true");
+                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&characterEncoding=Cp1252&autoReconnect=true&useCompression=true");
                 dataSource.setUser(EnkripsiAES.decrypt(prop.getProperty("USER")));
                 dataSource.setPassword(EnkripsiAES.decrypt(prop.getProperty("PAS")));
-                connection=dataSource.getConnection();       
+                connection=fungsi.KompatDriver.bungkus(dataSource.getConnection());       
                 System.out.println("  Koneksi Berhasil. Sorry bro loading, silahkan baca dulu.... \n\n"+
                         "	Software ini adalah Software Menejemen Rumah Sakit/Klinik/\n" +
                         "  Puskesmas yang  gratis dan boleh digunakan siapa saja tanpa dikenai \n" +
@@ -54,10 +54,10 @@ public class koneksiDB {
                 try {
                     if(connection.isClosed()){
                         prop.loadFromXML(new FileInputStream("setting/database.xml"));
-                        dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&amp;autoReconnect=true&amp;cachePrepStmts=true");
+                        dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&characterEncoding=Cp1252&autoReconnect=true&cachePrepStmts=true");
                         dataSource.setUser(EnkripsiAES.decrypt(prop.getProperty("USER")));
                         dataSource.setPassword(EnkripsiAES.decrypt(prop.getProperty("PAS")));
-                        connection=dataSource.getConnection();  
+                        connection=fungsi.KompatDriver.bungkus(dataSource.getConnection());  
                     }
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(null,"Koneksi Putus : "+e);
@@ -112,9 +112,39 @@ public class koneksiDB {
             prop.loadFromXML(new FileInputStream("setting/database.xml"));
             var=prop.getProperty("CARICEPAT");
         }catch(Exception e){
-            var=""; 
+            var="";
         }
         return var;
+    }
+
+    // [juli] 18 Nov 2026 — kirim SATUSEHAT tanpa menunggu kasir closing billing (status_bayar 'Sudah Bayar').
+    //   <entry key="SATUSEHATTANPABILLING">aktif</entry>   aktif (atau kunci tidak ada) / nonaktif (= perilaku asli)
+    //   <entry key="SATUSEHATTUNDAHARI">3</entry>          jeda hari (0-30, bawaan 3): ranap dihitung dari tanggal
+    //                                                       pulang, rawat jalan (poli/IGD pulang) dari tanggal kunjungan.
+    public static boolean SATUSEHATTANPABILLING(){
+        return !bacaSetting("SATUSEHATTANPABILLING","aktif").equalsIgnoreCase("nonaktif");
+    }
+
+    public static int SATUSEHATTUNDAHARI(){
+        int nilai;
+        try{
+            nilai=Integer.parseInt(bacaSetting("SATUSEHATTUNDAHARI","3"));
+        }catch(Exception e){
+            nilai=3;
+        }
+        return Math.max(0,Math.min(30,nilai));
+    }
+
+    private static String bacaSetting(String kunci,String bawaan){
+        try{
+            java.util.Properties p=new java.util.Properties();
+            try(FileInputStream in=new FileInputStream("setting/database.xml")){
+                p.loadFromXML(in);
+            }
+            return p.getProperty(kunci,bawaan).trim();
+        }catch(Exception e){
+            return bawaan;
+        }
     }
     
     public static String HOSTHYBRIDWEB(){

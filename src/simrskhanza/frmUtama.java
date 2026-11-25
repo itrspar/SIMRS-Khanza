@@ -20,6 +20,13 @@ import rekammedis.RMAdmisiSkoringTOLAC;
 import rekammedis.RMDataMonitoringTOLAC;
 import rekammedis.RMHasilPersalinanTOLAC;
 import rekammedis.RMPenilaianBishop;
+import rekammedis.RMHasilPemeriksaanSpirometri;
+import rekammedis.RMHasilPemeriksaanUSGKepala;
+import rekammedis.RMHasilPemeriksaanUSGMammae;
+import rekammedis.RMHasilPemeriksaanUSGTestis;
+import rekammedis.RMProfilRingkasRawatJalan;
+import surat.SuratKesediaanMenungguIGD;
+import surat.SuratPernyataanBersediaDirujuk;
 import rekammedis.RMRiwayatPerawatan;
 import setting.DlgPenelusuranLogin;
 import inventory.DlgObatPenyakit;
@@ -236,7 +243,6 @@ import java.awt.Font;
 import java.awt.Frame;
 import java.awt.Component;
 import java.awt.BorderLayout;
-import java.awt.Cursor;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -1354,6 +1360,12 @@ import ziscsr.ZISPenghasilanPenerimaDankes;
 import ziscsr.ZISTernakPenerimaDankes;
 import ziscsr.ZISUkuranRumahPenerimaDankes;
 import fungsi.NetworkMonitorService;
+import java.awt.KeyboardFocusManager;
+import java.awt.Point;
+import javax.swing.SwingUtilities;
+import rekammedis.RMPenilaianAwalMedisRalanGigi;
+import rekammedis.RMPenilaianGRACE;
+import rekammedis.RMReaksiTransfusi;
 
 
 /**
@@ -25392,6 +25404,19 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         this.setCursor(Cursor.getDefaultCursor());
     }
 
+    private void btnAdmisiSkoringTOLACActionPerformed(java.awt.event.ActionEvent evt) {
+        isTutup();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMAdmisiSkoringTOLAC form=new RMAdmisiSkoringTOLAC(this,false);
+        form.isCek();
+        form.setSize(PanelUtama.getWidth(),PanelUtama.getHeight());
+        form.setLocationRelativeTo(PanelUtama);
+        form.setVisible(true);
+        DlgHome.dispose();
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+
     private void btnMonitoringTOLACActionPerformed(java.awt.event.ActionEvent evt) {
         isTutup();
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
@@ -25429,18 +25454,111 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         this.setCursor(Cursor.getDefaultCursor());
     }
 
-    private void btnAdmisiSkoringTOLACActionPerformed(java.awt.event.ActionEvent evt) {
+    private void btnProfilRingkasRawatJalanActionPerformed(java.awt.event.ActionEvent evt) {
         isTutup();
-        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        RMAdmisiSkoringTOLAC form=new RMAdmisiSkoringTOLAC(this,false);
-        form.isCek();
-        form.setSize(PanelUtama.getWidth(),PanelUtama.getHeight());
-        form.setLocationRelativeTo(PanelUtama);
-        form.setVisible(true);
         DlgHome.dispose();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMProfilRingkasRawatJalan aplikasi=new RMProfilRingkasRawatJalan(this,false);
+        aplikasi.isCek();
+        aplikasi.emptTeks();
+        aplikasi.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        aplikasi.setLocationRelativeTo(PanelUtama);
+        aplikasi.setVisible(true);
         this.setCursor(Cursor.getDefaultCursor());
     }
 
+    private void btnHasilUSGTestisActionPerformed(java.awt.event.ActionEvent evt) {
+        isTutup();
+        DlgHome.dispose();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMHasilPemeriksaanUSGTestis aplikasi=new RMHasilPemeriksaanUSGTestis(this,false);
+        aplikasi.isCek();
+        aplikasi.emptTeks();
+        aplikasi.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        aplikasi.setLocationRelativeTo(PanelUtama);
+        aplikasi.setVisible(true);
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void btnHasilUSGKepalaActionPerformed(java.awt.event.ActionEvent evt) {
+        isTutup();
+        DlgHome.dispose();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMHasilPemeriksaanUSGKepala aplikasi=new RMHasilPemeriksaanUSGKepala(this,false);
+        aplikasi.isCek();
+        aplikasi.emptTeks();
+        aplikasi.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        aplikasi.setLocationRelativeTo(PanelUtama);
+        aplikasi.setVisible(true);
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void btnHasilUSGMammaeActionPerformed(java.awt.event.ActionEvent evt) {
+        isTutup();
+        DlgHome.dispose();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMHasilPemeriksaanUSGMammae aplikasi=new RMHasilPemeriksaanUSGMammae(this,false);
+        aplikasi.isCek();
+        aplikasi.emptTeks();
+        aplikasi.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        aplikasi.setLocationRelativeTo(PanelUtama);
+        aplikasi.setVisible(true);
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void btnHasilPemeriksaanSpirometriActionPerformed(java.awt.event.ActionEvent evt) {
+        isTutup();
+        DlgHome.dispose();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMHasilPemeriksaanSpirometri aplikasi=new RMHasilPemeriksaanSpirometri(this,false);
+        aplikasi.isCek();
+        aplikasi.emptTeks();
+        aplikasi.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        aplikasi.setLocationRelativeTo(PanelUtama);
+        aplikasi.setVisible(true);
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void btnSuratPernyataanBersediaDirujukActionPerformed(java.awt.event.ActionEvent evt) {
+        isTutup();
+        DlgHome.dispose();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        SuratPernyataanBersediaDirujuk aplikasi=new SuratPernyataanBersediaDirujuk(this,false);
+        aplikasi.isCek();
+        aplikasi.emptTeks();
+        aplikasi.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        aplikasi.setLocationRelativeTo(PanelUtama);
+        aplikasi.setVisible(true);
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void btnSuratPernyataanBersediaMenungguDiIGDActionPerformed(java.awt.event.ActionEvent evt) {
+        isTutup();
+        DlgHome.dispose();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        SuratKesediaanMenungguIGD aplikasi=new SuratKesediaanMenungguIGD(this,false);
+        aplikasi.isCek();
+        aplikasi.emptTeks();
+        aplikasi.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        aplikasi.setLocationRelativeTo(PanelUtama);
+        aplikasi.setVisible(true);
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+    
+    private void btnPenilaianAwalMedisRalanGigiActionPerformed(java.awt.event.ActionEvent evt) {
+        isTutup();
+        DlgHome.dispose();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMPenilaianAwalMedisRalanGigi aplikasi=new RMPenilaianAwalMedisRalanGigi(this,false);
+        aplikasi.isCek();
+        aplikasi.emptTeks();
+        aplikasi.setTampil();
+        aplikasi.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        aplikasi.setLocationRelativeTo(PanelUtama);
+        aplikasi.setVisible(true);
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+    
     /**
     * @param args the command line arguments
     */
@@ -26197,7 +26315,8 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             btnMapingTarifTindakanRanapKPTLSatuSehat,btnMapingTarifTindakanRadiologiKPTLSatuSehat,btnMapingTarifTindakanLabKPTLSatuSehat,btnMapingTarifTindakanOperasiKPTLSatuSehat,btnMapingTarifKamarKPTLSatuSehat,
             btnChecklistKriteriaKeluarIsolasi,btnBridgingTTESatuSehat,btnBridgingCompositionRMESatuSehat,btnRingkasanHutangVendorAsetInventaris,btnRingkasanBebanHutangLain,
             btnMapingDietSatuSehat,btnKirimNutritionOrderSatuSehat,btnSetResepPerCaraBayar,
-            btnSkriningTOLAC,btnSkoringVBAC,btnAdmisiSkoringTOLAC,btnMonitoringTOLAC,btnHasilPersalinanTOLAC,btnPenilaianBISHOPScore;
+            btnSkriningTOLAC,btnSkoringVBAC,btnAdmisiSkoringTOLAC,btnMonitoringTOLAC,btnHasilPersalinanTOLAC,btnPenilaianBISHOPScore,
+            btnProfilRingkasRawatJalan,btnHasilUSGTestis,btnHasilUSGKepala,btnHasilUSGMammae,btnHasilPemeriksaanSpirometri,btnSuratPernyataanBersediaDirujuk,btnSuratPernyataanBersediaMenungguDiIGD,btnPenilaianAwalMedisRalanGigi;
     
     public void isWall(){
         try{            
@@ -30530,6 +30649,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
                 jmlmenu++;
             }
             
+            if(akses.getpenilaian_awal_medis_gigi_mulut()==true){
+                Panelmenu.add(btnPenilaianAwalMedisRalanGigi);
+                jmlmenu++;
+            }
+            
             if(akses.gethasil_pemeriksaan_usg()==true){
                 Panelmenu.add(btnHasilPemeriksaanUSG);
                 jmlmenu++;
@@ -30552,6 +30676,26 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             
             if(akses.gethasil_pemeriksaan_usg_abdomen()==true){
                 Panelmenu.add(btnHasilUSGAbdomen);
+                jmlmenu++;
+            }
+
+            if(akses.gethasil_usg_testis()==true){
+                Panelmenu.add(btnHasilUSGTestis);
+                jmlmenu++;
+            }
+
+            if(akses.gethasil_usg_kepala()==true){
+                Panelmenu.add(btnHasilUSGKepala);
+                jmlmenu++;
+            }
+
+            if(akses.gethasil_usg_mammae()==true){
+                Panelmenu.add(btnHasilUSGMammae);
+                jmlmenu++;
+            }
+
+            if(akses.gethasil_spirometri()==true){
+                Panelmenu.add(btnHasilPemeriksaanSpirometri);
                 jmlmenu++;
             }
             
@@ -31391,6 +31535,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             }
             if(akses.getpenilaian_bishop_scor()==true){
                 Panelmenu.add(btnPenilaianBISHOPScore);
+                jmlmenu++;
+            }
+
+            if(akses.getprofil_ringkas_rawat_jalan()==true){
+                Panelmenu.add(btnProfilRingkasRawatJalan);
                 jmlmenu++;
             }
             
@@ -32271,6 +32420,16 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             
             if(akses.getsurat_pengajuan_cuti_pasien()==true){
                 Panelmenu.add(btnSuratPengajuanCutiPerawatan);
+                jmlmenu++;
+            }
+
+            if(akses.getsurat_pernyataan_bersedia_dirujuk()==true){
+                Panelmenu.add(btnSuratPernyataanBersediaDirujuk);
+                jmlmenu++;
+            }
+
+            if(akses.getsurat_kesediaan_menunggu_igd()==true){
+                Panelmenu.add(btnSuratPernyataanBersediaMenungguDiIGD);
                 jmlmenu++;
             }
         }else if(cmbMenu.getSelectedIndex()==16){ 
@@ -36945,6 +37104,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             jmlmenu++;
         }
         
+        if(akses.getpenilaian_awal_medis_gigi_mulut()==true){
+            Panelmenu.add(btnPenilaianAwalMedisRalanGigi);
+            jmlmenu++;
+        }
+        
         if(akses.gethasil_pemeriksaan_usg()==true){
             Panelmenu.add(btnHasilPemeriksaanUSG);
             jmlmenu++;
@@ -36967,6 +37131,26 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         
         if(akses.gethasil_pemeriksaan_usg_abdomen()==true){
             Panelmenu.add(btnHasilUSGAbdomen);
+            jmlmenu++;
+        }
+
+        if(akses.gethasil_usg_testis()==true){
+            Panelmenu.add(btnHasilUSGTestis);
+            jmlmenu++;
+        }
+
+        if(akses.gethasil_usg_kepala()==true){
+            Panelmenu.add(btnHasilUSGKepala);
+            jmlmenu++;
+        }
+
+        if(akses.gethasil_usg_mammae()==true){
+            Panelmenu.add(btnHasilUSGMammae);
+            jmlmenu++;
+        }
+
+        if(akses.gethasil_spirometri()==true){
+            Panelmenu.add(btnHasilPemeriksaanSpirometri);
             jmlmenu++;
         }
         
@@ -37805,6 +37989,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         }
         if(akses.getpenilaian_bishop_scor()==true){
             Panelmenu.add(btnPenilaianBISHOPScore);
+            jmlmenu++;
+        }
+
+        if(akses.getprofil_ringkas_rawat_jalan()==true){
+            Panelmenu.add(btnProfilRingkasRawatJalan);
             jmlmenu++;
         }
         
@@ -38685,6 +38874,16 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         
         if(akses.getsurat_pengajuan_cuti_pasien()==true){
             Panelmenu.add(btnSuratPengajuanCutiPerawatan);
+            jmlmenu++;
+        }
+
+        if(akses.getsurat_pernyataan_bersedia_dirujuk()==true){
+            Panelmenu.add(btnSuratPernyataanBersediaDirujuk);
+            jmlmenu++;
+        }
+
+        if(akses.getsurat_kesediaan_menunggu_igd()==true){
+            Panelmenu.add(btnSuratPernyataanBersediaMenungguDiIGD);
             jmlmenu++;
         }
 
@@ -44851,6 +45050,13 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             }                
         }
         
+        if(akses.getpenilaian_awal_medis_gigi_mulut()==true){
+            if(btnPenilaianAwalMedisRalanGigi.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
+                Panelmenu.add(btnPenilaianAwalMedisRalanGigi);
+                jmlmenu++;
+            }                
+        }
+        
         if(akses.gethasil_pemeriksaan_usg()==true){
             if(btnHasilPemeriksaanUSG.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
                 Panelmenu.add(btnHasilPemeriksaanUSG);
@@ -44882,6 +45088,34 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         if(akses.gethasil_pemeriksaan_usg_abdomen()==true){
             if(btnHasilUSGAbdomen.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
                 Panelmenu.add(btnHasilUSGAbdomen);
+                jmlmenu++;
+            } 
+        }
+
+        if(akses.gethasil_usg_testis()==true){
+            if(btnHasilUSGTestis.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
+                Panelmenu.add(btnHasilUSGTestis);
+                jmlmenu++;
+            } 
+        }
+
+        if(akses.gethasil_usg_kepala()==true){
+            if(btnHasilUSGKepala.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
+                Panelmenu.add(btnHasilUSGKepala);
+                jmlmenu++;
+            } 
+        }
+
+        if(akses.gethasil_usg_mammae()==true){
+            if(btnHasilUSGMammae.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
+                Panelmenu.add(btnHasilUSGMammae);
+                jmlmenu++;
+            } 
+        }
+
+        if(akses.gethasil_spirometri()==true){
+            if(btnHasilPemeriksaanSpirometri.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
+                Panelmenu.add(btnHasilPemeriksaanSpirometri);
                 jmlmenu++;
             } 
         }
@@ -45784,6 +46018,13 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         if(akses.getpenilaian_bishop_scor()==true){
             if(btnPenilaianBISHOPScore.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
                 Panelmenu.add(btnPenilaianBISHOPScore);
+                jmlmenu++;
+            } 
+        }
+
+        if(akses.getprofil_ringkas_rawat_jalan()==true){
+            if(btnProfilRingkasRawatJalan.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
+                Panelmenu.add(btnProfilRingkasRawatJalan);
                 jmlmenu++;
             } 
         }
@@ -47154,6 +47395,20 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
                 Panelmenu.add(btnSuratPengajuanCutiPerawatan);                 
                 jmlmenu++;
             }                
+        }
+
+        if(akses.getsurat_pernyataan_bersedia_dirujuk()==true){
+            if(btnSuratPernyataanBersediaDirujuk.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
+                Panelmenu.add(btnSuratPernyataanBersediaDirujuk);                 
+                jmlmenu++;
+            }
+        }
+
+        if(akses.getsurat_kesediaan_menunggu_igd()==true){
+            if(btnSuratPernyataanBersediaMenungguDiIGD.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
+                Panelmenu.add(btnSuratPernyataanBersediaMenungguDiIGD);                 
+                jmlmenu++;
+            }
         }
         
         if(akses.getruang_perpustakaan()==true){
@@ -54758,6 +55013,62 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         btnHasilPersalinanTOLAC.addActionListener(this::btnHasilPersalinanTOLACActionPerformed);
         btnPenilaianBISHOPScore.addActionListener(this::btnPenilaianBISHOPScoreActionPerformed);
 
+        btnProfilRingkasRawatJalan = new widget.ButtonBig();
+        btnProfilRingkasRawatJalan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/profileresume.png")));
+        btnProfilRingkasRawatJalan.setText("Profil Ringkas Rawat Jalan");
+        btnProfilRingkasRawatJalan.setIconTextGap(0);
+        btnProfilRingkasRawatJalan.setName("btnProfilRingkasRawatJalan"); 
+        btnProfilRingkasRawatJalan.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnProfilRingkasRawatJalan.addActionListener(this::btnProfilRingkasRawatJalanActionPerformed);
+
+        btnHasilUSGTestis = new widget.ButtonBig();
+        btnHasilUSGTestis.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/testicle_8855361.png")));
+        btnHasilUSGTestis.setText("Hasil USG Testis");
+        btnHasilUSGTestis.setIconTextGap(0);
+        btnHasilUSGTestis.setName("btnHasilUSGTestis"); 
+        btnHasilUSGTestis.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnHasilUSGTestis.addActionListener(this::btnHasilUSGTestisActionPerformed);
+
+        btnHasilUSGKepala = new widget.ButtonBig();
+        btnHasilUSGKepala.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/open-mind_13073799.png")));
+        btnHasilUSGKepala.setText("Hasil USG Kepala");
+        btnHasilUSGKepala.setIconTextGap(0);
+        btnHasilUSGKepala.setName("btnHasilUSGKepala"); 
+        btnHasilUSGKepala.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnHasilUSGKepala.addActionListener(this::btnHasilUSGKepalaActionPerformed);
+
+        btnHasilUSGMammae = new widget.ButtonBig();
+        btnHasilUSGMammae.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/breastfeeding_9794994.png")));
+        btnHasilUSGMammae.setText("Hasil USG Mammae");
+        btnHasilUSGMammae.setIconTextGap(0);
+        btnHasilUSGMammae.setName("btnHasilUSGMammae"); 
+        btnHasilUSGMammae.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnHasilUSGMammae.addActionListener(this::btnHasilUSGMammaeActionPerformed);
+
+        btnHasilPemeriksaanSpirometri = new widget.ButtonBig();
+        btnHasilPemeriksaanSpirometri.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/spirometry.png")));
+        btnHasilPemeriksaanSpirometri.setText("Hasil Pemeriksaan Spirometri");
+        btnHasilPemeriksaanSpirometri.setIconTextGap(0);
+        btnHasilPemeriksaanSpirometri.setName("btnHasilPemeriksaanSpirometri"); 
+        btnHasilPemeriksaanSpirometri.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnHasilPemeriksaanSpirometri.addActionListener(this::btnHasilPemeriksaanSpirometriActionPerformed);
+
+        btnSuratPernyataanBersediaDirujuk = new widget.ButtonBig();
+        btnSuratPernyataanBersediaDirujuk.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/document_6777296.png")));
+        btnSuratPernyataanBersediaDirujuk.setText("Surat Pernyataan Bersedia Dirujuk");
+        btnSuratPernyataanBersediaDirujuk.setIconTextGap(0);
+        btnSuratPernyataanBersediaDirujuk.setName("btnSuratPernyataanBersediaDirujuk"); 
+        btnSuratPernyataanBersediaDirujuk.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnSuratPernyataanBersediaDirujuk.addActionListener(this::btnSuratPernyataanBersediaDirujukActionPerformed);
+
+        btnSuratPernyataanBersediaMenungguDiIGD = new widget.ButtonBig();
+        btnSuratPernyataanBersediaMenungguDiIGD.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/flashcard_5386247.png")));
+        btnSuratPernyataanBersediaMenungguDiIGD.setText("Surat Bersedia Menunggu Di IGD/UGD");
+        btnSuratPernyataanBersediaMenungguDiIGD.setIconTextGap(0);
+        btnSuratPernyataanBersediaMenungguDiIGD.setName("btnSuratPernyataanBersediaMenungguDiIGD"); 
+        btnSuratPernyataanBersediaMenungguDiIGD.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnSuratPernyataanBersediaMenungguDiIGD.addActionListener(this::btnSuratPernyataanBersediaMenungguDiIGDActionPerformed);
+
         btnSkoringVBAC = new widget.ButtonBig();
         btnSkoringVBAC.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/pregnant-woman_14373989.png")));
         btnSkoringVBAC.setText("Skoring VBAC Flamm-Geiger");
@@ -54765,6 +55076,14 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         btnSkoringVBAC.setName("btnSkoringVBAC");
         btnSkoringVBAC.setPreferredSize(new java.awt.Dimension(200, 90));
         btnSkoringVBAC.addActionListener(this::btnSkoringVBACActionPerformed);
+        
+        btnPenilaianAwalMedisRalanGigi = new widget.ButtonBig();
+        btnPenilaianAwalMedisRalanGigi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/tooth_1225584.png")));
+        btnPenilaianAwalMedisRalanGigi.setText("Awal Medis Ralan Gigi");
+        btnPenilaianAwalMedisRalanGigi.setIconTextGap(0);
+        btnPenilaianAwalMedisRalanGigi.setName("btnPenilaianAwalMedisRalanGigi"); 
+        btnPenilaianAwalMedisRalanGigi.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnPenilaianAwalMedisRalanGigi.addActionListener(this::btnPenilaianAwalMedisRalanGigiActionPerformed);
     }
 
 }

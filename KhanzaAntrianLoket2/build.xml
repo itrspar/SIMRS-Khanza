@@ -75,12 +75,20 @@
         <copy todir="${build.dir}/suara">
             <fileset dir="suara/" includes="**/*.mp3" />
         </copy>
+        <mkdir dir="${build.dir}/video" />
+        <copy todir="${build.dir}/video" failonerror="false">
+            <fileset dir="video/" includes="**/*.mp4,**/*.avi,**/*.mkv,**/*.mov,**/*.flv" />
+        </copy>
     </target>
 
     <target name="-post-jar">
         <mkdir dir="${dist.dir}/suara" />
         <copy todir="${dist.dir}/suara">
             <fileset dir="suara/" includes="**/*.mp3" />
-        </copy>       
+        </copy>
+        <mkdir dir="${dist.dir}/video" />
+        <copy todir="${dist.dir}/video" failonerror="false">
+            <fileset dir="video/" includes="**/*.mp4,**/*.avi,**/*.mkv,**/*.mov,**/*.flv" />
+        </copy>
     </target>
 </project>

@@ -6,7 +6,7 @@
 package fungsi;
 
 import AESsecurity.EnkripsiAES;
-import com.mysql.jdbc.jdbc2.optional.MysqlDataSource;
+import com.mysql.cj.jdbc.MysqlDataSource;
 import java.io.FileInputStream;
 import java.sql.Connection;
 import java.util.Properties;
@@ -26,10 +26,10 @@ public final class koneksiDB {
         if(connection == null){
             try{
                 prop.loadFromXML(new FileInputStream("setting/database.xml"));
-                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&autoReconnect=true&useCompression=true");
+                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&characterEncoding=Cp1252&autoReconnect=true&useCompression=true"+BATAS_WAKTU);
                 dataSource.setUser(EnkripsiAES.decrypt(prop.getProperty("USER")));
                 dataSource.setPassword(EnkripsiAES.decrypt(prop.getProperty("PAS")));
-                connection=dataSource.getConnection();       
+                connection=fungsi.KompatDriver.bungkus(dataSource.getConnection());       
                 System.out.println("  Koneksi Berhasil. Sorry bro loading, silahkan baca dulu.... \n\n"+
                         "	Software ini adalah Software Menejemen Rumah Sakit/Klinik/\n" +
                         "  Puskesmas yang  gratis dan boleh digunakan siapa saja tanpa dikenai \n" +
@@ -53,10 +53,10 @@ public final class koneksiDB {
                 try {
                     if(connection.isClosed()){
                         prop.loadFromXML(new FileInputStream("setting/database.xml"));
-                        dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&amp;autoReconnect=true&amp;cachePrepStmts=true");
+                        dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&characterEncoding=Cp1252&autoReconnect=true&cachePrepStmts=true");
                         dataSource.setUser(EnkripsiAES.decrypt(prop.getProperty("USER")));
                         dataSource.setPassword(EnkripsiAES.decrypt(prop.getProperty("PAS")));
-                        connection=dataSource.getConnection();  
+                        connection=fungsi.KompatDriver.bungkus(dataSource.getConnection());  
                     }
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(null,"Koneksi Putus : "+e);
@@ -66,6 +66,23 @@ public final class koneksiDB {
         return connection;        
     }
     
+    // Batas waktu jaringan: tanpa ini query bisa menggantung selamanya saat kabel/server putus
+    private static final String BATAS_WAKTU="&connectTimeout=5000&socketTimeout=30000";
+
+    /** Buat koneksi baru menggantikan yang lama (tanpa popup — aman untuk layar display). */
+    public static synchronized Connection sambungUlang() throws Exception {
+        prop.loadFromXML(new FileInputStream("setting/database.xml"));
+        MysqlDataSource ds=new MysqlDataSource();
+        ds.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&characterEncoding=Cp1252&autoReconnect=true&useCompression=true"+BATAS_WAKTU);
+        ds.setUser(EnkripsiAES.decrypt(prop.getProperty("USER")));
+        ds.setPassword(EnkripsiAES.decrypt(prop.getProperty("PAS")));
+        Connection baru=fungsi.KompatDriver.bungkus(ds.getConnection());
+        Connection lama=connection;
+        connection=baru;
+        try{ if(lama!=null) lama.close(); }catch(Exception ignored){}
+        return baru;
+    }
+
     public static String cariCepat(){
         try{
             prop.loadFromXML(new FileInputStream("setting/database.xml"));

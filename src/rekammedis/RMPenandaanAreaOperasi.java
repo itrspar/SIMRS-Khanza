@@ -1515,8 +1515,7 @@ public final class RMPenandaanAreaOperasi extends javax.swing.JDialog {
             public void windowClosing(WindowEvent e) {}
             @Override
             public void windowClosed(WindowEvent e) {
-                urlImage=Sequel.cariIsi("select url_image from penandaan_area_operasi_image_marking where no_rawat='"+TNoRw.getText()+"' ");
-                imageAssesment("http://"+koneksiDB.HOSTHYBRIDWEB()+":"+koneksiDB.PORTWEB()+"/"+koneksiDB.HYBRIDWEB()+"/imagefreehand/"+urlImage+"");
+                tampilMarking(); // [juli]
             }
             @Override
             public void windowIconified(WindowEvent e) {}
@@ -2080,7 +2079,8 @@ public final class RMPenandaanAreaOperasi extends javax.swing.JDialog {
             JKPJ.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),19).toString()); 
             NoTelp.setText(tbObat.getValueAt(tbObat.getSelectedRow(),20).toString()); 
             BertindakAtas.setSelectedItem(tbObat.getValueAt(tbObat.getSelectedRow(),21).toString());
-        } 
+            tampilMarking(); // [juli] gambar marking ikut dimuat saat data dipilih
+        }
     }
 
     private void isRawat() {
@@ -2220,8 +2220,9 @@ public final class RMPenandaanAreaOperasi extends javax.swing.JDialog {
     public void setNoRm(String norwt,Date tgl2) {
         TNoRw.setText(norwt);
         TCari.setText(norwt);
-        DTPCari2.setDate(tgl2);   
+        DTPCari2.setDate(tgl2);
         isRawat();
+        tampilMarking(); // [juli] jangan tampilkan marking pasien sebelumnya
         runBackground(() ->tampil());
     }
     
@@ -2273,12 +2274,58 @@ public final class RMPenandaanAreaOperasi extends javax.swing.JDialog {
     void imageAssesment(String url){
         try {
             BufferedImage img = ImageIO.read(new URL(url.trim()));
-            PanelWall.setBackgroundImage(new javax.swing.ImageIcon(img));
+            if(img!=null){ // [juli] dulu img null -> NPE tak tertangkap, gambar lama tetap tampil
+                PanelWall.setBackgroundImage(new javax.swing.ImageIcon(img));
+            }
         }
         catch(IOException ex) {
 
-        } 
-    } 
+        }
+    }
+
+    // [juli] urutan permintaan tampilMarking; hasil lama (pasien sebelumnya) yang datang terlambat dibuang
+    private final java.util.concurrent.atomic.AtomicInteger urutanMarking=new java.util.concurrent.atomic.AtomicInteger();
+
+    /**
+     * [juli] Tampilkan gambar marking tersimpan milik TNoRw; bila belum ada / gagal dimuat -> gambar dasar sesuai cmbMode.
+     * Dulu gambar hanya dimuat setelah dialog Marking ditutup, jadi memilih data (Spasi/klik) atau pindah pasien
+     * tetap menampilkan gambar sebelumnya. Dimuat di latar belakang agar tabel tidak tersendat.
+     */
+    private void tampilMarking(){
+        final int urutan=urutanMarking.incrementAndGet();
+        final String norw=TNoRw.getText().trim();
+        cmbModeActionPerformed(null); // langsung ganti ke gambar dasar, jangan biarkan gambar pasien lain
+        if(norw.equals("")){
+            return;
+        }
+        Thread t=new Thread(() -> {
+            BufferedImage img=null;
+            String url="";
+            try {
+                url=Sequel.cariIsi("select url_image from penandaan_area_operasi_image_marking where no_rawat=?",norw);
+                if(url!=null&&!url.trim().equals("")){
+                    img=ImageIO.read(new URL("http://"+koneksiDB.HOSTHYBRIDWEB()+":"+koneksiDB.PORTWEB()+"/"+koneksiDB.HYBRIDWEB()+
+                            "/imagefreehand/"+url.trim()+"?t="+System.currentTimeMillis()));
+                }
+            } catch (Exception e) {
+                System.out.println("Gagal memuat marking "+norw+" : "+e);
+            }
+            final BufferedImage hasil=img;
+            final String urlAkhir=url;
+            SwingUtilities.invokeLater(() -> {
+                if(urutan!=urutanMarking.get()||!norw.equals(TNoRw.getText().trim())){
+                    return; // sudah pindah pasien
+                }
+                urlImage=urlAkhir;
+                if(hasil!=null){
+                    PanelWall.setBackgroundImage(new javax.swing.ImageIcon(hasil));
+                    PanelWall.repaint();
+                }
+            });
+        },"MuatMarkingAreaOperasi");
+        t.setDaemon(true);
+        t.start();
+    }
     
     private void isPhoto(){
         if(ChkAccor.isSelected()==true){

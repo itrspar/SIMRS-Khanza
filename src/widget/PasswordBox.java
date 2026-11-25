@@ -1,20 +1,17 @@
-
 package widget;
 
-import java.awt.Color;
-import java.awt.Font;
-
 /**
+ * Kotak kata sandi standar Khanza. Tampilan (sudut, warna fokus) diatur oleh TemaKhanza.
  *
  * @author usu
  */
 public class PasswordBox extends usu.widget.glass.PasswordBox {
     public PasswordBox() {
         super();
-        setSelectionColor(Color.BLUE.brighter());
-        setCaretColor(Color.red);
-        setFont(getFont().deriveFont(Font.BOLD,12));
-        setForeground(Color.WHITE);
-        setHorizontalAlignment(LEFT);
+    }
+
+    /** Teks petunjuk abu-abu saat kotak masih kosong. */
+    public void setPlaceholder(String teks) {
+        putClientProperty("JTextField.placeholderText", teks);
     }
 }

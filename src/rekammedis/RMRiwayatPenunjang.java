@@ -37,16 +37,25 @@ public final class RMRiwayatPenunjang extends JDialog {
     private static final Font BODY_FONT = new Font("Segoe UI", Font.PLAIN, 12);
     private static final Font LABEL_FONT = new Font("Segoe UI", Font.BOLD, 11);
 
+    // ===== PENGATURAN (sesuaikan per RS) =====
+    // Viewer DICOM di server Orthanc. RS Parindu memakai viewer custom:
+    //   "/custom-viewer/dicom-viewer.html?series="
+    // Khanza resmi / Orthanc standar (plugin Web Viewer):
+    //   "/web-viewer/app/viewer.html?series="
+    private static final String PATH_VIEWER_DICOM = "/custom-viewer/dicom-viewer.html?series=";
+    // Batas tunggu Orthanc (milidetik). PACS mati = paling lama segini sekali per pencarian.
+    private static final int TIMEOUT_ORTHANC_MS = 15000;
+    // false = RS tidak memakai Orthanc/PACS: gambar DICOM tidak dicari sama sekali
+    // (lab & bacaan radiologi tetap tampil, tanpa menunggu PACS).
+    private static final boolean PAKAI_ORTHANC = true;
+
     // Core components
     private validasi Valid = new validasi();
-    private final sekuel Sequel = new sekuel();
     private PreparedStatement ps, ps2;
     private ResultSet rs, rs2, rs3, rs4;
     private Connection koneksi;
     private boolean dbConnected = false;
-    private StringBuilder htmlContent;
-    private DlgCariPasien pasien = new DlgCariPasien(null, true);
-    private JsonNode root;
+    private DlgCariPasien pasien; // [juli] dibuat saat tombol Cari Pasien diklik (dulu tiap buka dialog)
     private javax.swing.SwingWorker<Void, Void> searchWorker;
 
     // UI Components
@@ -80,7 +89,7 @@ public final class RMRiwayatPenunjang extends JDialog {
         setupLayout();
         setupEventHandlers();
 
-        this.setTitle("Riwayat Hasil Penunjang Medis");
+        this.setTitle("Riwayat Hasil Lab dan Radiologi"); // [juli]
 
         Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
         int width = (int)(screen.width * 0.9);
@@ -202,7 +211,7 @@ public final class RMRiwayatPenunjang extends JDialog {
         panel.setBackground(PRIMARY_COLOR);
         panel.setBorder(BorderFactory.createEmptyBorder(20, 25, 20, 25));
         
-        JLabel titleLabel = new JLabel("RIWAYAT HASIL PENUNJANG MEDIS", SwingConstants.CENTER);
+        JLabel titleLabel = new JLabel("RIWAYAT HASIL LAB DAN RADIOLOGI", SwingConstants.CENTER); // [juli]
         titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
         titleLabel.setForeground(Color.WHITE);
         
@@ -222,7 +231,7 @@ public final class RMRiwayatPenunjang extends JDialog {
     private JPanel createContentPanel() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(CARD_BACKGROUND);
-        panel.setBorder(createCardBorder("Hasil Penunjang Medis"));
+        panel.setBorder(createCardBorder("Hasil Lab dan Radiologi")); // [juli]
         
         htmlDisplay = new JEditorPane();
         htmlDisplay.setContentType("text/html");
@@ -262,7 +271,7 @@ public final class RMRiwayatPenunjang extends JDialog {
         return "<html><body style='font-family: Segoe UI; padding: 30px; text-align: center;'>" +
                "<div style='background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); " +
                "padding: 40px; border-radius: 10px; border: 2px dashed #dee2e6;'>" +
-               "<h2 style='color: #495057; margin-bottom: 15px;'>📋 Riwayat Hasil Penunjang Medis</h2>" +
+               "<h2 style='color: #495057; margin-bottom: 15px;'>📋 Riwayat Hasil Lab dan Radiologi</h2>" +
                "<p style='color: #6c757d; font-size: 14px; line-height: 1.6;'>" +
                "Masukkan <strong>No. Rekam Medis</strong> pasien di panel pencarian bawah<br>" +
                "atau gunakan tombol <strong>Cari Pasien</strong> untuk memulai.<br><br>" +
@@ -496,8 +505,6 @@ public final class RMRiwayatPenunjang extends JDialog {
                 }
             }
         });
-        
-        setupPatientSelectionHandler();
     }
 
     private void setupPatientSelectionHandler() {
@@ -541,7 +548,8 @@ public final class RMRiwayatPenunjang extends JDialog {
 
     // Helper methods for creating styled components
     private JTextField createStyledTextField(int columns) {
-        JTextField field = new widget.TextBox(columns);
+        JTextField field = new widget.TextBox();
+        field.setColumns(columns); // [juli] konstruktor TextBox(int) tak ada di Khanza resmi
         field.setFont(BODY_FONT);
         field.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(BORDER_COLOR, 1),
@@ -569,7 +577,8 @@ public final class RMRiwayatPenunjang extends JDialog {
     }
 
     private JTextField createCompactTextField(int columns) {
-        JTextField field = new widget.TextBox(columns);
+        JTextField field = new widget.TextBox();
+        field.setColumns(columns); // [juli] konstruktor TextBox(int) tak ada di Khanza resmi
         field.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         field.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(BORDER_COLOR, 1),
@@ -620,6 +629,10 @@ public final class RMRiwayatPenunjang extends JDialog {
     private void openPatientSearch() {
         try {
             if (hasPatientAccess()) {
+                if (pasien == null) {
+                    pasien = new DlgCariPasien(null, true);
+                    setupPatientSelectionHandler();
+                }
                 pasien.isCek();
                 pasien.emptTeks();
                 pasien.setSize(this.getWidth() - 20, this.getHeight() - 20);
@@ -741,7 +754,7 @@ public final class RMRiwayatPenunjang extends JDialog {
                 html.append("<html><head><style>").append(getEnhancedCSS()).append("</style></head><body>");
                 
                 html.append("<div class='header-section'>")
-                    .append("<h2>RIWAYAT HASIL PENUNJANG MEDIS</h2>")
+                    .append("<h2>RIWAYAT HASIL LAB DAN RADIOLOGI</h2>") // [juli]
                     .append("<p class='subtitle'>Sistem Informasi Rekam Medis</p>")
                     .append("</div>");
                 
@@ -824,9 +837,22 @@ public final class RMRiwayatPenunjang extends JDialog {
 
     private void showLoadingMessage() {
         htmlDisplay.setText("<html><body><div style='text-align: center; padding: 50px; font-family: Segoe UI;'>" +
-                           "<h3 style='color: #2980b9;'>Memuat data riwayat penunjang...</h3>" +
+                           "<h3 style='color: #2980b9;'>Memuat data riwayat lab dan radiologi...</h3>" +
                            "<p>Mohon tunggu sebentar...</p></div></body></html>");
     }
+
+    // [juli] Optimasi: kunjungan diambil sekali (flag lab/rad lewat EXISTS), Orthanc
+    // dipanggil SEKALI per pencarian untuk seluruh rentang tanggal lalu dikelompokkan
+    // per StudyDate, noorder USG diambil sekali per pasien. Dulu: 2 COUNT + 2 panggilan
+    // Orthanc (timeout 30 dtk + popup bila PACS mati) untuk SETIAP kunjungan.
+    private static final class Kunjungan {
+        String noRawat, tglRegistrasi, jamReg, nmPoli, nmDokter, pngJawab;
+        boolean adaLab, adaRad;
+    }
+
+    // Konteks satu pencarian (diisi di thread worker)
+    private java.util.Map<String, java.util.List<JsonNode>> studyPerTanggal = new java.util.HashMap<>();
+    private java.util.Map<String, java.util.List<String>> noOrderUSGPerRawat = new java.util.HashMap<>();
 
     private void generateMedicalRecords(StringBuilder html) {
         if (!ensureDbConnected()) {
@@ -836,43 +862,58 @@ public final class RMRiwayatPenunjang extends JDialog {
                 .append("</div>");
             return;
         }
-        
+
+        boolean pilihRad = chkRadiologi.isSelected();
+        boolean pilihLab = chkLaboratorium.isSelected();
+        boolean limaTerakhir = rb5Terakhir.isSelected();
+        String noRM = txtNoRM.getText().trim();
+
         try {
-            String query = buildQuery();
-            if (query == null) return;
-            
-            ps = koneksi.prepareStatement(query);
-            setQueryParameters(ps);
-            rs = ps.executeQuery();
-            
+            java.util.List<Kunjungan> kandidat = ambilKunjungan(noRM);
+
+            studyPerTanggal = new java.util.HashMap<>();
+            noOrderUSGPerRawat = new java.util.HashMap<>();
+            if (PAKAI_ORTHANC && pilihRad && !kandidat.isEmpty()) {
+                noOrderUSGPerRawat = ambilNoOrderUSG(noRM);
+                // kandidat terurut tanggal DESC → rentang = elemen terakhir .. pertama
+                String tglAwal  = kandidat.get(kandidat.size() - 1).tglRegistrasi.replaceAll("-", "");
+                String tglAkhir = kandidat.get(0).tglRegistrasi.replaceAll("-", "");
+                try {
+                    studyPerTanggal = ambilStudyOrthanc(noRM, tglAwal, tglAkhir);
+                } catch (Exception pacsEx) {
+                    System.out.println("Info: PACS tidak tersedia: " + pacsEx.getMessage());
+                    html.append("<div class='dicom-warning'>")
+                        .append("<p class='warning-text'><strong>⚠️ Server PACS Tidak Tersedia</strong>")
+                        .append("Data gambar DICOM tidak dapat ditampilkan saat ini. Hasil lab &amp; bacaan radiologi tetap ditampilkan.</p>")
+                        .append("</div>");
+                }
+            }
+
             int visitCount = 1;
-            while (rs.next()) {
+            for (Kunjungan k : kandidat) {
                 // Cek apakah worker di-cancel
                 if (searchWorker != null && searchWorker.isCancelled()) {
                     return;
                 }
-                
-                String noRawat = rs.getString("no_rawat");
-                boolean hasRadiology = hasRadiologyData(noRawat);
-                boolean hasLaboratory = hasLaboratoryData(noRawat);
-                
+
                 // Tampilkan kunjungan jika ada data radiologi atau laboratorium yang dipilih
-                if ((chkRadiologi.isSelected() && (hasRadiology || hasDicomData(noRawat, rs.getString("tgl_registrasi")))) || 
-                    (chkLaboratorium.isSelected() && hasLaboratory)) {
-                    generateVisitSection(html, rs, visitCount, hasRadiology, hasLaboratory);
+                if ((pilihRad && (k.adaRad || adaDicom(k))) || (pilihLab && k.adaLab)) {
+                    generateVisitSection(html, k, visitCount);
                     visitCount++;
+                    // "5 Terakhir" = 5 kunjungan terakhir yang PUNYA hasil penunjang
+                    if (limaTerakhir && visitCount > 5) break;
                 }
             }
-            
+
             if (visitCount == 1) {
                 // Tidak ada data - pesan informatif berdasarkan filter yang dipilih
                 String filterInfo = "";
-                if (!chkRadiologi.isSelected() && !chkLaboratorium.isSelected()) {
+                if (!pilihRad && !pilihLab) {
                     filterInfo = "Tidak ada filter data yang dipilih.";
                 } else {
                     StringBuilder filters = new StringBuilder();
-                    if (chkRadiologi.isSelected()) filters.append("Radiologi");
-                    if (chkLaboratorium.isSelected()) {
+                    if (pilihRad) filters.append("Radiologi");
+                    if (pilihLab) {
                         if (filters.length() > 0) filters.append(", ");
                         filters.append("Laboratorium");
                     }
@@ -883,328 +924,212 @@ public final class RMRiwayatPenunjang extends JDialog {
                     .append("<p style='font-size:12px; color:#adb5bd;'>Coba ubah filter atau rentang tanggal pencarian.</p>")
                     .append("</div>");
             }
-            
+
         } catch (Exception e) {
             html.append("<div class='no-data' style='background:#fadbd8; border-color:#e74c3c;'>")
                 .append("<p style='color:#c0392b;'>❌ <strong>Gagal memuat data:</strong><br>")
                 .append(escapeHtml(e.getMessage())).append("</p>")
                 .append("</div>");
-        } finally {
-            closeResources();
         }
     }
 
-    private boolean hasRadiologyData(String noRawat) {
-        if (!ensureDbConnected()) return false;
-        try {
-            String query = "SELECT COUNT(*) as count FROM periksa_radiologi WHERE no_rawat = ?";
-            PreparedStatement psCheck = koneksi.prepareStatement(query);
-            psCheck.setString(1, noRawat);
-            ResultSet rsCheck = psCheck.executeQuery();
-            
-            if (rsCheck.next()) {
-                int count = rsCheck.getInt("count");
-                psCheck.close();
-                rsCheck.close();
-                return count > 0;
+    /** Kunjungan pasien sesuai kriteria, terbaru dulu, sekaligus flag ada lab / radiologi. */
+    private java.util.List<Kunjungan> ambilKunjungan(String noRM) throws SQLException {
+        StringBuilder sql = new StringBuilder(
+            "SELECT reg_periksa.no_rawat, reg_periksa.tgl_registrasi, reg_periksa.jam_reg, " +
+            "dokter.nm_dokter, poliklinik.nm_poli, penjab.png_jawab, " +
+            "EXISTS(SELECT 1 FROM periksa_lab pl WHERE pl.no_rawat = reg_periksa.no_rawat AND pl.kategori <> 'PA') AS ada_lab, " +
+            "EXISTS(SELECT 1 FROM periksa_radiologi pr WHERE pr.no_rawat = reg_periksa.no_rawat) AS ada_rad " +
+            "FROM reg_periksa " +
+            "INNER JOIN dokter ON reg_periksa.kd_dokter = dokter.kd_dokter " +
+            "INNER JOIN poliklinik ON reg_periksa.kd_poli = poliklinik.kd_poli " +
+            "INNER JOIN penjab ON reg_periksa.kd_pj = penjab.kd_pj " +
+            "WHERE reg_periksa.stts <> 'Batal' AND reg_periksa.no_rkm_medis = ?");
+        if (rbTanggal.isSelected()) {
+            sql.append(" AND reg_periksa.tgl_registrasi BETWEEN ? AND ?");
+        } else if (rbNoRawat.isSelected()) {
+            sql.append(" AND reg_periksa.no_rawat = ?");
+        }
+        sql.append(" ORDER BY reg_periksa.tgl_registrasi DESC, reg_periksa.jam_reg DESC");
+
+        java.util.List<Kunjungan> hasil = new java.util.ArrayList<>();
+        try (PreparedStatement psK = koneksi.prepareStatement(sql.toString())) {
+            int i = 1;
+            psK.setString(i++, noRM);
+            if (rbTanggal.isSelected()) {
+                psK.setString(i++, txtTanggalAwal.getText());
+                psK.setString(i++, txtTanggalAkhir.getText());
+            } else if (rbNoRawat.isSelected()) {
+                psK.setString(i++, txtNoRawat.getText().trim());
             }
-            psCheck.close();
-            rsCheck.close();
-        } catch (Exception e) {
-            System.out.println("Error checking radiology data: " + e);
-        }
-        return false;
-    }
-
-    private boolean hasDicomDataOld(String noRawat, String tglRegistrasi) {
-        if (!ensureDbConnected()) return false;
-        try {
-            String noRM = Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat=?", noRawat);
-
-            if (noRM != null && !noRM.isEmpty()) {
-                String tglAwal = tglRegistrasi.replaceAll("-", "");
-                String tglAkhir = tglRegistrasi.replaceAll("-", "");
-
-                ApiOrthanc orthanc = new ApiOrthanc();
-                JsonNode dicomRoot = orthanc.AmbilSeries(noRM, tglAwal, tglAkhir);
-
-                return dicomRoot != null && dicomRoot.size() > 0;
+            try (ResultSet rsK = psK.executeQuery()) {
+                while (rsK.next()) {
+                    Kunjungan k = new Kunjungan();
+                    k.noRawat = rsK.getString("no_rawat");
+                    k.tglRegistrasi = rsK.getString("tgl_registrasi");
+                    k.jamReg = rsK.getString("jam_reg");
+                    k.nmDokter = rsK.getString("nm_dokter");
+                    k.nmPoli = rsK.getString("nm_poli");
+                    k.pngJawab = rsK.getString("png_jawab");
+                    k.adaLab = rsK.getBoolean("ada_lab");
+                    k.adaRad = rsK.getBoolean("ada_rad");
+                    hasil.add(k);
+                }
             }
-        } catch (Exception e) {
-            // PACS tidak tersedia - dianggap tidak ada data, tidak mengganggu alur utama
-            System.out.println("Info: PACS tidak tersedia saat cek DICOM (" + noRawat + "): " + e.getMessage());
         }
-        return false;
+        return hasil;
     }
-    
-    private boolean hasDicomData(String noRawat, String tglRegistrasi) {
-        if (!ensureDbConnected()) return false;
-        try {
-            String noRM = Sequel.cariIsi(
-                "SELECT reg_periksa.no_rkm_medis FROM reg_periksa WHERE reg_periksa.no_rawat=?", noRawat);
 
-            if (noRM != null && !noRM.isEmpty()) {
-                String tglAwal  = tglRegistrasi.replaceAll("-", "");
-                String tglAkhir = tglRegistrasi.replaceAll("-", "");
-
-                ApiOrthanc orthanc = new ApiOrthanc();
-                JsonNode dicomRoot = orthanc.AmbilSeries(noRM, tglAwal, tglAkhir);
-
-                if (dicomRoot != null && dicomRoot.size() > 0) {
-                    // Ambil semua noorder milik no_rawat ini
-                    java.util.List<String> daftarNoOrder = getDaftarNoOrder(noRawat);
-                    if (daftarNoOrder.isEmpty()) return true; // data lama tanpa noorder
-
-                    for (JsonNode list : dicomRoot) {
-                        String accession = list.path("MainDicomTags")
-                                              .path("AccessionNumber").asText();
-                        if (daftarNoOrder.contains(accession)) return true;
-                    }
+    /** Semua noorder USG milik pasien (sekali query), dikelompokkan per no_rawat. */
+    private java.util.Map<String, java.util.List<String>> ambilNoOrderUSG(String noRM) {
+        java.util.Map<String, java.util.List<String>> peta = new java.util.HashMap<>();
+        try (PreparedStatement psU = koneksi.prepareStatement(
+                "SELECT u.no_rawat, u.noorder FROM pengiriman_orthanc_usg u " +
+                "INNER JOIN reg_periksa r ON r.no_rawat = u.no_rawat WHERE r.no_rkm_medis = ?")) {
+            psU.setString(1, noRM);
+            try (ResultSet rsU = psU.executeQuery()) {
+                while (rsU.next()) {
+                    peta.computeIfAbsent(rsU.getString("no_rawat"), x -> new java.util.ArrayList<>())
+                        .add(rsU.getString("noorder"));
                 }
             }
         } catch (Exception e) {
-            System.out.println("Info: PACS tidak tersedia saat cek DICOM (" + noRawat + "): " + e.getMessage());
+            System.out.println("Error ambilNoOrderUSG: " + e);
+        }
+        return peta;
+    }
+
+    /**
+     * Satu panggilan /tools/find untuk seluruh rentang tanggal; hasil dikelompokkan per
+     * StudyDate (yyyyMMdd). Tidak memakai ApiOrthanc.AmbilSeries karena method itu
+     * menelan galat dan memunculkan popup (dari thread worker). Memakai HttpURLConnection
+     * standar (tanpa method khusus juli) supaya modul bisa dipakai di Khanza RS lain.
+     * Melempar exception bila PACS tak terjangkau.
+     */
+    private java.util.Map<String, java.util.List<JsonNode>> ambilStudyOrthanc(String noRM, String tglAwal, String tglAkhir) throws Exception {
+        String body = "{\"Level\":\"Study\",\"Expand\":true,\"Query\":{"
+                + "\"StudyDate\":\"" + tglAwal + "-" + tglAkhir + "\","
+                + "\"PatientID\":\"" + noRM.replace("\\", "").replace("\"", "") + "\"}}";
+        java.net.HttpURLConnection con = (java.net.HttpURLConnection) new java.net.URL(
+                koneksiDB.URLORTHANC() + ":" + koneksiDB.PORTORTHANC() + "/tools/find").openConnection();
+        if (con instanceof javax.net.ssl.HttpsURLConnection) {
+            percayaSemuaSertifikat((javax.net.ssl.HttpsURLConnection) con); // Orthanc https sertifikat sendiri
+        }
+        con.setConnectTimeout(TIMEOUT_ORTHANC_MS);
+        con.setReadTimeout(TIMEOUT_ORTHANC_MS);
+        con.setRequestMethod("POST");
+        con.setDoOutput(true);
+        con.setRequestProperty("Content-Type", "application/json");
+        con.setRequestProperty("Authorization", "Basic " + new ApiOrthanc().Auth());
+        String res;
+        try {
+            try (OutputStream os = con.getOutputStream()) {
+                os.write(body.getBytes("UTF-8"));
+            }
+            if (con.getResponseCode() >= 300) {
+                throw new IOException("Orthanc HTTP " + con.getResponseCode());
+            }
+            try (InputStream in = con.getInputStream()) {
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                byte[] b = new byte[8192];
+                int n;
+                while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+                res = buf.toString("UTF-8");
+            }
+        } finally {
+            con.disconnect();
+        }
+
+        java.util.Map<String, java.util.List<JsonNode>> peta = new java.util.HashMap<>();
+        JsonNode arr = new com.fasterxml.jackson.databind.ObjectMapper().readTree(res);
+        if (arr != null && arr.isArray()) {
+            for (JsonNode study : arr) {
+                String tgl = study.path("MainDicomTags").path("StudyDate").asText();
+                peta.computeIfAbsent(tgl, x -> new java.util.ArrayList<>()).add(study);
+            }
+        }
+        return peta;
+    }
+
+    private static void percayaSemuaSertifikat(javax.net.ssl.HttpsURLConnection con) throws Exception {
+        javax.net.ssl.TrustManager[] tm = { new javax.net.ssl.X509TrustManager() {
+            public java.security.cert.X509Certificate[] getAcceptedIssuers() { return new java.security.cert.X509Certificate[0]; }
+            public void checkClientTrusted(java.security.cert.X509Certificate[] c, String a) {}
+            public void checkServerTrusted(java.security.cert.X509Certificate[] c, String a) {}
+        }};
+        javax.net.ssl.SSLContext ctx = javax.net.ssl.SSLContext.getInstance("TLS");
+        ctx.init(null, tm, new java.security.SecureRandom());
+        con.setSSLSocketFactory(ctx.getSocketFactory());
+        con.setHostnameVerifier((h, s) -> true);
+    }
+
+    private java.util.List<JsonNode> studyKunjungan(Kunjungan k) {
+        java.util.List<JsonNode> daftar = studyPerTanggal.get(k.tglRegistrasi.replaceAll("-", ""));
+        return daftar == null ? java.util.Collections.<JsonNode>emptyList() : daftar;
+    }
+
+    /** Logika sama dengan hasDicomData lama, tanpa panggilan jaringan/DB. */
+    private boolean adaDicom(Kunjungan k) {
+        java.util.List<JsonNode> studies = studyKunjungan(k);
+        if (studies.isEmpty()) return false;
+        java.util.List<String> daftarNoOrder = noOrderUSGPerRawat.get(k.noRawat);
+        if (daftarNoOrder == null || daftarNoOrder.isEmpty()) return true; // data lama tanpa noorder
+        for (JsonNode list : studies) {
+            String accession = list.path("MainDicomTags").path("AccessionNumber").asText();
+            if (daftarNoOrder.contains(accession)) return true;
         }
         return false;
     }
 
-    // Helper: ambil semua noorder USG milik no_rawat dari pengiriman_orthanc_usg
-    private java.util.List<String> getDaftarNoOrder(String noRawat) {
-        java.util.List<String> daftar = new java.util.ArrayList<>();
-        try {
-            PreparedStatement psCek = koneksi.prepareStatement(
-                "SELECT noorder FROM pengiriman_orthanc_usg WHERE no_rawat=?");
-            psCek.setString(1, noRawat);
-            ResultSet rsCek = psCek.executeQuery();
-            while (rsCek.next()) {
-                daftar.add(rsCek.getString("noorder"));
-            }
-            psCek.close();
-            rsCek.close();
-        } catch (Exception e) {
-            System.out.println("Error getDaftarNoOrder: " + e);
-        }
-        return daftar;
-    }
-
-    private boolean hasLaboratoryData(String noRawat) {
-        if (!ensureDbConnected()) return false;
-        try {
-            String query = "SELECT COUNT(*) as count FROM periksa_lab WHERE kategori <> 'PA' AND no_rawat = ?";
-            PreparedStatement psCheck = koneksi.prepareStatement(query);
-            psCheck.setString(1, noRawat);
-            ResultSet rsCheck = psCheck.executeQuery();
-            
-            if (rsCheck.next()) {
-                int count = rsCheck.getInt("count");
-                psCheck.close();
-                rsCheck.close();
-                return count > 0;
-            }
-            psCheck.close();
-            rsCheck.close();
-        } catch (Exception e) {
-            System.out.println("Error checking laboratory data: " + e);
-        }
-        return false;
-    }
-
-    private String buildQuery() {
-        String baseQuery = "SELECT reg_periksa.no_reg, reg_periksa.no_rawat, reg_periksa.tgl_registrasi, " +
-                          "reg_periksa.jam_reg, reg_periksa.kd_dokter, dokter.nm_dokter, " +
-                          "poliklinik.nm_poli, reg_periksa.p_jawab, reg_periksa.almt_pj, " +
-                          "reg_periksa.hubunganpj, reg_periksa.biaya_reg, reg_periksa.status_lanjut, " +
-                          "penjab.png_jawab " +
-                          "FROM reg_periksa " +
-                          "INNER JOIN dokter ON reg_periksa.kd_dokter = dokter.kd_dokter " +
-                          "INNER JOIN poliklinik ON reg_periksa.kd_poli = poliklinik.kd_poli " +
-                          "INNER JOIN penjab ON reg_periksa.kd_pj = penjab.kd_pj " +
-                          "WHERE reg_periksa.stts <> 'Batal' AND reg_periksa.no_rkm_medis = ?";
-
-        if (rb5Terakhir.isSelected()) {
-            return baseQuery + " ORDER BY reg_periksa.tgl_registrasi DESC LIMIT 5";
-        } else if (rbSemuaRiwayat.isSelected()) {
-            return baseQuery + " ORDER BY reg_periksa.tgl_registrasi DESC";
-        } else if (rbTanggal.isSelected()) {
-            return baseQuery + " AND reg_periksa.tgl_registrasi BETWEEN ? AND ? ORDER BY reg_periksa.tgl_registrasi DESC";
-        } else if (rbNoRawat.isSelected()) {
-            return baseQuery + " AND reg_periksa.no_rawat = ?";
-        }
-        return null;
-    }
-
-    private void setQueryParameters(PreparedStatement ps) throws SQLException {
-        int paramIndex = 1;
-        ps.setString(paramIndex++, txtNoRM.getText().trim());
-        
-        if (rbTanggal.isSelected()) {
-            ps.setString(paramIndex++, txtTanggalAwal.getText());
-            ps.setString(paramIndex++, txtTanggalAkhir.getText());
-        } else if (rbNoRawat.isSelected()) {
-            ps.setString(paramIndex++, txtNoRawat.getText().trim());
-        }
-    }
-
-    private void generateVisitSection(StringBuilder html, ResultSet rs, int visitNumber, 
-                                     boolean hasRadiology, boolean hasLaboratory) {
+    private void generateVisitSection(StringBuilder html, Kunjungan k, int visitNumber) {
         try {
             html.append("<div class='visit-card'>")
                 .append("<div class='visit-header'>")
                 .append("<span class='visit-number'>Kunjungan #").append(visitNumber).append("</span>")
-                .append("<span class='visit-date'>").append(rs.getString("tgl_registrasi")).append(" ").append(rs.getString("jam_reg")).append("</span>")
+                .append("<span class='visit-date'>").append(k.tglRegistrasi).append(" ").append(k.jamReg).append("</span>")
                 .append("</div>");
-            
+
             html.append("<div class='visit-info'>")
                 .append("<table class='info-table'>")
-                .append("<tr><td class='info-label'>No. Rawat:</td><td class='info-value'>").append(rs.getString("no_rawat")).append("</td>")
-                .append("<td class='info-label'>Poliklinik:</td><td class='info-value'>").append(rs.getString("nm_poli")).append("</td></tr>")
-                .append("<tr><td class='info-label'>Dokter:</td><td class='info-value'>").append(rs.getString("nm_dokter")).append("</td>")
-                .append("<td class='info-label'>Cara Bayar:</td><td class='info-value'>").append(rs.getString("png_jawab")).append("</td></tr>")
+                .append("<tr><td class='info-label'>No. Rawat:</td><td class='info-value'>").append(k.noRawat).append("</td>")
+                .append("<td class='info-label'>Poliklinik:</td><td class='info-value'>").append(escapeHtml(k.nmPoli)).append("</td></tr>")
+                .append("<tr><td class='info-label'>Dokter:</td><td class='info-value'>").append(escapeHtml(k.nmDokter)).append("</td>")
+                .append("<td class='info-label'>Cara Bayar:</td><td class='info-value'>").append(escapeHtml(k.pngJawab)).append("</td></tr>")
                 .append("</table>")
                 .append("</div>");
 
-            String noRawat = rs.getString("no_rawat");
-            String tglRegistrasi = rs.getString("tgl_registrasi");
-            
             // **PERUBAHAN PENTING: Tampilkan DICOM terpisah dari data radiologi**
             if (chkRadiologi.isSelected()) {
-                generateDicomSection(html, noRawat, tglRegistrasi);
+                generateDicomSection(html, k);
             }
-            
-            if (hasRadiology && chkRadiologi.isSelected()) {
-                generateRadiologySection(html, noRawat, tglRegistrasi);
+
+            if (k.adaRad && chkRadiologi.isSelected()) {
+                generateRadiologySection(html, k.noRawat, k.tglRegistrasi);
             }
-            
-            if (hasLaboratory && chkLaboratorium.isSelected()) {
-                generateLaboratorySection(html, noRawat);
+
+            if (k.adaLab && chkLaboratorium.isSelected()) {
+                generateLaboratorySection(html, k.noRawat);
             }
-            
+
             html.append("</div>");
-            
+
         } catch (Exception e) {
             html.append("<div class='error'>Error generating visit section: ").append(e.getMessage()).append("</div>");
         }
     }
 
-    // Method baru untuk generate DICOM Section yang terpisah
-    // Perbaikan pada method generateDicomSection dengan error handling yang lebih baik
-    private void generateDicomSectionOld(StringBuilder html, String noRawat, String tglRegistrasi) {
+    // [juli] Memakai study hasil ambilStudyOrthanc (sekali per pencarian) — tanpa query/HTTP di sini
+    private void generateDicomSection(StringBuilder html, Kunjungan k) {
         try {
-            // Ambil No RM dari no_rawat
-            String noRM = Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat=?", noRawat);
+            String noRawat = k.noRawat;
+            String noRM = txtNoRM.getText().trim();
 
-            if (noRM != null && !noRM.isEmpty()) {
-                // Ambil tanggal untuk range pencarian
-                String tglAwal = tglRegistrasi.replaceAll("-", "");
-                String tglAkhir = tglRegistrasi.replaceAll("-", "");
-
-                // Panggil API Orthanc dengan timeout protection
-                ApiOrthanc orthanc = new ApiOrthanc();
-                JsonNode dicomRoot = null;
-
-                try {
-                    dicomRoot = orthanc.AmbilSeries(noRM, tglAwal, tglAkhir);
-                } catch (Exception apiEx) {
-                    // PACS server error - tampilkan pesan informatif
-                    System.out.println("Warning: PACS server tidak dapat diakses: " + apiEx.getMessage());
-
-                    html.append("<div class='exam-section'>")
-                        .append("<h4 class='exam-title'>🖼️ Data DICOM Radiologi</h4>")
-                        .append("<div class='dicom-warning'>")
-                        .append("<p class='warning-text'>")
-                        .append("<strong>⚠️ Server PACS Tidak Tersedia</strong><br>")
-                        .append("Server PACS sedang tidak dapat diakses saat ini. ")
-                        .append("Data gambar DICOM tidak dapat ditampilkan.<br>")
-                        .append("<small>Silakan coba lagi nanti atau hubungi administrator sistem.</small>")
-                        .append("</p>")
-                        .append("</div>")
-                        .append("</div>");
-
-                    return; // Exit method setelah menampilkan warning
-                }
-
-                if (dicomRoot != null && dicomRoot.size() > 0) {
-                    html.append("<div class='exam-section'>")
-                        .append("<h4 class='exam-title'>🖼️ Data DICOM Radiologi</h4>")
-                        .append("<div class='dicom-section'>")
-                        .append("<p class='dicom-title'><strong>Data Gambar DICOM Tersedia</strong></p>")
-                        .append("<table class='dicom-table'>")
-                        .append("<tr>")
-                        .append("<th style='width:5%'>No</th>")
-                        .append("<th style='width:25%'>UUID Pasien</th>")
-                        .append("<th style='width:30%'>ID Studies</th>")
-                        .append("<th style='width:30%'>ID Series</th>")
-                        .append("<th style='width:10%'>Action</th>")
-                        .append("</tr>");
-
-                    int noDicom = 1;
-                    for (JsonNode list : dicomRoot) {
-                        String patientID = list.path("PatientMainDicomTags").path("PatientID").asText();
-                        String studiesID = list.path("ID").asText();
-
-                        for (JsonNode sublist : list.path("Series")) {
-                            String seriesID = sublist.asText();
-
-                            html.append("<tr>")
-                                .append("<td>").append(noDicom).append("</td>")
-                                .append("<td>").append(escapeHtml(patientID)).append("</td>")
-                                .append("<td>").append(escapeHtml(studiesID)).append("</td>")
-                                .append("<td>").append(escapeHtml(seriesID)).append("</td>")
-                                .append("<td style='text-align:center;'>")
-                                .append("<a href='dicom:").append(noRawat).append("|")
-                                .append(txtNamaPasien.getText()).append("|")
-                                .append(noRM).append("|")
-                                .append(seriesID).append("' ")
-                                .append("class='dicom-button'>Lihat</a>")
-                                .append("</td>")
-                                .append("</tr>");
-
-                            noDicom++;
-                        }
-                    }
-
-                    html.append("</table>")
-                        .append("<p class='dicom-note'><small>Note: Data DICOM tersedia meskipun hasil pembacaan radiologi belum ada di sistem.</small></p>")
-                        .append("</div>")
-                        .append("</div>");
-                }
-            }
-        } catch (Exception e) {
-            // Log error umum tapi tidak tampilkan di HTML jika bukan error PACS
-            System.out.println("Error loading DICOM data: " + e.getMessage());
-        }
-    }
-    
-    private void generateDicomSection(StringBuilder html, String noRawat, String tglRegistrasi) {
-        try {
-            String noRM = Sequel.cariIsi(
-                "SELECT reg_periksa.no_rkm_medis FROM reg_periksa WHERE reg_periksa.no_rawat=?", noRawat);
-
-            if (noRM == null || noRM.isEmpty()) return;
-
-            String tglAwal  = tglRegistrasi.replaceAll("-", "");
-            String tglAkhir = tglRegistrasi.replaceAll("-", "");
-
-            ApiOrthanc orthanc = new ApiOrthanc();
-            JsonNode dicomRoot = null;
-
-            try {
-                dicomRoot = orthanc.AmbilSeries(noRM, tglAwal, tglAkhir);
-            } catch (Exception apiEx) {
-                System.out.println("Warning: PACS server tidak dapat diakses: " + apiEx.getMessage());
-                html.append("<div class='exam-section'>")
-                    .append("<h4 class='exam-title'>🖼️ Data DICOM</h4>")
-                    .append("<div class='dicom-warning'>")
-                    .append("<p class='warning-text'><strong>⚠️ Server PACS Tidak Tersedia</strong><br>")
-                    .append("Data gambar DICOM tidak dapat ditampilkan saat ini.</p>")
-                    .append("</div></div>");
-                return;
-            }
-
-            if (dicomRoot == null || dicomRoot.size() == 0) return;
+            java.util.List<JsonNode> dicomRoot = studyKunjungan(k);
+            if (dicomRoot.isEmpty()) return;
 
             // Ambil daftar noorder USG milik kunjungan ini
-            java.util.List<String> daftarNoOrderUSG = getDaftarNoOrder(noRawat);
+            java.util.List<String> daftarNoOrderUSG = noOrderUSGPerRawat.get(noRawat);
+            if (daftarNoOrderUSG == null) daftarNoOrderUSG = java.util.Collections.emptyList();
 
             // Pisahkan study radiologi dan USG berdasarkan AccessionNumber
             java.util.List<JsonNode> studyRadiologi = new java.util.ArrayList<>();
@@ -1335,11 +1260,11 @@ public final class RMRiwayatPenunjang extends JDialog {
                         "::[ DICOM Viewer - Pasien " + namaPasien + ", Series " + seriesID + " ]::",
                         noRM.replaceAll("/", "") + "_" + 
                         namaPasien.replaceAll(" ", "_").replaceAll("/", "").replaceAll(":", "").replaceAll(",", ""),
-                        seriesID
+                        seriesID, "", noRawat
                     );
 
                     // Build URL for custom viewer
-                    String viewerUrl = testUrl + "/custom-viewer/dicom-viewer.html?series=" + seriesID;
+                    String viewerUrl = testUrl + PATH_VIEWER_DICOM + seriesID;
 
                     System.out.println("========================================");
                     System.out.println("Opening DICOM Viewer");
@@ -1403,9 +1328,10 @@ public final class RMRiwayatPenunjang extends JDialog {
                           "INNER JOIN dokter d ON pr.kd_dokter = d.kd_dokter " +
                           "WHERE pr.no_rawat = ? ORDER BY pr.tgl_periksa, pr.jam";
             
-            ps2 = koneksi.prepareStatement(query);
+            // [juli] statement lokal (dulu field ps2/rs2 bersama) dan ditutup di bawah
+            PreparedStatement ps2 = koneksi.prepareStatement(query);
             ps2.setString(1, noRawat);
-            rs2 = ps2.executeQuery();
+            ResultSet rs2 = ps2.executeQuery();
             
             if (rs2.next()) {
                 html.append("<div class='exam-section'>")
@@ -1433,7 +1359,9 @@ public final class RMRiwayatPenunjang extends JDialog {
                 generateRadiologyResults(html, noRawat);
                 html.append("</div>");
             }
-            
+            rs2.close();
+            ps2.close();
+
         } catch (Exception e) {
             html.append("<div class='error'>Error loading radiology data: ").append(e.getMessage()).append("</div>");
         }
@@ -1474,114 +1402,77 @@ public final class RMRiwayatPenunjang extends JDialog {
         }
     }
 
+    // [juli] Lab: SATU query per kunjungan (dulu: 1 + sesi + sesi×jenis query), dikelompokkan di Java.
+    // Urutan & tampilan sama: sesi tgl/jam DESC, jenis per nm_perawatan, parameter per urut.
     private void generateLaboratorySection(StringBuilder html, String noRawat) {
-        try {
-            String query = "SELECT DISTINCT tgl_periksa, jam FROM periksa_lab " +
-                          "WHERE kategori <> 'PA' AND no_rawat = ? ORDER BY tgl_periksa DESC, jam DESC";
-            
-            PreparedStatement psLab = koneksi.prepareStatement(query);
+        String query = "SELECT pl.tgl_periksa, pl.jam, pl.kd_jenis_prw, jpl.nm_perawatan, " +
+                      "tl.Pemeriksaan, dpl.nilai, tl.satuan, dpl.nilai_rujukan, dpl.keterangan " +
+                      "FROM periksa_lab pl " +
+                      "INNER JOIN jns_perawatan_lab jpl ON pl.kd_jenis_prw = jpl.kd_jenis_prw " +
+                      "LEFT JOIN detail_periksa_lab dpl ON dpl.no_rawat = pl.no_rawat AND dpl.kd_jenis_prw = pl.kd_jenis_prw " +
+                      "AND dpl.tgl_periksa = pl.tgl_periksa AND dpl.jam = pl.jam " +
+                      "LEFT JOIN template_laboratorium tl ON dpl.id_template = tl.id_template " +
+                      "WHERE pl.kategori <> 'PA' AND pl.no_rawat = ? " +
+                      "ORDER BY pl.tgl_periksa DESC, pl.jam DESC, jpl.nm_perawatan, pl.kd_jenis_prw, tl.urut, tl.id_template";
+
+        try (PreparedStatement psLab = koneksi.prepareStatement(query)) {
             psLab.setString(1, noRawat);
-            ResultSet rsLab = psLab.executeQuery();
-            
-            if (rsLab.next()) {
-                html.append("<div class='exam-section'>")
-                    .append("<h4 class='exam-title'>🧪 Pemeriksaan Laboratorium</h4>");
-                
-                rsLab.beforeFirst();
+            try (ResultSet rsLab = psLab.executeQuery()) {
+                String sesiAktif = null, jenisAktif = null;
+                boolean tabelTerbuka = false, adaData = false;
+
                 while (rsLab.next()) {
                     String tglPeriksa = rsLab.getString("tgl_periksa");
                     String jam = rsLab.getString("jam");
-                    
-                    generateLabSession(html, noRawat, tglPeriksa, jam);
-                }
-                html.append("</div>");
-            }
-            
-            psLab.close();
-            rsLab.close();
-            
-        } catch (Exception e) {
-            System.out.println("Error generating lab results: " + e);
-        }
-    }
+                    String sesi = tglPeriksa + " " + jam;
+                    String jenis = sesi + "|" + rsLab.getString("kd_jenis_prw");
 
-    private void generateLabSession(StringBuilder html, String noRawat, String tglPeriksa, String jam) {
-        try {
-            html.append("<div class='lab-session'>")
-                .append("<p class='session-date'><strong>📅 Tanggal: ").append(tglPeriksa).append(" ").append(jam).append("</strong></p>");
-            
-            String query = "SELECT pl.kd_jenis_prw, jpl.nm_perawatan FROM periksa_lab pl " +
-                          "INNER JOIN jns_perawatan_lab jpl ON pl.kd_jenis_prw = jpl.kd_jenis_prw " +
-                          "WHERE pl.kategori <> 'PA' AND pl.no_rawat = ? AND pl.tgl_periksa = ? AND pl.jam = ? " +
-                          "GROUP BY pl.kd_jenis_prw ORDER BY jpl.nm_perawatan";
-            
-            PreparedStatement psSession = koneksi.prepareStatement(query);
-            psSession.setString(1, noRawat);
-            psSession.setString(2, tglPeriksa);
-            psSession.setString(3, jam);
-            ResultSet rsSession = psSession.executeQuery();
-            
-            while (rsSession.next()) {
-                String kdJenisPrw = rsSession.getString("kd_jenis_prw");
-                html.append("<p class='test-name'><strong>✓ ").append(rsSession.getString("nm_perawatan")).append("</strong></p>");
-                
-                generateLabDetails(html, noRawat, kdJenisPrw, tglPeriksa, jam);
-            }
-            
-            html.append("</div>");
-            
-            psSession.close();
-            rsSession.close();
-            
-        } catch (Exception e) {
-            System.out.println("Error generating lab session: " + e);
-        }
-    }
+                    if (!adaData) {
+                        html.append("<div class='exam-section'>")
+                            .append("<h4 class='exam-title'>🧪 Pemeriksaan Laboratorium</h4>");
+                        adaData = true;
+                    }
 
-    private void generateLabDetails(StringBuilder html, String noRawat, String kdJenisPrw, 
-                                   String tglPeriksa, String jam) {
-        try {
-            String query = "SELECT tl.Pemeriksaan, dpl.nilai, tl.satuan, dpl.nilai_rujukan, dpl.keterangan " +
-                          "FROM detail_periksa_lab dpl " +
-                          "INNER JOIN template_laboratorium tl ON dpl.id_template = tl.id_template " +
-                          "WHERE dpl.no_rawat = ? AND dpl.kd_jenis_prw = ? " +
-                          "AND dpl.tgl_periksa = ? AND dpl.jam = ? ORDER BY tl.urut";
-            
-            PreparedStatement psDetail = koneksi.prepareStatement(query);
-            psDetail.setString(1, noRawat);
-            psDetail.setString(2, kdJenisPrw);
-            psDetail.setString(3, tglPeriksa);
-            psDetail.setString(4, jam);
-            ResultSet rsDetail = psDetail.executeQuery();
-            
-            if (rsDetail.next()) {
-                html.append("<table class='lab-table'>")
-                    .append("<tr><th>Parameter</th><th>Hasil</th><th>Satuan</th><th>Nilai Rujukan</th></tr>");
-                
-                rsDetail.beforeFirst();
-                while (rsDetail.next()) {
-                    String nilai = rsDetail.getString("nilai");
-                    String satuan = rsDetail.getString("satuan");
-                    String nilaiRujukan = rsDetail.getString("nilai_rujukan");
-                    String keterangan = rsDetail.getString("keterangan");
-                    
-                    String resultClass = getResultClass(keterangan);
-                    
+                    if (!sesi.equals(sesiAktif)) {
+                        if (tabelTerbuka) { html.append("</table>"); tabelTerbuka = false; }
+                        if (sesiAktif != null) html.append("</div>");
+                        html.append("<div class='lab-session'>")
+                            .append("<p class='session-date'><strong>📅 Tanggal: ").append(tglPeriksa).append(" ").append(jam).append("</strong></p>");
+                        sesiAktif = sesi;
+                        jenisAktif = null;
+                    }
+
+                    if (!jenis.equals(jenisAktif)) {
+                        if (tabelTerbuka) { html.append("</table>"); tabelTerbuka = false; }
+                        html.append("<p class='test-name'><strong>✓ ").append(rsLab.getString("nm_perawatan")).append("</strong></p>");
+                        jenisAktif = jenis;
+                    }
+
+                    // Baris tanpa detail / template tak dikenal = sama seperti INNER JOIN lama: dilewati
+                    String pemeriksaan = rsLab.getString("Pemeriksaan");
+                    if (pemeriksaan == null) continue;
+
+                    if (!tabelTerbuka) {
+                        html.append("<table class='lab-table'>")
+                            .append("<tr><th>Parameter</th><th>Hasil</th><th>Satuan</th><th>Nilai Rujukan</th></tr>");
+                        tabelTerbuka = true;
+                    }
+
+                    String resultClass = getResultClass(rsLab.getString("keterangan"));
                     html.append("<tr>")
-                        .append("<td>").append(rsDetail.getString("Pemeriksaan")).append("</td>")
-                        .append("<td class='").append(resultClass).append("'>").append(nilai).append("</td>")
-                        .append("<td>").append(satuan).append("</td>")
-                        .append("<td>").append(nilaiRujukan).append("</td>")
+                        .append("<td>").append(pemeriksaan).append("</td>")
+                        .append("<td class='").append(resultClass).append("'>").append(rsLab.getString("nilai")).append("</td>")
+                        .append("<td>").append(rsLab.getString("satuan")).append("</td>")
+                        .append("<td>").append(rsLab.getString("nilai_rujukan")).append("</td>")
                         .append("</tr>");
                 }
-                html.append("</table>");
+
+                if (tabelTerbuka) html.append("</table>");
+                if (sesiAktif != null) html.append("</div>");
+                if (adaData) html.append("</div>");
             }
-            
-            psDetail.close();
-            rsDetail.close();
-            
         } catch (Exception e) {
-            System.out.println("Error generating lab details: " + e);
+            System.out.println("Error generating lab results: " + e);
         }
     }
 

@@ -8,7 +8,7 @@ rem Aplikasi_baru.bat di PC unit baru memakai rilis/JRE itu bila isinya sudah co
 rem (artinya sinkronisasi Nextcloud selesai). JANGAN dijalankan di PC unit.
 cd /d "%~dp0\.."
 set RILIS=%~1
-if "%RILIS%"=="" set RILIS=rilis_20261116
+if "%RILIS%"=="" set RILIS=rilis_20261125
 if not exist "%RILIS%\khanza.jar" (echo %RILIS%\khanza.jar tidak ada. & pause & goto :eof)
 set N=0
 for /f %%A in ('dir /b /a-d "%RILIS%\lib\*.jar" 2^>nul ^| find /c /v ""') do set N=%%A

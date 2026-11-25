@@ -317,7 +317,7 @@ public class DlgUser extends javax.swing.JDialog {
                 "[M]Pengkajian Risiko Jatuh (Get Up and Go Test)","[G]Pemantauan Suhu Kulkas","[G]Pemantauan Suhu Ruangan","[M]Catatan Observasi Ruang Operasi","[M]Hasil USG Abdomen","[M]Intervensi Nyeri Farmakologi","[M]Intervensi Nyeri Non Farmakologi","[P]Surat Pengajuan Cuti Perawatan",
                 "[M]Check List Kriteria Masuk Isolasi","[L]Mapping Tindakan Ralan KPTL Satu Sehat","[L]Mapping Tindakan Ranap KPTL Satu Sehat","[L]Mapping Tindakan Radiologi KPTL Satu Sehat",
                 "[L]Mapping Tindakan Laborat KPTL Satu Sehat","[L]Mapping Tindakan Operasi KPTL Satu Sehat","[L]Mapping Tarif Kamar KPTL Satu Sehat","[M]Check List Kriteria Keluar Isolasi",
-                "[L]Bridging TTE Satu Sehat","[L]Kirim Composition Satu Sehat","[K]Ringkasan Hutang Vendor Aset/Inventaris","[K]Ringkasan Beban Hutang Lain","[U]Set Resep Per Cara Bayar","[M]Skrining TOLAC","[M]Admisi & Skoring TOLAC","[M]Monitoring Selama TOLAC","[M]Resume Hasil Persalinan TOLAC","[M]Laporan Reaksi Tranfusi","[M]Penilaian GRACE Score","[M]Penilaian BISHOP Score"
+                "[L]Bridging TTE Satu Sehat","[L]Kirim Composition Satu Sehat","[K]Ringkasan Hutang Vendor Aset/Inventaris","[K]Ringkasan Beban Hutang Lain","[U]Set Resep Per Cara Bayar","[M]Skrining TOLAC","[M]Admisi & Skoring TOLAC","[M]Monitoring Selama TOLAC","[M]Resume Hasil Persalinan TOLAC","[M]Laporan Reaksi Tranfusi","[M]Penilaian GRACE Score","[M]Penilaian BISHOP Score","[M]Profil Ringkas Rawat Jalan","[M]Hasil USG Testis","[M]Hasil USG Kepala","[M]Hasil USG Mammae","[M]Hasil Pemeriksaan Spirometri","[P]Surat Pernyataan Bersedia Dirujuk","[P]Surat Pernyataan Bersedia Menunggu Di IGD/UGD","[M]Pengkajian Awal Medis Ralan Gigi"
         };
         
         // ========== HITUNG STRUKTUR KOLOM SAAT RUNTIME ==========
@@ -366,6 +366,7 @@ public class DlgUser extends javax.swing.JDialog {
         TKd.setDocument(new batasInput((byte)30).getKata(TKd));
         TPass.setDocument(new batasInput((byte)50).getKata(TPass));
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
+        CariKolomHakAkses.pasang(tbUser, panelGlass7, OBJECT_COLUMNS); // [juli] cari/sorot kolom hak akses
         
     }
    
@@ -2168,7 +2169,7 @@ public class DlgUser extends javax.swing.JDialog {
                     "skrining_tolac='"+tbUser.getValueAt(i,1247).toString()+"',"+
                     "admisi_skoring_tolac='"+tbUser.getValueAt(i,1248).toString()+"',"+
                     "monitoring_tolac='"+tbUser.getValueAt(i,1249).toString()+"',"+
-                    "hasil_persalinan_tolac='"+tbUser.getValueAt(i,1250).toString()+"',"+"laporan_reaksi_transfusi='"+tbUser.getValueAt(i,1251).toString()+"',"+"penilaian_grace_scor='"+tbUser.getValueAt(i,1252).toString()+"',"+"penilaian_bishop_scor='"+tbUser.getValueAt(i,1253).toString()+"'")==true){
+                    "hasil_persalinan_tolac='"+tbUser.getValueAt(i,1250).toString()+"',"+"laporan_reaksi_transfusi='"+tbUser.getValueAt(i,1251).toString()+"',"+"penilaian_grace_scor='"+tbUser.getValueAt(i,1252).toString()+"',"+"penilaian_bishop_scor='"+tbUser.getValueAt(i,1253).toString()+"',"+"profil_ringkas_rawat_jalan='"+tbUser.getValueAt(i,1254).toString()+"',"+"hasil_usg_testis='"+tbUser.getValueAt(i,1255).toString()+"',"+"hasil_usg_kepala='"+tbUser.getValueAt(i,1256).toString()+"',"+"hasil_usg_mammae='"+tbUser.getValueAt(i,1257).toString()+"',"+"hasil_spirometri='"+tbUser.getValueAt(i,1258).toString()+"',"+"surat_pernyataan_bersedia_dirujuk='"+tbUser.getValueAt(i,1259).toString()+"',"+"surat_kesediaan_menunggu_igd='"+tbUser.getValueAt(i,1260).toString()+"',penilaian_awal_medis_gigi_mulut='"+tbUser.getValueAt(i,1261).toString()+"'")==true){
                     emptTeks();                  
                 }
             }         
@@ -3706,7 +3707,7 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                             "skrining_tolac='"+tbUser.getValueAt(barisdicopy,1247).toString()+"',"+
                                             "admisi_skoring_tolac='"+tbUser.getValueAt(barisdicopy,1248).toString()+"',"+
                                             "monitoring_tolac='"+tbUser.getValueAt(barisdicopy,1249).toString()+"',"+
-                                            "hasil_persalinan_tolac='"+tbUser.getValueAt(barisdicopy,1250).toString()+"',"+"laporan_reaksi_transfusi='"+tbUser.getValueAt(barisdicopy,1251).toString()+"',"+"penilaian_grace_scor='"+tbUser.getValueAt(barisdicopy,1252).toString()+"',"+"penilaian_bishop_scor='"+tbUser.getValueAt(barisdicopy,1253).toString()+"'");
+                                            "hasil_persalinan_tolac='"+tbUser.getValueAt(barisdicopy,1250).toString()+"',"+"laporan_reaksi_transfusi='"+tbUser.getValueAt(barisdicopy,1251).toString()+"',"+"penilaian_grace_scor='"+tbUser.getValueAt(barisdicopy,1252).toString()+"',"+"penilaian_bishop_scor='"+tbUser.getValueAt(barisdicopy,1253).toString()+"',"+"profil_ringkas_rawat_jalan='"+tbUser.getValueAt(barisdicopy,1254).toString()+"',"+"hasil_usg_testis='"+tbUser.getValueAt(barisdicopy,1255).toString()+"',"+"hasil_usg_kepala='"+tbUser.getValueAt(barisdicopy,1256).toString()+"',"+"hasil_usg_mammae='"+tbUser.getValueAt(barisdicopy,1257).toString()+"',"+"hasil_spirometri='"+tbUser.getValueAt(barisdicopy,1258).toString()+"',"+"surat_pernyataan_bersedia_dirujuk='"+tbUser.getValueAt(barisdicopy,1259).toString()+"',"+"surat_kesediaan_menunggu_igd='"+tbUser.getValueAt(barisdicopy,1260).toString()+"',penilaian_awal_medis_gigi_mulut='"+tbUser.getValueAt(barisdicopy,1261).toString()+"'");
                                 
                                     }
                                     JOptionPane.showMessageDialog(null,"Hak akses user berhasil diganti (Replace).");
@@ -4115,7 +4116,7 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                 "user.intervensi_nyeri_farmakologi,user.intervensi_nyeri_nonfarmakologi,user.surat_pengajuan_cuti_pasien,user.checklist_kriteria_masuk_isolasi,user.satu_sehat_mapping_kptl_tindakan_ralan,"+
                 "user.satu_sehat_mapping_kptl_tindakan_ranap,user.satu_sehat_mapping_kptl_tindakan_radiologi,user.satu_sehat_mapping_kptl_tindakan_laborat,user.satu_sehat_mapping_kptl_tindakan_operasi,"+
                 "user.satu_sehat_mapping_kptl_tarif_kamar,user.checklist_kriteria_keluar_isolasi,user.satu_sehat_tanda_tangan_elektronik,user.satu_sehat_kirim_composition,"+
-                "user.ringkasan_hutang_vendor_inventaris,user.ringkasan_beban_hutang_lain,user.set_resep_per_cara_bayar,user.skrining_tolac,user.admisi_skoring_tolac,user.monitoring_tolac,user.hasil_persalinan_tolac,user.laporan_reaksi_transfusi,user.penilaian_grace_scor,user.penilaian_bishop_scor from user order by AES_DECRYPT(user.id_user,'nur')");             
+                "user.ringkasan_hutang_vendor_inventaris,user.ringkasan_beban_hutang_lain,user.set_resep_per_cara_bayar,user.skrining_tolac,user.admisi_skoring_tolac,user.monitoring_tolac,user.hasil_persalinan_tolac,user.laporan_reaksi_transfusi,user.penilaian_grace_scor,user.penilaian_bishop_scor,user.profil_ringkas_rawat_jalan,user.hasil_usg_testis,user.hasil_usg_kepala,user.hasil_usg_mammae,user.hasil_spirometri,user.surat_pernyataan_bersedia_dirujuk,user.surat_kesediaan_menunggu_igd,user.penilaian_awal_medis_gigi_mulut from user order by AES_DECRYPT(user.id_user,'nur')");             
             try {
                 rs=ps.executeQuery();
 		i=0;
@@ -5379,7 +5380,7 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                            rs.getBoolean("skrining_tolac"),
                            rs.getBoolean("admisi_skoring_tolac"),
                            rs.getBoolean("monitoring_tolac"),
-                           rs.getBoolean("hasil_persalinan_tolac"),rs.getBoolean("laporan_reaksi_transfusi"),rs.getBoolean("penilaian_grace_scor"),rs.getBoolean("penilaian_bishop_scor")
+                           rs.getBoolean("hasil_persalinan_tolac"),rs.getBoolean("laporan_reaksi_transfusi"),rs.getBoolean("penilaian_grace_scor"),rs.getBoolean("penilaian_bishop_scor"),rs.getBoolean("profil_ringkas_rawat_jalan"),rs.getBoolean("hasil_usg_testis"),rs.getBoolean("hasil_usg_kepala"),rs.getBoolean("hasil_usg_mammae"),rs.getBoolean("hasil_spirometri"),rs.getBoolean("surat_pernyataan_bersedia_dirujuk"),rs.getBoolean("surat_kesediaan_menunggu_igd"),rs.getBoolean("penilaian_awal_medis_gigi_mulut")
                            };
                            i++;
                            SwingUtilities.invokeLater(() -> tabMode.addRow(row));
@@ -6634,7 +6635,7 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                            rs.getBoolean("skrining_tolac"),
                            rs.getBoolean("admisi_skoring_tolac"),
                            rs.getBoolean("monitoring_tolac"),
-                           rs.getBoolean("hasil_persalinan_tolac"),rs.getBoolean("laporan_reaksi_transfusi"),rs.getBoolean("penilaian_grace_scor"),rs.getBoolean("penilaian_bishop_scor")
+                           rs.getBoolean("hasil_persalinan_tolac"),rs.getBoolean("laporan_reaksi_transfusi"),rs.getBoolean("penilaian_grace_scor"),rs.getBoolean("penilaian_bishop_scor"),rs.getBoolean("profil_ringkas_rawat_jalan"),rs.getBoolean("hasil_usg_testis"),rs.getBoolean("hasil_usg_kepala"),rs.getBoolean("hasil_usg_mammae"),rs.getBoolean("hasil_spirometri"),rs.getBoolean("surat_pernyataan_bersedia_dirujuk"),rs.getBoolean("surat_kesediaan_menunggu_igd"),rs.getBoolean("penilaian_awal_medis_gigi_mulut")
                            };
                            i++;
                            SwingUtilities.invokeLater(() -> tabMode.addRow(row));

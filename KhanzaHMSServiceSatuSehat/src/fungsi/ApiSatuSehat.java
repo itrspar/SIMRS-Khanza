@@ -15,8 +15,6 @@ import javax.crypto.NoSuchPaddingException;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
-import org.apache.http.conn.scheme.Scheme;
-import org.apache.http.conn.ssl.SSLSocketFactory;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -32,8 +30,6 @@ public class ApiSatuSehat {
     private String tokenCache = null;
     private long tokenCacheKedaluwarsaMillis = 0L;
     private SSLContext sslContext;
-    private SSLSocketFactory sslFactory;
-    private Scheme scheme;
     private HttpComponentsClientHttpRequestFactory factory;
     private ApiBPJSAesKeySpec mykey;
     private HttpHeaders header ;
@@ -111,10 +107,8 @@ public class ApiSatuSehat {
             }
         };
         sslContext.init(null,trustManagers , new SecureRandom());
-        sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
-        scheme=new Scheme("https",443,sslFactory);
         factory=new HttpComponentsClientHttpRequestFactory();
-        factory.setHttpClient(org.apache.http.impl.client.HttpClients.custom().setSSLContext(sslContext).setSSLHostnameVerifier(org.apache.http.conn.ssl.NoopHostnameVerifier.INSTANCE).build());
+        factory.setHttpClient(KlienHttp.percayaSemua(sslContext)); // [juli] Spring 7 + HttpClient 5
         return new RestTemplate(factory);
     }
 
@@ -134,10 +128,8 @@ public class ApiSatuSehat {
             }
         };
         ctx.init(null, trustManagers, new SecureRandom());
-        SSLSocketFactory sslF = new SSLSocketFactory(ctx, SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
-        Scheme sch = new Scheme("https", 443, sslF);
         HttpComponentsClientHttpRequestFactory f = new HttpComponentsClientHttpRequestFactory();
-        f.setHttpClient(org.apache.http.impl.client.HttpClients.custom().setSSLContext(ctx).setSSLHostnameVerifier(org.apache.http.conn.ssl.NoopHostnameVerifier.INSTANCE).setDefaultRequestConfig(org.apache.http.client.config.RequestConfig.custom().setConnectTimeout(detikTimeout * 1000).setSocketTimeout(detikTimeout * 1000).build()).build());
+        f.setHttpClient(KlienHttp.percayaSemua(ctx, detikTimeout * 1000)); // [juli] Spring 7 + HttpClient 5
         f.setReadTimeout(detikTimeout * 1000);
         return new RestTemplate(f);
     }

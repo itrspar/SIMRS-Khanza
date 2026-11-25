@@ -53,6 +53,7 @@ src/fungsi/PopupMenuHelper.java
 
 # --- modul yang kita rombak sendiri (lihat catatan memori) ---
 src/setting/DlgUser.java
+src/setting/CariKolomHakAkses.java
 src/setting/DlgUpdateUser.java
 src/fungsi/akses.java
 
@@ -106,3 +107,14 @@ src/bridging/BPJSSuratKontrol.java
 src/bridging/BPJSSuratKontrol.form
 report/rptBridgingSuratKontrolData.jrxml
 report/rptBridgingSuratKontrolData.jasper
+
+# --- [juli 18 Nov 2026] konfigurasi & data webapps: jangan pernah diambil dari upstream ---
+# (upstream membawa kunci E-Klaim/IP RS lain dan sampel unggahan/tanda tangan dari PC pengembangnya)
+webapps/conf/conf.php
+webapps/inacbg/conf/wsinacbg*.php
+webapps/**/temp/**
+webapps/**/pages/upload/*.jpg
+webapps/**/pages/upload/*.jpeg
+webapps/**/pages/upload/*.png
+webapps/**/pages/upload/*.pdf
+*.html

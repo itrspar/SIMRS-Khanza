@@ -65,6 +65,7 @@ public class DlgMarkingImageAreaOperasi extends javax.swing.JDialog {
     private ResultSet rs;
     private int index = 0, selectedMode = 1;// Default Seluruh Tubuh
     private Point[] arr = new Point[100000];
+    private KanvasMarking kanvasMarking; // [juli] coretan + simpan (Java 25), lihat KanvasMarking
     private BufferedImage img;
     private SimpleDateFormat tanggalNow = new SimpleDateFormat("yyyy-MM-dd");
     private SimpleDateFormat jamNow = new SimpleDateFormat("HH:mm:ss");
@@ -82,6 +83,24 @@ public class DlgMarkingImageAreaOperasi extends javax.swing.JDialog {
         setSize(965, 695);
         setResizable(false);
         this.setLocation(0,0);
+        // [juli] Java 25: coretan tidak lagi digambar ke layar (getGraphics + koordinat layar),
+        // tapi ke KanvasMarking di atas PanelWall; simpan tanpa Robot/tmpImageFreehand.
+        kanvasMarking=KanvasMarking.pasang(PanelWall);
+        // [juli] mode pintar: goresan hampir lurus -> garis lurus, melingkar -> elips, selain itu dihaluskan
+        kanvasMarking.setHaluskan(true);
+        // [juli] tombol Batal (+ Ctrl+Z) dibuat di sini, bukan di .form
+        final widget.Button BtnBatal=new widget.Button();
+        BtnBatal.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/undo.png")));
+        BtnBatal.setText("Batal");
+        BtnBatal.setToolTipText("Batalkan goresan terakhir (Ctrl+Z)");
+        BtnBatal.setPreferredSize(new java.awt.Dimension(100, 30));
+        BtnBatal.setEnabled(false);
+        BtnBatal.addActionListener(e->kanvasMarking.batal());
+        panelGlass8.add(BtnBatal, 2);
+        kanvasMarking.setSaatRiwayatBerubah(()->BtnBatal.setEnabled(kanvasMarking.bisaBatal()));
+        getRootPane().registerKeyboardAction(e->kanvasMarking.batal(),
+            javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_Z, java.awt.event.InputEvent.CTRL_DOWN_MASK),
+            javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
 //        setSize(885,674); 
     }
     @SuppressWarnings("unchecked")
@@ -245,21 +264,11 @@ public class DlgMarkingImageAreaOperasi extends javax.swing.JDialog {
      
 
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
-        Robot r = null;
-        try {
-            r = new Robot();
-        } catch (AWTException ex) {
-            Logger.getLogger(DlgMarkingImageAreaOperasi.class.getName()).log(Level.SEVERE, null, ex);
+        // [juli] simpan PNG langsung dari kanvas (dulu Robot memotret layar ke tmpImageFreehand/,
+        // gagal di Java 25/HiDPI dan bila folder itu tidak ada di folder rilis). Gagal unggah -> DB tidak ditulis.
+        if(!kanvasMarking.unggah(this,"PenandaanOperasi"+TNoRawat.getText().replaceAll("/", "")+".png","PenandaanOperasi/imagemarking")){
+            return;
         }
-        Rectangle capture = 
-            new Rectangle(Toolkit.getDefaultToolkit().getScreenSize());
-            BufferedImage Image = r.createScreenCapture(panelGlass9.bounds());
-        try {
-            ImageIO.write(Image, "png", new File("tmpImageFreehand/PenandaanOperasi"+TNoRawat.getText().replaceAll("/", "")+".png"));
-        } catch (IOException ex) {
-            Logger.getLogger(DlgMarkingImageAreaOperasi.class.getName()).log(Level.SEVERE, null, ex);
-        }
-        uploadImage("PenandaanOperasi"+TNoRawat.getText().replaceAll("/", "")+".png","PenandaanOperasi/imagemarking");
         
         if(Sequel.cariInteger("select count(no_rawat) as jumlah from penandaan_area_operasi_image_marking where no_rawat='"+TNoRawat.getText()+"'")>0){
             if(Sequel.mengedittf("penandaan_area_operasi_image_marking","no_rawat=?","tanggal=?,jam=?,url_image=?",4,new String[]{
@@ -295,6 +304,7 @@ public class DlgMarkingImageAreaOperasi extends javax.swing.JDialog {
     }//GEN-LAST:event_formWindowActivated
 
     private void PanelWallMouseDragged(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_PanelWallMouseDragged
+        if(true) return; // [juli] digantikan KanvasMarking
         arr[index] = new Point(evt.getXOnScreen(), evt.getYOnScreen());
         index++;
 
@@ -312,6 +322,7 @@ public class DlgMarkingImageAreaOperasi extends javax.swing.JDialog {
     }//GEN-LAST:event_PanelWallMouseDragged
 
     private void PanelWallMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_PanelWallMouseReleased
+        if(true) return; // [juli] digantikan KanvasMarking
         if (index > 2) {
             // Setelah mouse release, halus-kan garis dengan interpolasi
             smoothLine();
@@ -360,6 +371,7 @@ public class DlgMarkingImageAreaOperasi extends javax.swing.JDialog {
     private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnHapusActionPerformed
 
 //        System.out.println(index);
+        kanvasMarking.hapusCoretan(); // [juli] buang coretan, kembali ke gambar yang dimuat (bisa Batal)
         repaint();
     }//GEN-LAST:event_BtnHapusActionPerformed
 
@@ -491,7 +503,9 @@ void deleteFile(){
 void imageAssesment(String url){  
     try {
             BufferedImage img = ImageIO.read(new URL(url.trim()));
-            PanelWall.setBackgroundImage(new javax.swing.ImageIcon(img));
+            if(img!=null){ // [juli] gambar dimuat ke kanvas (KanvasMarking menutupi PanelWall)
+                kanvasMarking.setGambarDasar(img);
+            }
         }
         catch(IOException ex) {
 

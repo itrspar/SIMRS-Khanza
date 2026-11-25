@@ -528,6 +528,11 @@ buka RME Nasional (langkah 2) oleh dokter. Dua hak terpisah, tiap langkah aktif 
 **Setelah dipasang:** login Admin Utama > buka dialog SSRME > Pengaturan > centang hak user (mis. admisi/perawat: minta persetujuan; dokter: buka RME).
 Tombol juga ada di panel pasien `RMRiwayatPerawatan` (`FormInput`, pojok kanan atas; bila panel terlalu sempit turun ke baris baru di kanan bawah; 1 baris `[juli]` setelah `initComponents()`). No. Rawat boleh kosong di sini: dokter diambil dari user yang login.
 
+**21 Nov 2026 — tampil di dalam aplikasi (Registrasi, Rawat Jalan, Rawat Inap, IGD):** dialog 2 langkah tidak lagi membuka browser.
+`SatuSehatSSRMEDialog.tampilDiAplikasi()` membuka satu jendela RME (`SatuSehatRMETertanam.bukaJendela()`, WebView + jembatan kripto, pemilik = form asal)
+dan memuat halaman persetujuan (langkah 1) lalu RME (langkah 2) di jendela yang sama. `SatuSehatRMETertanam` + `muat(url)`, `lepas()` (halaman dikosongkan saat jendela ditutup).
+Browser terpisah tetap jadi cadangan (tombol "Buka di browser", atau otomatis bila WebView gagal). Form pemanggil tidak berubah.
+
 Catatan: Khanza menulis ulang `database.xml` saat pengaturan disimpan lewat aplikasi, property SSRME yang ditambah manual bisa hilang; semuanya punya nilai bawaan jadi tidak wajib diisi.
 
 ## Kredensial MWL/Orthanc tanpa nilai bawaan di kode (16 Nov 2026)
@@ -538,3 +543,384 @@ Catatan: Khanza menulis ulang `database.xml` saat pengaturan disimpan lewat apli
 | `src/fungsi/koneksiDB.java` (tidak dilacak git) | `USERAPIORTHANC`, `PASSAPIORTHANC`, `MWLAPIUSERNAME`, `MWLAPIPASSWORD`: `catch` kini mengembalikan `""`, bukan akun bawaan. `USER/PASSAPIORTHANC` tidak dipanggil di mana pun. |
 
 Produksi (`databasesrv2.xml`) sudah berisi ketiga kunci MWL terenkripsi, jadi perilaku tidak berubah. Belum masuk `rilis_20261116` (ikut build berikutnya). Disarankan mengganti password akun MWL/Orthanc karena nilai bawaan lama pernah tertulis di kode.
+
+## Port upstream 17 Nov 2026 (42a87e326 -> fb751347c)
+
+Form baru diambil apa adanya (Spirometri, USG Kepala/Mammae/Testis, Profil Ringkas Rawat Jalan, 2 surat IGD).
+Penggabungan di berkas custom juli (ditandai `[juli]` / `Port20261117`):
+
+| File | Keterangan |
+|---|---|
+| `src/fungsi/akses.java`, `src/setting/DlgUser.java`, `src/setting/DlgUpdateUser.java` | +7 hak akses (pola BISHOP; DlgUser indeks 1254-1260) |
+| `src/simrskhanza/DlgReg/DlgKasirRalan/DlgIGD/DlgKamarInap.java` | `pasangMenuPort20261117()` dipanggil di awal `isCek()`: buat item sekali, sisip sesudah acuan |
+| `src/simrskhanza/DlgRawatJalan/DlgRawatInap.java` | `pasangTombolPort20261117()` sesudah blok tinggi BISHOP di `isCek()` |
+| `src/simrskhanza/frmUtama.java` | 7 tombol (blok upstream verbatim) di 3 tampilan; pembuatan di `initKhanzaPart3()` |
+| `src/rekammedis/RMRiwayatPerawatan.java` | `pasangPort20261117(kit)` di konstruktor: 4 centang + tab "Profil Ringkas Ralan" (indeks 9); 4 seksi di loop kunjungan |
+| `webapps/hasilpemeriksaan{spirometri,usgkepala,usgmammae,usgtestis}`, `webapps/pernyataanbersedia{dirujuk,menungguigd}` | modul baru + tambalan keamanan juli (patch_webapps/patch_storeimage) |
+
+Saat update upstream berikutnya: item menu/tombol ini TIDAK ada di initComponents juli -> konflik upstream di
+blok pembuatan menu boleh diabaikan untuk 7 item ini.
+
+## Port upstream 20 Nov 2026 (fb751347c -> fad1e0f8a, "Medis Gigi")
+
+Diterapkan dev 21 Nov 2026 (kompilasi penuh Java 25: 1908 file, 0 error). SQL: `update_port_upstream_20261120.sql` (2 tabel + 1 kolom user, belum dijalankan di sikgitfeb/produksi).
+Isi upstream: form baru Pengkajian Awal Medis Ralan Gigi + odontogram, perbaikan kebocoran (timer jam dihentikan di dispose/addNotify ~150 form, WebView tidak dibuat ulang, executor tertutup, dokumen LoadHTML per panel, stream database.xml & httpClient ditutup), menu Ubah P.J./Perujuk/Petugas di Cari Periksa Lab, 114 jrxml tanpa `language="groovy"`.
+
+| File | Keterangan |
+|---|---|
+| `src/fungsi/akses.java`, `src/setting/DlgUser.java`, `src/setting/DlgUpdateUser.java` | +1 hak akses `penilaian_awal_medis_gigi_mulut` (pola BISHOP; DlgUser indeks 1261; DlgUpdateUser sesudah Spirometri) |
+| `src/simrskhanza/DlgReg.java`, `DlgKasirRalan.java` | item `MnPenilaianAwalMedisRalanGigi` dibuat di `initRegistrasi()`/`initKasirRalan()` (pola upstream, bukan initComponents); deklarasi terpisah ditandai `[juli]` |
+| `src/simrskhanza/DlgRawatJalan.java` | tombol `BtnAwalMedisGigi` (pola upstream) ditambahkan ke deklarasi juli; tinggi via blok `tinggi` di isCek |
+| `src/simrskhanza/DlgRawatInap.java` | field juli dipertahankan + 3 field jendela tunggal upstream (riwayat/resep/permintaan lab) |
+| `src/simrskhanza/frmUtama.java` | tombol Gigi + impor upstream digabung; `btnAdmisiSkoringTOLACActionPerformed` juli dipertahankan |
+| `src/rekammedis/RMRiwayatPerawatan.java` | `pasangPort20261120()` (centang runtime, form tak disentuh) + `menampilkanAsuhanMedisRawatJalanGigi` verbatim; dokumen per panel + httpClient ditutup. TIDAK diambil: refaktor `isiHtml`/`muatKunjungan` & tab RME JFX upstream (juli punya Riwayat bertahap & `SatuSehatRMETertanam`) |
+| `src/simrskhanza/DlgCariPeriksaLab.java` | digabung dari leluhur sebenarnya `d4352d913` (bukan titik dasar): kustom juli kolom method, tempat/tgl lahir, SIP dokter tetap; menu baru upstream masuk |
+| `src/simrskhanza/DlgCariPeriksaLab.form`, `DlgCariPeriksaLabMB.java/.form` | diganti upstream utuh (versi juli = upstream lama, tak pernah dikustom) |
+| `src/fungsi/koneksiDB.java` | versi juli + `dontTrackOpenResources=true` di URL JDBC; baca database.xml tetap lewat cache juli |
+| `src/bridging/ICareRiwayatPerawatan.java/.form` | DIKEMBALIKAN ke upstream utuh (WebView tertanam; versi browser juli dibuat karena WebView gagal di Java lama, normal di Java 25). Cadangan versi juli: `tools/laporan/cadangan-icare-20261121/` |
+| `src/rekammedis/RMHasilPemeriksaanUSG*.java` | versi juli (Orthanc) dipertahankan |
+| 60+ file bridging/kepegawaian/perpustakaan | baris baca `database.xml` tetap `koneksiDB.setting()` (upstream: try-with-resources fisx) |
+| `report/*` | 28 jrxml custom juli tetap Groovy (jasper juli konsisten, `groovy-all-2.4.21.jar` masih ada); 16 jasper diambil upstream karena jrxml-nya sudah upstream |
+
+Alat: `tools/sinkron-upstream.php` kini mengenali pola satu baris `try (FileInputStream fisx ...)` (rapikan otomatis) dan aturan pasangan .java/.form hanya menahan bila pasangannya juga diubah upstream.
+
+## KhanzaHMSServiceSatuSehat: perbaikan Orthanc + persiapan Java 25 (17 Nov 2026)
+
+Peta custom service vs upstream: semua perbaikan upstream (s.d. 10 Okt 2026) sudah terserap; sisanya custom juli
+(cache token, `ihsPasienAtauBayi`, KompatDriver/MySQL 8.4, timer di thread latar, radiologi/USG ImagingStudy, dll).
+Method `*ori` di frmUtama = salinan asli (kode mati) — merge baris-per-baris salah sasaran ke situ.
+
+| File | Perubahan |
+|---|---|
+| `src/fungsi/ApiOrthanc.java` | `AmbilSeries` gagal: popup `JOptionPane` dibuang (memblok thread timer -> `isSending` macet, siklus 4 jam terlewat) dan `root=null` (dulu mengembalikan hasil pasien SEBELUMNYA karena `root` field instance) |
+| `src/khanzahmsservicesatusehat/frmUtama.java` | `kirimdicomrouter`: `if(root==null) continue;` sesudah `AmbilSeries` (bagian USG sudah cek null) |
+| `nbproject/project.properties` | `javac.source/target` 15->25, `platform.active` JDK_15->JDK_25 (cadangan `.bak-java25`) |
+| `AplikasiServiceSatuSehat_baru.bat` (root, baru) | jalan dengan `jre25\bin\java.exe`, TANPA `-XX:PermSize/MaxPermSize` (Java 25 menolak start), + `--enable-native-access=ALL-UNNAMED` |
+
+Uji: javac 25 0 error (hanya deprecation library: SSLSocketFactory/Scheme httpclient, Jackson, Date.getHours);
+jre25: 41 kelas termuat, getRest/getRestDenganTimeout + TLS + driver MySQL 8.4 OK; 179 jar classpath ada di `lib\`.
+Belum: build jar di NetBeans (platform JDK_25), salin `KhanzaHMSServiceSatuSehat.jar` ke root, uji jalan nyata di PC service.
+Jar JDK 25 tidak jalan di Java 14 sistem -> bat lama hanya untuk jar lama.
+
+### Lib service SatuSehat disamakan dengan aplikasi utama (17 Nov 2026, lanjutan)
+
+Spring 5.3.39 -> 7.0.10, HttpClient 4.5.14 -> HttpClient 5.6.5 (httpcore5 5.4.4 + h2), commons-codec 1.10/1.12 -> 1.22.0,
+commons-logging -> 1.3.5, + micrometer-observation/commons 1.16.8, jspecify 1.0.0, slf4j-api 1.7.36.
+Classpath service dirampingkan **179 -> 18 jar** (hanya yang dipakai kode; jdeps: tak ada kelas hilang).
+Entri `file.reference.*` lama masih ada di project.properties tapi tidak dipakai lagi.
+
+| File | Perubahan |
+|---|---|
+| `src/fungsi/KlienHttp.java` (baru) | salinan persis `src/fungsi/KlienHttp.java` app utama (HttpClient 5, HostnameVerificationPolicy.CLIENT) |
+| `src/fungsi/ApiSatuSehat.java`, `src/fungsi/ApiOrthanc.java` | `getRest`/`getRestDenganTimeout` -> `KlienHttp.percayaSemua(ctx[,ms])`; import & field Scheme/SSLSocketFactory (HttpClient 4) dibuang |
+| `nbproject/project.properties` | javac.classpath 18 jar (cadangan sebelum ini: `.bak-lib20261117`) |
+
+Uji jre25 (server HTTPS lokal, sertifikat CN tak cocok host): POST/GET OK + header Authorization, 400 -> HttpClientErrorException dgn body,
+timeout 2 dtk -> gagal 2,03 dtk. Belum diuji ke SatuSehat/Orthanc/DB sungguhan. Saat start muncul 3 baris "SLF4J: NOP logger" (wajar).
+Jika KlienHttp app utama berubah, salin ulang ke service.
+
+### Peluncuran service SatuSehat Java 25 — memakai lib rilis SIMRS (17 Nov 2026)
+
+`AplikasiServiceSatuSehat_baru.bat`: `jre25\bin\java.exe -cp "KhanzaHMSServiceSatuSehat.jar;rilis_20261116\lib\<18 jar>" khanzahmsservicesatusehat.KhanzaHMSServiceSatuSehat`.
+Tidak ada salinan lib kedua; Class-Path manifest diabaikan. 18 jar di rilis_20261116\lib identik (md5) dgn yang dipakai build.
+Bat menolak jalan (pesan jelas) bila jre25 / jar / salah satu jar lib belum ada (diuji 3 skenario di folder tiruan).
+Saat RILIS_LIB diganti ke rilis SIMRS berikutnya: ubah `RILIS_LIB` di bat & pastikan 18 jar masih ada.
+Kirim ke Nextcloud: `KhanzaHMSServiceSatuSehat.jar` (root, hasil build baru) + `AplikasiServiceSatuSehat_baru.bat`. Prasyarat: `rilis_20261116\` & `jre25\` sudah tersinkron.
+Ikon & shortcut: `AplikasiServiceSatuSehat_baru.ico` (7 ukuran 16-256, struktur sama dgn Aplikasi_baru.ico; simbol resmi SATUSEHAT
+dipotong apa adanya dari `src/picture/satusehat-rekam-medis.png` (tombol juknis SSRME) di kotak putih bingkai teal + lencana oranye "Baru";
+dibuat ulang: `javac -d out tools/BuatIkonSatuSehat.java tools/BuatIkonSatuSehatLogo.java` lalu
+`java -cp out BuatIkonSatuSehatLogo src/picture/satusehat-rekam-medis.png AplikasiServiceSatuSehat_baru.ico pratinjau`) + `Buat_Shortcut_ServiceSatuSehat_baru.bat`
+(shortcut desktop "Service SATUSEHAT (Baru)", jalankan sekali di PC service saja).
+
+## CarePlan SatuSehat gagal kirim — perbaikan (17 Nov 2026)
+
+Pembanding: `E:\careplandrsalim10112026\SatuSehatKirimCarePlan (4).java` (RS lain, basis upstream lama). Diambil perbaikannya saja,
+diterapkan di `src/bridging/SatuSehatKirimCarePlan.java` (BtnKirim POST + BtnUpdate PUT) dan service
+`KhanzaHMSServiceSatuSehat/.../frmUtama.java` method `careplan()` (blok Ralan + Ranap); semua ditandai `[juli]`:
+1. `"identifier"` objek -> ARRAY `[{system,value}]` (FHIR CarePlan.identifier 0..*). Upstream fb751347c masih objek -> konflik saat sinkron: pertahankan versi kita.
+2. `jsonEscape()` utk description (RTL), subject/encounter/author display.
+3. Baris dgn IHS pasien / ID Practitioner kosong dilewati (app: satu popup daftar di akhir; service: dicatat di log).
+4. Log galat menyertakan body SatuSehat (`HttpStatusCodeException.getResponseBodyAsString()`).
+Tidak diambil dari versi pembanding: filter nota_jalan/nota_inap, combo StatusKirim, JPopupMenu lama.
+Uji: kompilasi JDK 25 0 error (service penuh + kelas app); jsonEscape kedua kelas: JSON valid, identifier array, RTL berisi " \ tab CR/LF
+kembali utuh; teks sama tanpa escape -> JsonParseException. Belum diuji kirim nyata ke SatuSehat.
+Rilis: aplikasi utama perlu build ulang khanza.jar (rilis_20261116 belum memuat ini); service ikut jar service berikutnya.
+
+Pembaruan launcher (17 Nov 2026, sore): `AplikasiServiceSatuSehat_baru.bat` kini mencoba `DAFTAR_RILIS=rilis_20261116 rilis_20261112`
+dan memakai folder pertama yang ke-18 jarnya lengkap (18 jar identik md5 di kedua rilis), karena rilis_20261116 belum diluncurkan.
+Diuji 3 skenario: 16 kurang -> pakai 12; keduanya lengkap -> pakai 16; keduanya kurang -> berhenti + daftar jar yang belum ada.
+Rilis SIMRS baru: tambahkan di depan DAFTAR_RILIS.
+
+## KhanzaHMSServiceAplicare: pindah ke Java 25 (17 Nov 2026)
+
+Pola sama dengan service SatuSehat. Cadangan: `nbproject/*.bak-java25` (project.properties, project.xml, build-impl.xml,
+genfiles.properties) + `nbproject/BPJSApiAplicare.java.bak-java25`.
+
+| File | Perubahan |
+|---|---|
+| `nbproject/project.properties` | javac.source/target 1.8 -> 25, platform.active default -> JDK_25; javac.classpath 173 jar -> 18 jar yang sama dengan service SatuSehat (Spring 7.0.10, HttpClient 5, Jackson 2.18.12, codec 1.22, Connector/J 8.4) |
+| `nbproject/project.xml` | + `<explicit-platform explicit-source-supported="true"/>` |
+| `nbproject/build-impl.xml` | diambil dari service SatuSehat (punya blok platform JDK_25), nama -> KhanzaHMSServiceAplicare-impl, tetap import build-native.xml; dulu bernama `SIMRSKhanza-impl` sehingga target `run` di build.xml tak cocok. CRC script di genfiles.properties diperbarui (CRC32 isi ber-LF) agar NetBeans tidak menganggapnya diubah tangan |
+| `src/fungsi/KlienHttp.java` (baru) | salinan persis dari service SatuSehat / app utama |
+| `src/fungsi/BPJSApiAplicare.java` | `getRest()` -> `KlienHttp.percayaSemua(sslContext, 60000)`; Scheme/SSLSocketFactory (HttpClient 4) dibuang. Baru: batas waktu 60 dtk (dulu tanpa batas; Timer Swing jalan di EDT, sambungan macet membekukan jendela) |
+| `AplikasiServiceAplicare_baru.bat` (root, baru) | salinan launcher SatuSehat: jre25, `-cp` jar root + 18 jar dari rilis_20261116/rilis_20261112, -Xmx256m, tanpa PermSize |
+| `RestartAplikasiAplicare_baru.bat` (root, baru) | **bat harian/otomatis**: hentikan java/javaw yang memuat KhanzaHMSServiceAplicare.jar (wmic, versi lama maupun jre25), jeda 2 dtk, lalu `AplikasiServiceAplicare_baru.bat latar` |
+| `AplikasiServiceAplicare_baru.bat` argumen `latar` | jalan dgn `jre25\bin\javaw.exe` lewat `start` (tanpa jendela cmd); bila gagal pesan tampil 20 dtk (`timeout`) lalu tutup sendiri, bukan `pause` |
+| `AplikasiServiceAplicare_baru.ico` + `tools/BuatIkonAplicare.java` (baru) | simbol BPJS Kesehatan (dipotong dari `src/picture/bpjs-amiz.png`) di kotak putih bingkai hijau + lencana oranye tempat tidur; 7 ukuran 16-256. Buat ulang: `javac -d out tools/BuatIkonSatuSehat.java tools/BuatIkonAplicare.java` lalu `java -cp out BuatIkonAplicare src/picture/bpjs-amiz.png AplikasiServiceAplicare_baru.ico pratinjau` |
+| `Buat_Shortcut_ServiceAplicare_baru.bat` (baru) | shortcut desktop "Service Aplicare BPJS (Baru)" -> RestartAplikasiAplicare_baru.bat, ikon di atas, jendela diperkecil; jalankan sekali di PC service |
+
+Uji: javac JDK 25 0 error (hanya peringatan deprecation Date.getHours & ALLOW_UNQUOTED_CONTROL_CHARS, sama dgn service SatuSehat);
+jre25: `new BPJSApiAplicare().getRest()` membangun RestTemplate HttpClient 5 & gagal sambung dgn benar ke port tertutup.
+Uji bat (folder tiruan, jar palsu): restart 1 menjalankan javaw jre25 + 18 jar rilis_20261116; restart 2 menghentikan PID lama & menjalankan PID baru; cmd langsung tertutup.
+Belum: build NetBeans + salin jar ke root, uji kirim nyata ke Aplicare BPJS. Jar root lama (Spring 5) TIDAK jalan dengan bat _baru.
+
+## Service SatuSehat: NutritionOrder otomatis (17 Nov 2026)
+
+Port dari `src/bridging/SatuSehatKirimNutritionOrder.java` (app utama) ke `KhanzaHMSServiceSatuSehat/.../frmUtama.java`:
+- `nutritionorder()` (baru): satu NutritionOrder per pasien per TANGGAL DIET (`detail_beri_diet`), filter Tanggal1..Tanggal2 = tanggal diet
+  (bukan tgl_registrasi), hanya yang belum ada di `satu_sehat_nutritionorder` (kunci `yyyy-MM-dd 07:00:00` sama dgn app -> tidak dobel).
+  orderer = DPJP ranap (`min(kd_dokter)` dpjp_ranap; opsional, sama dgn app). Pasien via `ihsPasienAtauBayi`.
+  Dilewati + dicatat di log: pasien tanpa IHS; oralDiet kosong (FHIR wajib isi diet). Tanpa NIK/Encounter: ditunggu siklus berikutnya.
+- `nutritionOralDiet()` (baru): = getOralDietBlock() app (type/texture dari satu_sehat_mapping_diet, schedule HH:mm:ss dari jam_diet_pasien,
+  instruction dari ADIME terakhir sebelum/pada tanggal diet).
+- Dipanggil setelah `dietgizi()` di timer 4 jam dan di tombol Kirim Manual ("8b").
+Uji: kompilasi JDK 25 0 error; query utama valid di DB dev (0 baris karena DB dev tanpa satu_sehat_encounter);
+nutritionOralDiet pada 11 pasangan diet nyata DB dev -> 11 JSON valid, schedule benar (type/instruction kosong: DB dev tanpa mapping & ADIME).
+Belum diuji kirim nyata ke SatuSehat. Bila menu app & service sama-sama dipakai: aman, keduanya memeriksa satu_sehat_nutritionorder.
+
+## KhanzaHMSServiceMobileJKN: pindah ke Java 25 + batas tunggu 45 menit + optimasi (18 Nov 2026)
+
+Pola sama dengan service Aplicare/SatuSehat. Cadangan: `nbproject/*.bak-java25` (project.properties, project.xml, build-impl.xml,
+genfiles.properties, frmUtama.java, ApiMobileJKN.java) + `nbproject/ApiBPJSAplicare.java.bak-java25` (kelas tak dipakai, HttpClient 4).
+
+| File | Perubahan |
+|---|---|
+| `nbproject/project.properties` | javac.source/target 1.8 -> 25, platform JDK_25; javac.classpath ~170 jar -> 18 jar yang sama dengan service Aplicare/SatuSehat; sisa baris lanjutan classpath lama yatim dibuang |
+| `nbproject/project.xml`, `build-impl.xml`, `genfiles.properties` | sama dengan Aplicare (explicit-platform, build-impl JDK_25 nama KhanzaHMSServiceMobileJKN-impl, CRC script e8b701d4) |
+| `src/fungsi/KlienHttp.java` (baru) | salinan persis dari service Aplicare |
+| `src/fungsi/ApiMobileJKN.java` | `getRest()` -> satu RestTemplate bersama (HttpClient 5 via KlienHttp, timeout 30 dtk). Dulu tiap request membuat SSLContext + connection pool baru yang tidak pernah ditutup dan tanpa batas waktu (satu request macet = `sedangSinkronisasi` tertahan, sinkron berhenti) |
+| `frmUtama.java` `MAKS_TUNGGU_MENIT` | 60 -> **45**. Koreksi taskid 3 (mode 2/3) kini `hitungTungguMenit()`: (MAKS-15)+15*MAKS/gap, maks MAKS -> gap>45 mnt dikirim 30..45 mnt (rumus identik versi lama bila MAKS=60). Mode 3: taskid 1&2 di-clamp maks 45 mnt sebelum taskid 4 |
+| `frmUtama.java` timer | ganti tanggal tak lagi bergantung timer tepat mengenai 01:01:01 (tanggal kerja = sekarang-61 mnt); siklus sekali per slot 10 menit mulai detik>=1 (dulu harus tepat detik "01"); `hari` dihitung dari Calendar baru (dulu Calendar dibuat sekali saat start -> jadwal non-JKN dicari dengan hari saat service dinyalakan) |
+| `frmUtama.java` optimasi | pasien dgn taskid 7/99 terkirim dilewati (`alurSelesai`); `/antrean/farmasi/add` berhenti setelah taskid 6 terkirim (dulu tiap siklus); `/antrean/add` NON JKN tidak dikirim ulang bila sudah ada taskid / sudah 200/208 hari ini (`sudahAddNonJKN`, dulu tiap 10 mnt sepanjang hari); snapshot taskid lewat `ambilTaskIdTerkirim()` (try-with-resources); log JTextArea dibatasi 400 rb karakter |
+| `frmUtama.java` | `StringUtils.right` -> `kanan()` (commons-lang3 tidak ada di 18 jar) |
+| `AplikasiServiceMobileJKN_baru.bat`, `RestartAplikasiJKN_baru.bat` (root, baru) | salinan pola Aplicare: jre25, 18 jar rilis_20261116/rilis_20261112, -Xmx512m, tanpa PermSize; restart via wmic (pola `%KhanzaHMSServiceMobileJKN.jar%` tidak mengenai ...ERM.jar/...FKTP.jar) |
+| Launcher/restart MobileJKN, revisi 18-19 Nov | `latar` = jendela console baru "Service Mobile JKN BPJS" (pause bila galat), jar lama ditolak (cek `fungsi/KlienHttp.class`); restart tutup console lama dulu, cadangan PowerShell bila wmic tak ada, `ping` ganti `timeout` (Task Scheduler tanpa console); `-Djava.awt.headless=false` karena Java 17+ Windows otomatis headless bila proses tanpa akses desktop → HeadlessException di frmUtama |
+| `AplikasiServiceMobileJKN_baru.ico` + `tools/BuatIkonMobileJKN.java` (baru) | simbol BPJS Kesehatan + lencana oranye bergambar ponsel berisi daftar antrean (Aplicare: tempat tidur); 7 ukuran 16-256. Buat ulang: `javac -d out tools/BuatIkonSatuSehat.java tools/BuatIkonMobileJKN.java` lalu `java -cp out BuatIkonMobileJKN src/picture/bpjs-amiz.png AplikasiServiceMobileJKN_baru.ico pratinjau` |
+| `Buat_Shortcut_ServiceMobileJKN_baru.bat` (baru) | shortcut desktop "Service Mobile JKN BPJS (Baru)" -> RestartAplikasiJKN_baru.bat, ikon di atas, jendela diperkecil; jalankan sekali di PC service |
+
+Uji: javac JDK 25 0 error; jre25 + 18 jar rilis_20261116: POST ke server HTTP lokal OK 3x dengan RestTemplate yang sama, server diam -> putus 30 dtk (ResourceAccessException).
+Belum: build NetBeans + salin jar ke root, uji nyata ke BPJS. Jar root lama (Spring 5) TIDAK jalan dengan bat _baru.
+
+Perbaikan launcher Aplicare (18 Nov 2026): keluhan "shortcut diklik, console & jar tidak muncul". Penyebab: jar root masih jar lama
+2024 (Spring 5; build baru baru ada di `KhanzaHMSServiceAplicare\dist`), dan mode latar memakai javaw + shortcut minimize sehingga
+galat tak terlihat. Kini: mode `latar` membuka bat yang sama dalam mode `konsol` di jendela console baru (log tampil seperti bat
+lama; bila service mati karena galat, console menahan `pause`); jar lama dikenali lewat `findstr fungsi/KlienHttp.class` dan
+ditolak dengan pesan; Restart juga menutup cmd `...AplikasiServiceAplicare_baru.bat konsol` lama; shortcut WindowStyle normal.
+Diuji di folder tiruan berspasi: jar lama -> pesan; restart 2x -> console+java lama hilang, baru jalan; service galat -> console tetap.
+(Catatan: `cmd /c ""java" ... || (echo. & ...)"` di dalam `start` gagal diurai -- ". was unexpected" -- jangan dipakai.)
+
+## Penandaan Area Operasi: gagal menggambar & simpan di Java 25 (18 Nov 2026)
+
+Keluhan: di SIMRS lama (Java 14) normal, di rilis Java 25 coretan tidak muncul/hilang dan gambar tidak tersimpan.
+Penyebab: (1) coretan digambar langsung ke layar lewat `getGraphics()` dialog memakai koordinat layar
+(`getXOnScreen`) -- tidak tersimpan di mana pun, langsung terhapus tiap repaint FlatLaf/HiDPI;
+(2) simpan memotret layar dengan `Robot` ke `tmpImageFreehand/` -- folder itu TIDAK ADA di `rilis_20261112`/`rilis_20261116`
+sehingga `ImageIO.write` gagal, unggah membaca file kosong, dan galat ditelan diam-diam (dialog tetap tertutup, DB tetap ditulis).
+
+| File | Perubahan kita |
+|---|---|
+| `src/freehand/KanvasMarking.java` | **baru (juli)**. JComponent dipasang menutupi `PanelWall` (layout null): gambar dasar + coretan di `BufferedImage` (koordinat panel, antialias, ujung bulat). `bersihkan()`, `setWarna()`, `kePNG()`, `unggah()` = PNG dari memori ke `imagefreehand/upload.php` (tanpa Robot/folder tmp), cek HTTP 200, gagal -> pesan. |
+| `src/freehand/DlgMarkingImageAreaOperasi.java` | pakai `KanvasMarking`; Simpan: gagal unggah -> `return` (DB tidak ditulis); Hapus Marking -> `bersihkan()`; gambar dimuat ke kanvas; handler mouse lama `PanelWall` dimatikan (`if(true) return;`). `.form` tidak diubah. Satu-satunya form marking yang DIPAKAI (RMPenandaanAreaOperasi). |
+| `src/freehand/DlgMarkingImageAssMedisIGD/Mata/Tht.java` | pola sama (Mata/THT: warna dari `PilihWarna`). Catatan: ketiganya TIDAK dipanggil dari form mana pun; Mata/THT merujuk `/picture/matadua.png` & `/picture/medis awal THT-putih.png` yang tidak ada -> konstruktor NPE (bawaan, tidak diubah). |
+
+`DlgTTDCatatanProgramTindakanRehabilitasi` juga tidak dipanggil di mana pun -> dibiarkan.
+
+Gambar pintar (23 Nov 2026): keluhan user "garis tidak lagi otomatis menyesuaikan" -- `smoothLine()` versi lama (Catmull-Rom saat mouse dilepas) terbuang di versi 18 Nov. Dikembalikan dan diperluas di `KanvasMarking` (aktif lewat `setHaluskan(true)`, hanya AreaOperasi):
+- saat mouse dilepas kanvas dikembalikan ke keadaan sebelum goresan, lalu goresan dikenali (`kenaliBentuk`): hampir lurus -> garis lurus; melingkar & ujung bertemu -> elips rapi (kotak batas); selain itu dipecah di sudut tajam >70 derajat (`pisahDiSudut`, panah/centang/X tetap tajam), tiap bagian lurus -> garis, lengkung -> getaran diredam (sampel ulang 6 px + rata-rata bergeser, `redamGetaran`) lalu Catmull-Rom (rumus lama).
+- Batal: tombol "Batal" (ikon undo.png, dibuat di konstruktor, bukan .form) + Ctrl+Z; riwayat maks 15 salinan kanvas; "Hapus Marking" -> `hapusCoretan()` (bisa dibatalkan); muat gambar baru mengosongkan riwayat.
+IGD/Mata/THT tetap tanpa mode pintar (versi lama mereka juga tanpa). Uji tanpa layar: lurus/elips/lengkung/V/centang/panah benar, Batal kembali ke awal.
+DIPASANG 23 Nov 2026 (jar uf): `rilis_20261112` Nextcloud & dev -> 82502081 byte, `rilis_20261116` dev -> 82502819 byte, `ukuran_jar.txt` diperbarui; cadangan `E:/development khanza/khanza_rilis_2026111{2,6}_sebelum_pintar.jar`. Kelas termuat -Xverify:all dengan jre25 di ketiga folder.
+
+Muat gambar marking di form utama (23 Nov 2026): keluhan (sudah ada sejak awal) -- pilih data + Spasi mengisi tab input tetapi gambar marking baru muncul setelah tombol Marking Lokalis; pindah pasien masih menampilkan gambar pasien sebelumnya.
+| File | Perubahan kita |
+|---|---|
+| `src/rekammedis/RMPenandaanAreaOperasi.java` | metode baru `tampilMarking()`: langsung ganti ke gambar dasar (`cmbModeActionPerformed`), lalu di thread latar ambil `url_image` milik TNoRw + unduh PNG (`?t=` anti-cache); hasil hanya dipasang bila masih pasien yang sama (penanda urutan `AtomicInteger`). Dipanggil di akhir `getData()`, di `setNoRm()` sesudah `isRawat()`, dan di `windowClosed` dialog Marking (menggantikan kode lama). `imageAssesment()`: img null tidak lagi NPE. |
+DIPASANG 23 Nov 2026 (jar uf, 76 kelas rekammedis/RMPenandaanAreaOperasi* + freehand): `rilis_20261112` Nextcloud & dev -> 82498077 byte, `rilis_20261116` dev -> 82498815 byte, `ukuran_jar.txt` diperbarui; cadangan `E:/development khanza/khanza_rilis_2026111{2,6}_sebelum_muat.jar`. Kelas termuat -Xverify:all dengan jre25. Belum diuji dengan DB.
+
+Uji: javac JDK 25 0 error (juga terhadap `rilis_20261112/khanza.jar`+lib); uji kanvas tanpa layar: coretan simulasi -> PNG 878x556 OK.
+Belum: uji di aplikasi (gambar, simpan, buka ulang), build jar rilis.
+Tambalan produksi DIPASANG 18 Nov 2026: `rilis_20261112/khanza.jar` = jar lama + kelas `freehand/KanvasMarking*` & `DlgMarkingImageAreaOperasi*` (jar uf; 81559776 -> 82497366 byte), `ukuran_jar.txt` diperbarui. Cadangan jar lama: `E:\development khanza\khanza_rilis_20261112_sebelum_marking.jar`. Diverifikasi: kelas termuat dengan -Xverify:all terhadap lib rilis. `rilis_20261116/khanza.jar` juga ditambal dengan cara sama (81560514 -> 82498104 byte, kelas dikompilasi terhadap jar+lib rilis 16), `ukuran_jar.txt` diperbarui, cadangan `E:\development khanza\khanza_rilis_20261116_sebelum_marking.jar`. Build rilis berikutnya dari src sudah otomatis membawa perbaikan ini.
+
+## jre25 diblokir Windows (Smart App Control): DLL tanpa tanda tangan (18 Nov 2026)
+
+Keluhan PC "Loket 1 Pendaftaran": `jre25\bin\freetype.dll: An Application Control policy has blocked this file` -> SIMRS gagal start
+(tema FlatLaf gagal, cadangan tampilan sistem juga butuh DLL yang sama).
+Penyebab: `jre25` dibuat dengan `jlink`; DLL/EXE di dalam jmod BellSoft TIDAK bertanda tangan (yang ditandatangani hanya JDK lengkap).
+67 dari 115 DLL/EXE `jre25` tanpa tanda tangan -> Windows 11 dengan Smart App Control aktif memblokir. PC dengan SAC mati tetap normal.
+
+Perbaikan: 67 file diganti dengan pasangan bertanda tangan BellSoft dari `E:\development khanza\jdk25_unduh\jdk-25.0.5.0.3-full`
+(FileVersion sama persis), di `F:\nextcloud\khanza\...\KhanzaHMSWindows\jre25` dan `jre25` repo. Jumlah file (363) dan `lib\modules`
+tidak berubah -> `ukuran_jre.txt` tetap cocok; khanza.jar/bat tidak perlu diganti. Cadangan file lama:
+`E:\development khanza\cadangan_jre25_tanpa_ttd_20261118\{nextcloud,dev}`.
+Uji: 0 dari 115 tidak sah; font (Tahoma, 281 keluarga) dan `TemaKhanza.pasang()` -> FlatLaf Light dengan jre25 + rilis_20261112 Nextcloud.
+
+**Setiap membuat ulang jre25/jre lain lewat jlink: timpa lagi DLL/EXE dengan versi bertanda tangan dari JDK lengkap.**
+Cek di PC unit: `tools\cek_blokir_jre25.ps1` (hanya membaca).
+
+## Service SatuSehat: Specimen radiologi & Observation lab tidak pernah terkirim (18 Nov 2026)
+
+Gejala: dashboard SatuSehat DiagnosticReport "-"; user uji manual dari SIMRS: ServiceRequest radiologi terkirim semua,
+Specimen radiologi tidak satu pun (kirim manual 1 data langsung OK). Akar (dipindai: kolom yang dibaca rs.getString tapi tak di-SELECT):
+1. `specimenradiologi()` 4 query (radiologi Ralan/Ranap, USG, USG gynecologi): `no_rawat` tidak di-SELECT tapi dibaca
+   `ihsPasienAtauBayi(..., rs.getString("no_rawat"))` -> SQLException tiap baris, tertangkap & dilewati. (Bug kita sendiri, sejak IHS bayi.)
+   Fix: tambah `reg_periksa.no_rawat` / `rp.no_rawat` / `rp2.no_rawat` di SELECT.
+2. `observationlabpk()` & `observationlabmb()`: `rs.getString("nm_perawatan")` di display JSON, kolom tak di-SELECT (BUG UPSTREAM juga)
+   -> Observation lab tak pernah terkirim -> DiagnosticReport lab juga tidak. Fix: pakai `Pemeriksaan` (= kolom 7 app manual).
+Rantai radiologi: Specimen -> Observation -> DiagnosticReport; rantai lab: Observation -> DiagnosticReport -> keduanya kini bisa jalan.
+Uji: pemindai kolom bersih (kecuali method *ori, kode mati); kompil JDK 25 0 error; 8 query jalan di DB dev tanpa galat.
+Sisa dugaan DR (lihat tools/cek_diagnosticreport.sql): DR lab wajib saran_kesan_lab (INNER JOIN); conclusion belum di-escape.
+Saat sinkron upstream: pertahankan fix nm_perawatan->Pemeriksaan (upstream masih salah).
+
+### DiagnosticReport: saran/kesan lab opsional + escape + log alasan (18 Nov 2026, lanjutan)
+- `diagnosticreportlabpk/mb` (4 query): `inner join saran_kesan_lab` -> `left join`, kolom `ifnull(saran_kesan_lab.kesan,'') as kesan`.
+  `conclusion` hanya dikirim bila kesan diisi (FHIR 0..1); hasil lab tetap terkirim lewat `result` -> Observation. Tanpa teks pengganti.
+- `conclusion` di-escape (`jsonEscape`) di 4 query lab + 4 query radiologi aktif (`diagnosticreportradiologi`; radiologi tetap wajib hasil_radiologi).
+- Log galat 8 blok DR menyertakan body SatuSehat (alasan penolakan).
+Uji: kompil 0 error; pemindai kolom bersih; 8 query DR jalan di DB dev; JSON: kesan kosong -> tanpa conclusion, kesan berisi
+kutip/backslash/CRLF/tab -> valid & utuh. Method *ori (kode mati) tidak diubah.
+Catatan alat uji: komentar `//` di tengah rakitan SQL boleh untuk Java, tapi pengekstrak SQL scratchpad memotong di ");" -> buang baris komentar dulu.
+
+## Service SatuSehat: Encounter ranap tanpa tunggu closing billing (18 Nov 2026)
+
+Masalah: `encounter()` (timer 4 jam, sama dgn upstream & app) hanya memilih `reg_periksa.status_bayar='Sudah Bayar'`; ranap baru
+'Sudah Bayar' setelah kasir closing billing -> kasir tak closing = Encounter ranap tak terkirim = semua resource ranap sesudahnya
+(Condition, Observation, Procedure, CarePlan, diet, obat, ...) ikut macet. `encounter2()` hanya pasien yg punya permintaan radiologi.
+Perubahan:
+- `fungsi/koneksiDB.RANAPKIRIMSAATPULANG()` (baru): baca `setting/database.xml` kunci `RANAPKIRIMSAATPULANG`
+  (`aktif` / `nonaktif`; kunci tidak ada = aktif). Dibaca ulang tiap encounter() jalan (tanpa restart).
+- `encounter()`: bila aktif, selain jalur asli juga memilih ranap yang SUDAH PULANG: ada kamar_inap dgn stts_pulang bukan '-'/'Pindah Kamar'
+  dan tgl_keluar dalam rentang Tanggal1..2, serta tidak ada kamar aktif ('-'). Nonaktif = query asli persis.
+- Label status di panel "Mode Pengiriman" (AKTIF/NONAKTIF + nama kunci).
+Contoh mematikan (kembali ke asli), di setting/database.xml PC service:
+    <entry key="RANAPKIRIMSAATPULANG">nonaktif</entry>
+Uji: kompil 0 error; query kedua mode jalan di DB dev (4 vs 2 parameter); DB dev Nov24-Mar25: AKTIF 1 ranap belum closing terpilih, NONAKTIF 0.
+Catatan: resource ranap lain (Condition dst.) tetap memfilter tgl_registrasi -> rawat lama perlu mode "1 Minggu"/"1 Bulan" agar ikut.
+
+### Lanjutan: semua resource ranap ikut terkirim saat pasien pulang (18 Nov 2026)
+- Helper baru `filterTanggalRawat()` di frmUtama service: pengganti `reg_periksa.tgl_registrasi between ? and ?` di 67 tempat
+  (24 method: alergi, careplan, clinicalimpression, condition, diagnosticreport lab/rad, dietgizi, encounter2, medication*,
+  observationTTV, observation lab/rad, prosedur, servicerequest lab/rad, specimen lab/rad, vaksin). TIDAK diubah: encounter()
+  (logika sendiri), method *ori (kode mati), query USG/resep yang memakai tanggal lain (tgl_permintaan, tgl_peresepan, tanggal diet).
+- Bila `RANAPKIRIMSAATPULANG` aktif: `(tgl_registrasi between ? and ? or reg_periksa.no_rawat in (<ranap pulang dalam rentang>))`;
+  daftar no_rawat dihitung di Java dari kamar_inap (tgl_keluar dalam rentang, stts_pulang bukan '-'/'Pindah Kamar', tak ada kamar '-'),
+  hanya karakter aman. Jumlah parameter ? tetap 2 (setString tidak berubah), index tgl_registrasi tetap terpakai.
+  Nonaktif / tak ada yang pulang = filter asli persis.
+- Akibatnya di mode "1 Hari": data selama dirawat (Condition, TTV, obat, lab, dll.) terkirim pada hari pasien pulang.
+Uji: kompil 0 error; pemindai kolom bersih; 72 query dari 24 method (66 berfilter baru) + query SR radiologi (variabel) jalan di DB dev
+tanpa galat; query daftar pulang OK. Penggantian dgn skrip (scratchpad ganti_filter.pl); kalau sinkron upstream menimpa query, ulangi:
+ganti literal "reg_periksa.tgl_registrasi between ? and ?" -> "+filterTanggalRawat()+" kecuali encounter()/ *ori.
+
+### Rawat jalan (poli & IGD pulang): kirim saat selesai H+n tanpa tunggu billing (18 Nov 2026)
+- `koneksiDB`: `RALANKIRIMSAATSELESAI()` (aktif|nonaktif, bawaan aktif) dan `RALANTUNDAHARI()` (0-30, bawaan 3).
+- frmUtama service: `daftarKunjunganTunda()` = SATU sumber aturan "kirim tanpa tunggu billing" (ranap pulang + rajal selesai),
+  dipakai `filterTanggalRawat()` (67 query) dan `encounterKunjunganTunda()` (WHERE encounter(): `... between ? and ? or no_rawat in (...)`,
+  parameter ? tetap 2; parameter 3-4 ranap lama dihapus). Rajal: status_lanjut='Ralan', stts Sudah/Dirujuk/Meninggal/Pulang Paksa
+  (bukan Belum/Batal), tgl_registrasi antara (Tanggal1 - tunda - 7) .. (Tanggal2 - tunda) -> susulan 7 hari bila service mati.
+  IGD yang dirawat = status Ranap -> ikut aturan ranap pulang.
+- Label panel: "Tanpa tunggu billing: Ranap saat pulang ... | Rajal selesai H+3 ...".
+- Ikut menutup celah mode "1 Hari": kunjungan sesudah ~20:01 (lewat jalur billing tidak pernah terambil) kini terkirim di H+n.
+Contoh database.xml PC service (semua opsional):
+    <entry key="RANAPKIRIMSAATPULANG">aktif</entry>
+    <entry key="RALANKIRIMSAATSELESAI">aktif</entry>
+    <entry key="RALANTUNDAHARI">3</entry>
+Uji DB dev: tgl service 2024-11-21 -> 2 rajal Sudah tgl 14 terpilih; 2025-02-14 -> 2 rajal 5-6 Feb; WHERE encounter valid; kompil 0 error.
+
+### FINAL setting "tanpa tunggu billing" = 2 kunci (18 Nov 2026, permintaan user) — MENGGANTIKAN kunci di 3 bagian di atas
+Kunci RANAPKIRIMSAATPULANG / RALANKIRIMSAATSELESAI / RALANTUNDAHARI / RANAPTUNDAHARI TIDAK dipakai lagi. Sekarang:
+    <entry key="SATUSEHATTANPABILLING">aktif</entry>   (aktif atau tak ada = hidup; nonaktif = perilaku asli 'Sudah Bayar')
+    <entry key="SATUSEHATTUNDAHARI">3</entry>          (0-30, bawaan 3)
+- koneksiDB: `SATUSEHATTANPABILLING()` (boolean), `SATUSEHATTUNDAHARI()` (int), helper `bacaSetting()`.
+- frmUtama: `daftarKunjunganTunda()` -> ranap: tgl_keluar dalam (T1-n-7)..(T2-n) & sudah pulang; rajal: stts selesai &
+  tgl_registrasi dalam rentang yang sama. Dipakai encounterKunjunganTunda() (encounter) + filterTanggalRawat() (67 query).
+  Label panel: "Tanpa tunggu billing: AKTIF (ranap H+3 sesudah pulang, rajal H+3 sesudah kunjungan)".
+Uji DB dev: 14 Feb 2025 -> ranap pulang 12 Feb BELUM terpilih (H+2), rajal 5-6 Feb terpilih; 15 Feb -> 2 ranap pulang 12 Feb
+(terdaftar Des/Jan) + 3 rajal terpilih; nonaktif -> 0. Kompil 0 error, pemindai bersih, 67 filter utuh.
+Prasyarat DB produksi: `tools/cek_prasyarat_service_satusehat.sql` (SELECT saja).
+
+## Kirim Medication: filter status kirim + perbaikan mapping obat KFA (21 Nov 2026)
+| File | Perubahan |
+|---|---|
+| `src/bridging/SatuSehatKirimMedication.java` + `.form` | `// [juli]` combo **Status** (Semua / Belum Dikirim / Sudah Dikirim) di panel cari, sebelum Key Word; `TCari` 530->350. `tampil()` menambah syarat `id_medication` kosong/terisi, digabung dengan keyword. Diedit manual (.java + .form), tidak di-regenerate. |
+| `mapping_obat_kfa_20261121.sql` (root, baru) | 50 INSERT IGNORE obat aktif yang belum dimapping (6 bertanda CEK farmasi) |
+| `perbaikan_mapping_obat_kfa_20261121.sql` (root, baru) | 85 UPDATE + 42 DELETE mapping salah (alkes->obat, kekuatan/bentuk beda); cadangan `satu_sehat_mapping_obat_bak20261121` |
+| `tools/laporan/audit_mapping_obat_kfa_20261121.txt` (baru) | hasil audit mapping produksi |
+Sesudah SQL dijalankan: obat yang sudah punya id Medication di-"Update" lewat form ini (filter Sudah Dikirim).
+Tambahan 21 Nov: `SatuSehatKirimMedication` `// [juli]` `catatGagal`/`pesanGagal`/`tampilkanGagal` -> alasan gagal Kirim/Update (isi OperationOutcome SATUSEHAT) tampil di dialog, sebelumnya hanya ke konsol. SQL perbaikan + bagian C: 42 kode KFA nonaktif/form null (penyebab gagal kirim, mis. Kidyvit, Insulin Aspart 93026816) diganti kode aktif.
+Tambahan 21 Nov (2): Kirim Medication -> bila SATUSEHAT menjawab `duplicate` (RuleNumber 20002, Medication sudah ada tapi id lokal hilang),
+`cariIdMedicationLama()` memulihkan id: GET `Medication?identifier=<sys medication RS>|kode_brng`, cadangan dari medicationReference
+MedicationRequest/Statement/Dispense yang pernah terkirim; id disimpan ke `satu_sehat_medication`, lalu user diminta tekan Update.
+Tambahan 21 Nov (3): GET `Medication?identifier=system|value` ditolak SATUSEHAT ("Invalid identifier value") -> dicoba juga `identifier=<kode_brng>`.
+Bila id tetap tak ketemu: konfirmasi user -> `kirimIdentifierBaru()` POST ulang dengan identifier `kode_brng-1..3` (Medication lama dibiarkan).
+
+## Profil Ringkas Rawat Jalan: isi otomatis (24 Nov 2026)
+
+| File | Keterangan |
+|---|---|
+| `src/rekammedis/ProfilRingkasOtomatis.java` | **baru (juli)** — hanya SELECT: alergi (SOAP terakhir pasien, cadangan form pengkajian medis mana pun), diagnosis utama+sekunder (diagnosa_pasien Ralan; cadangan diagnosis/diagnosis2 form pengkajian medis mana pun, lalu SOAP A), riwayat (RPS/RPD/RPK/RPO dari form pengkajian medis umum/spesialis/IGD/gigi pertama yang terisi, cadangan pengkajian keperawatan ralan, lalu 5 diagnosa kunjungan sebelumnya; kolom/tabel yang tak ada dilewati via information_schema), anamnesis (SOAP S; cadangan keluhan utama form pengkajian medis mana pun), pemeriksaan fisik (TTV terakhir + SOAP O), penunjang (lab, radiologi + hasil), terapi (obat diberikan + aturan pakai; cadangan resep dokter + racikan), tindakan (ICD-9 + tindakan dr/pr), tindak lanjut (Rawat Inap > Dirujuk > Kontrol Ulang (SKDP/surat kontrol) > Selesai), keterangan (RTL, tujuan rujuk, tgl kontrol). Panjang dipotong sesuai kolom tabel. |
+| `src/rekammedis/RMProfilRingkasRawatJalan.java` (form upstream) | blok `[juli]`: `pasangAmbilOtomatis()` setelah `initComponents()` (tombol "Ambil Data Kunjungan" di FormInput x=800,y=40), `setNoRm()` mengisi otomatis bila kunjungan belum punya profil, `isiOtomatis()` (tombol: konfirmasi bila isian sudah ada). `.form` tidak diubah. |
+
+Sinkron upstream: bila upstream mengubah form ini, pertahankan 3 blok `[juli]` di atas.
+
+## Jadwal Pemberian Obat: lembar isian cepat (24 Nov 2026)
+
+Keluhan perawat: form lama (`DlgPemberianObatPasien`, custom juli) terlalu banyak isian per obat per shift
+(6 isian + 10 slot x 3 dropdown jam/menit/detik), klik resep hanya mengisi nama obat.
+
+| File | Keterangan |
+|---|---|
+| `src/rekammedis/LembarJadwalObat.java` | **baru (juli)**, kode saja (tanpa .form). Model kartu obat: baris = obat, kolom = jam shift (Pagi 07-13, Sore 14-20 / Jumat 11-20, Malam 21-06, sama dengan SetJam form lama). Klik sel = beri/hapus jam (:00), klik kanan = menit + keterangan, kolom Dobel Cek (petugas 1/2, Saya Sendiri, high alert), baris Pelaksana per jam (`pelaksana_pemberian_obat`). Ambil Resep (semua obat sekaligus: nama, kode, aturan pakai -> dosis, jml, tebak jenis/rute dari nama+satuan, opsi 7 hari), + Obat/BHP (databarang atau teks bebas), Salin dari Tanggal (dobel cek tidak ikut kecuali dicentang), Simpan Semua dalam 1 transaksi (PreparedStatement, aman apostrof, pesan gagal jujur), Copy ke CPPT, Notepad, **Cetak** (24 Nov: langsung buka jendela cetak laporan lama `rptCatatanBeriObat` untuk tanggal lembar, semua shift; form lama dibuat tersembunyi lalu di-dispose), Mode Lengkap -> form lama (CPPT, salin pasien lain, cetak dgn filter). API `emptTeks/isCek/setData` sama dgn form lama. |
+| `src/rekammedis/DlgPemberianObatPasien.java` (custom juli) | `// [juli]` method publik `bukaJendelaCetak(Date, Component)` sebelum `setData()`: isi tgl/jenis obat Semua/jenis rawat menurut status, tampilkan WindowCetak, dispose form saat jendela cetak ditutup. `kunciDobelCek()` (dipanggil setelah initComponents, emptTeks, getData, chkDobel): isian dobel cek hanya-baca, data lama tetap tampil & tersimpan apa adanya. .form tidak diubah. |
+| `src/simrskhanza/DlgKamarInap.java`, `DlgIGD.java`, `DlgKasirRalan.java`, `src/permintaan/DlgBookingOperasi.java` | `// [juli]` import + `new LembarJadwalObat(...)` menggantikan `new DlgPemberianObatPasien(...)` di menu Jadwal Pemberian Obat (2 baris per file). |
+
+Data: format baris `pemberian_obat` SAMA (slot ke-N = jam ke-N shift) -> `rptCatatanBeriObat`, RMRiwayatPerawatan, form lama tetap membaca.
+Tanpa SQL migrasi: PK `waktu_simpan` (detik) untuk baris baru diambil dari detik kosong MUNDUR dari `now()`
+(form lama selalu `now()`, jadi tak berebut); bentrok 1062 -> ambil detik lain.
+High alert = daftar kata kunci `HIGH_ALERT` di kelas (ganti bila RS punya daftar resmi); petugas 1 dobel cek otomatis user login saat obat HA diberi jam.
+Tampilan (24 Nov, revisi 2): ikut TemaKhanza (FlatLaf) + pola form Khanza: PanelBiasa isian pasien (TextBox baca-saja), panelGlass toolbar obat + legenda warna, ScrollPane bertajuk petunjuk, bar status BIRU_MUDA, panelGlass tombol (Keluar di kanan). Warna dari palet TemaKhanza; renderer mengosongkan setBackground dulu supaya zebra/seleksi tema tetap. Tombol shift diberi gaya sendiri (tema membuat tombol tanpa garis). Lebar kolom muat 1366 px untuk 10 kolom jam.
+Dobel cek (24 Nov, tanpa ubah DB): nama hanya bisa diisi orangnya sendiri -- "Saya Sendiri" (user login; petugas 1 otomatis saat klik jam obat HA) atau "Verifikasi" (petugas mengetik ID user + password Khanza sendiri, dicek seperti akses.java AES nur/windi, hanya SELECT, 3x percobaan). Pilih-dari-daftar dihapus; petugas 1 = 2 ditolak; Salin dari Tanggal tidak lagi menyalin petugas dobel cek. Jejak: 1 baris `trackersql` per verifikasi (`... DOBEL CEK OBAT petugasN=nik (nama) verifikasi=password|login sendiri <jam> | no_rawat=.. waktu_simpan=.. tgl=.. sift=.. obat=..`), ditulis dalam transaksi Simpan, tidak bergantung setting tracker. Data dobel cek lama tidak bisa dibedakan terverifikasi/tidak.
+Isi jam (revisi 24 Nov sore, keluhan "klik malah hilang"): klik sel KOSONG = beri jam HH:00; klik sel BERISI atau klik kanan = dialog "Ubah/Isi Jam Pemberian" (pola input jam Khanza: Jam : Menit : Detik + centang "Jam Berjalan" yang ikut jam komputer tiap detik -- otomatis tercentang untuk isian baru pada shift yang sedang berjalan; jam hanya jam shift; keterangan pilihan umum atau ketik bebas; tombol Simpan/Hapus Jam/Batal); klik sel kosong pada kolom jam yang sedang berjalan mencatat jam komputer sebenarnya (HH:mm:ss), kolom lain HH:00 (lembar Malam: kolom 00-06 = dini hari tanggal berikutnya); tombol Del = hapus jam. Klik tidak lagi menghapus jam. Tangkapan `tools/laporan/lembar_dialog_jam.png`.
+Ambil Resep (revisi 24 Nov): semua obat awalnya TIDAK dicentang, user memilih sendiri (klik baris = centang/lepas); Pilih Semua hanya obat yang belum ada di lembar; Kosongkan Pilihan; tanpa pilihan -> pesan, dialog tetap terbuka.
+Kolom HA (header merah) = centang "Double Check Obat" form lama dan SATU-SATUNYA penentu dobel cek (sesuai SKP 3 / ISMP: dobel cek hanya obat high alert): `cek_dobel`=ya bila HA; obat bukan HA selalu tersimpan petugas "-"; klik Dobel Cek pada obat bukan HA -> tanya "tandai high alert?"; lepas HA saat petugas terisi -> konfirmasi, petugas dikosongkan; centang di dialog Dobel Cek dihapus.
+Jml & Sisa = MODEL FREKUENSI (24 Nov, menggantikan hitungan stok apotek; tanpa ubah DB, hanya SELECT). Dasar: data produksi (read-only) menunjukkan perawat memakai jlh_obat = kali per hari & jlh_sisa_obat = sisa kali pemberian hari itu (Meropenem 3x: Pagi 3|2, Sore 3|1, Malam 3|0), tapi maknanya campur; 78% baris tanpa kode barang. Jml disimpan "3x"/"prn" (format baru, beda dari isian lama), dipilih dari combo (1x..24x, prn = pro re nata; masukan "k/p", "p.r.n.", "s.o.s.", "bila perlu", "extra" dikenali sebagai prn). Sumber otomatis (teks miring): pilihan perawat untuk obat sama di lembar -> aturan pakai resep terakhir (kode) -> kolom dosis ("3x10ml", "1 gr / 8 jam", "4-6 x" = prn) -> shift/hari sebelumnya (hanya format baru, 14 hari); tidak ada -> sel kuning "pilih". Isian lama yang bukan format baru tidak dipakai menebak, disimpan apa adanya (jmlLama/sisaLama) bila frekuensi belum dipilih. Sisa = Jml - pemberian hari itu (shift sebelumnya hari sama dari DB + semua baris obat sama di lembar; shift sesudahnya tidak dihitung), tidak bisa diketik; merah = melebihi, oranye = Malam selesai masih sisa (kemungkinan terlewat); prn -> "-". Obat diketik bebas dgn nama persis master -> kode_brng terisi (kodeDariNama, untuk KFA/SATUSEHAT). Status TIDAK DIBERIKAN: tombol "Tidak Diberikan" di dialog jam (atau keterangan alasan) -> jam kosong + alasan di ketN (cek_jamN=tidak), sel "× alasan" oranye, tidak dihitung pemberian. Info penyerahan apotek hanya di tooltip. Petugas pelaksana (24 Nov) = yang memberikan obat: menu isi petugas nonaktif di jam tanpa pemberian obat; memberi jam (klik/dialog) mengisi petugas jam itu = user login bila kosong (bukan admin); hapus jam / tidak diberikan / pindah kolom / hapus obat melepas petugas jam yang tak lagi ada obatnya; saat simpan, petugas di jam tanpa obat (data lama) ditulis "-"; sel samar miring = akan dikosongkan, "isi" oranye = ada obat tanpa petugas; info "N jam belum ada petugas pelaksana". Kelengkapan isian (24 Nov, prinsip 6 benar SKP 3 + MedicationAdministration): rute dirapikan ke rute baku (ruteBaku: PO/oral->Oral, iv->IV, nebu/uap/INH/hirup->Inhalasi, subcutan->SC, dst; dari dosis "1 gr IV" atau jenis) dan combo Rute tidak bisa diketik bebas; "injeksi"/"injk"/kosong -> sel kuning "pilih rute"; dosis kosong -> "isi dosis"; titik status di depan nama obat (hijau lengkap, kuning perlu dilengkapi, merah high alert belum dobel cek); chip ringkasan di atas tabel (merah: high alert/jam tanpa petugas/melebihi; kuning: rute/dosis/frekuensi; oranye: terlewat; hijau: lengkap) klik = lompat ke sel (combo langsung terbuka); Simpan: peringatan lunak (Ya = simpan, Tidak = lompat ke isian pertama). Rute baku tetap di cara_pemberian, tanpa tabel baru. Tampilan banyak obat (24 Nov): kolom Nama Obat beku di kiri (tabelNama = row header, model sama, kolom C_OBAT di tabel utama lebar 0 supaya indeks kolom tetap); baris Petugas Pelaksana selalu terlihat di bawah (tabelKaki + tabelKakiNama, column model bersama, ikut gulir mendatar, pengisi selebar scrollbar); baris dipisah dengan TableRowSorter + RowFilter (indeks model tetap, klik judul tidak mengurutkan); renderer/tooltip memakai convertRowIndexToModel/convertColumnIndexToModel; legenda toolbar disembunyikan bila lebar tidak cukup (layar 1024). Tangkapan tools/laporan/lembar_banyak_obat_1024.png. Copy ke CPPT (24 Nov): dulu hanya akses2.setCopyData (getPasteData tidak dipakai form mana pun, juga menu Copy form lama) -> sekarang juga ke clipboard Windows (Ctrl+V di CPPT); format teksCppt(): "Obat diberikan shift X dd-MM-yyyy:" lalu per obat "- nama dosis rute [high alert, dobel cek A & B], jam HH:mm ket (petugas); tidak diberikan jam HH (alasan)"; dialog pratinjau teks. Video tutorial (25 Nov): tools/laporan/tutorial_jadwal_obat/ (tutorial_jadwal_obat.avi MJPEG 1366x838 2 fps 2:19, .srt caption, naskah .txt, adegan_NN.png) dibuat oleh tools/uji_lembar_jadwal_obat/TutorialJadwalObat.java (pasien contoh tes23 di DB lokal, tanggal 26-11-2026, nama staf disamarkan, TIDAK menyimpan ke DB; argumen: folder keluaran, no_rawat, nip petugas; tanpa ffmpeg). Perbaikan dialog Ambil Resep: petunjuk di baris sendiri (dulu menutupi tombol Pilih Semua di lebar 1000 px). Ambil Resep keyboard (24 Nov): baris pertama tersorot & tabel fokus; panah = pindah, Spasi = obat tersorot langsung masuk lembar (konfirmasi bila sudah ada), Enter = tambahkan yang dicentang, Esc = batal. Form lama/cetakan/riwayat membaca jlh_obat sebagai teks ("3x" aman). Alat analisa produksi read-only: scratchpad q/QP.java & SimFrek.java (bukan bagian repo).
+Aturan jam: jam harus termasuk shift aktif (15:20 di Pagi ditolak); jam milik kolom lain dipindah ke kolomnya (08:30 dari kolom 09 -> kolom 08); kolom tujuan terisi -> ditolak. Shift bawaan menurut jam komputer: 07-13 Pagi, 14-20 Sore, 21-23 Malam hari ini, **00:00-06:59 Malam tanggal KEMARIN** (lembar malam = satu tanggal, kolom 21..06; dikonfirmasi user 24 Nov 2026).
+Uji: `tools/uji_lembar_jadwal_obat/` (UjiLembarJadwalObat 32/32, UjiLembarSkenario 119/119 (S16 rute baku, kelengkapan & Copy ke CPPT; S15 petugas pelaksana; S14 model frekuensi & tidak diberikan; S13 centang HA; jam berjalan; S12 verifikasi dobel cek; S11 tombol Cetak -> laporan terbuka, tangkapan `tools/laporan/lembar_cetak_laporan.png`): 13 kasus jam, menit 07:05, pindah kolom, Malam lewat tengah malam, Sore Jumat 11-20, ambil resep, salin, pindah shift belum disimpan, form lama membaca). Jalankan dari root repo dengan JDK 25 + classpath proyek (argumen 1 UjiLembarSkenario = folder tangkapan, mis. tools/laporan; tanpa argumen tertulis ke root repo); memakai DB `setting/database.xml` (LOKAL) dan menghapus data uji (nm_unit 'UJI LEMBAR'). Tangkapan `tools/laporan/lembar_jadwal_obat_pagi.png` / `_malam.png`.
+Rilis: `rilis_20261125` (Nextcloud 25 Nov siang) memuat LembarJadwalObat versi 10:36. Semua perubahan sesudahnya ada di `rilis_20261125b` (25 Nov 18:31, `ant jar` inkremental, hanya LembarJadwalObat yang berubah; khanza.jar 82329821 byte, lib 99 = sama dengan rilis_20261125, tanpa SQL, tanpa report). Sudah DISALIN ke Nextcloud: Aplikasi_baru.bat RILIS=rilis_20261125b, RILIS_LAMA=rilis_20261125; cadangan bat lama `E:\development khanza\cadangan_produksi_sebelum_20261124\Aplikasi_baru_sebelum_20261125b.bat`.
+Belum: uji klik nyata di aplikasi penuh + uji perawat.
+
+## Setup User: cari/sorot kolom hak akses (24 Nov 2026)
+
+| File | Perubahan |
+|---|---|
+| `src/setting/CariKolomHakAkses.java` | **file baru juli** (seluruh logika; berdiri sendiri, tak memakai variabel internal form) |
+| `src/setting/DlgUser.java` | HANYA satu baris `// [juli]` di konstruktor: `CariKolomHakAkses.pasang(tbUser, panelGlass7, OBJECT_COLUMNS);` (tanpa ubah `.form`) |
+
+Di bar Key Word ditambah isian **Hak Akses** + centang **Yang cocok saja**. Ketik nama menu (mis. `rawat inap`, `[A]Rawat Inap`; koma = beberapa menu sekaligus, spasi = semua kata harus ada): kolom yang cocok disorot kuning (judul tebal, dilebarkan agar terbaca) dan tabel digulir ke kolom pertama. Centang "Yang cocok saja" = kolom hak akses lain disembunyikan (ID/Nama/Jabatan/Password tetap). Esc = kosongkan.
+Kolom TIDAK dihapus dari tabel, hanya lebar 0, karena BtnEdit membaca `tbUser.getValueAt(i,N)` per indeks tampilan; untuk alasan yang sama geser urutan kolom (drag header) dimatikan -- sebelumnya drag kolom bisa membuat Ganti menyimpan nilai ke kolom yang salah.
+Sinkron upstream: bila DlgUser diganti/di-port ulang, cukup pasang lagi baris di atas (argumen ke-3 = jumlah kolom awal bukan hak akses, di DlgUser = 4). Kolom hak akses baru dari upstream otomatis ikut bisa dicari (dibaca dari judul tabel saat runtime).
+Uji: render offscreen (DB lokal, tanpa data user) -- ketik "rawat inap" = 6 kolom tersorot & tabel bergulir ke kolomnya; "Yang cocok saja" = 1252 dari 1258 kolom hak akses tersembunyi; "icd, rawat inap" = 8 kolom; dikosongkan = semua kolom kembali. Belum: uji klik nyata di aplikasi penuh, rilis belum dibangun.
+
+## Riwayat Lab dan Radiologi: ganti label + optimasi (25 Nov 2026)
+
+| File | Perubahan |
+|---|---|
+| `src/simrskhanza/DlgRawatInap.java`, `DlgRawatJalan.java` | `// [juli]` tombol `btnRiwayatPenunjang`: teks "Riwayat Penunjang" -> "Riwayat Lab dan Radiologi", bounds (920,50,180) -> (905,50,195) agar tak terpotong |
+| `src/rekammedis/RMRiwayatPenunjang.java` | file custom juli (tak ada di upstream); alur pencarian dirombak, tampilan HTML sama; judul jendela/header/bingkai/laporan "Penunjang Medis" -> "Lab dan Radiologi" (nama kelas & file cetak `riwayat_penunjang_*.html` tetap) |
+
+Optimasi RMRiwayatPenunjang:
+- Kunjungan diambil sekali dengan flag `EXISTS` lab/radiologi (dulu 2 `COUNT` per kunjungan); noorder USG sekali per pasien (dulu per kunjungan).
+- Orthanc `/tools/find` **sekali per pencarian** untuk rentang tanggal kunjungan, dikelompokkan per StudyDate (dulu `AmbilSeries` sampai 2x per kunjungan, timeout 30 dtk + popup "Gagal mengambil data dari Orthanc" dari thread worker tiap panggilan). PACS mati = satu peringatan di halaman (timeout 15 dtk), lab & bacaan radiologi tetap tampil. `ApiOrthanc` tidak diubah.
+- Lab: 1 query per kunjungan (LEFT JOIN detail/template) dikelompokkan di Java (dulu 1 + sesi + sesi x jenis query). Pemecah seri `tl.id_template` ditambahkan (dulu urutan parameter ber-`urut` sama acak).
+- "5 Terakhir" kini = 5 kunjungan terakhir yang **punya** hasil lab/radiologi (dulu 5 kunjungan apa pun -> sering kosong).
+- `DlgCariPasien` dibuat saat tombol Cari Pasien diklik (dulu setiap dialog dibuka). Statement radiologi lokal & ditutup.
+Portabel (25 Nov, untuk dibagikan ke RS lain): Orthanc lewat `HttpURLConnection` (bukan `getRestDenganTimeout` juli), `widget.TextBox()`+`setColumns`, `OrthancDICOM.setJudul` 5 parameter, method mati `generateDicomSectionOld` dibuang. Blok PENGATURAN di atas kelas: `PATH_VIEWER_DICOM` (juli = `/custom-viewer/...`), `TIMEOUT_ORTHANC_MS`, `PAKAI_ORTHANC`. Paket: `paket_share/RiwayatLabRadiologi_20261125(.zip)` (sumber identik kecuali path viewer resmi `/web-viewer/app/viewer.html?series=`, ikon, potongan tombol untuk konstruktor DlgRawatInap/Jalan, `PETUNJUK_PENERAPAN.md`); terkompilasi bersih terhadap upstream fad1e0f8 termasuk DlgRawatInap/DlgRawatJalan yang ditempeli potongan tombol. Bila modul diubah lagi, buat ulang paket.
+Uji (DB lokal sikgitfeb, read-only): lab lama vs baru 24 no_rawat -> 18 identik, 6 isi sama (hanya urutan parameter `urut` seri), 0 beda; 16 pasien jumlah kunjungan lab = harapan SQL, 73 ms total; PACS tak terjangkau -> 15,5 dtk sekali, 1 peringatan, kunjungan tetap tampil. Belum: uji di aplikasi penuh dengan PACS hidup, rilis belum dibangun.

@@ -1,7 +1,9 @@
 @echo off
 rem Menjalankan SIMRS versi rilis terbaru.
-rem   rilis_20261116 : tahap 7 keamanan - iText 5 dibuang, PDFBox 2.0.37, commons-io 2.22 (16 Nov 2026), jre25
-rem   rilis_20261112 : Java 25 (folder jre25) + tab RME Satu Sehat tertanam (12 Nov 2026) - cadangan 1 (jre25)
+rem   rilis_20261125b: Lembar Jadwal Pemberian Obat - Jml/hr frekuensi + prn, Tidak Diberikan, petugas hanya di jam ada obat, kelengkapan isian, Copy ke CPPT (25 Nov 2026 sore), jre25
+rem   rilis_20261125 : Profil Ringkas isi otomatis, Lembar Jadwal Pemberian Obat, cari kolom hak akses Setup User, Riwayat Lab dan Radiologi dioptimasi (25 Nov 2026), jre25 - cadangan 1
+rem   rilis_20261124 : port upstream 17+20 Nov (Spirometri, USG, Profil Ringkas, Medis Gigi), RME SATUSEHAT di dalam aplikasi, marking pintar (24 Nov 2026), jre25 - cadangan 1
+rem   rilis_20261112 : Java 25 (folder jre25) + tab RME Satu Sehat tertanam (12 Nov 2026) - cadangan lama (jre25)
 rem   rilis_20261110 : tahap 4 keamanan - Java 17 (folder jre17) + Spring 7 (10 Nov 2026) - cadangan 2 (jre17)
 rem Setting, report, dan berkas lain tetap dari folder ini.
 rem Folder rilis dianggap lengkap bila jumlah jar di lib\ dan ukuran khanza.jar sama dengan isi
@@ -16,9 +18,9 @@ rem Shortcut harus "Run: Normal". Bila "Minimized", jendela SIMRS ikut tersembun
 rem shortcut lama diperbaiki otomatis oleh :perbaiki_shortcut.
 cd /d "%~dp0"
 
-set RILIS=rilis_20261116
+set RILIS=rilis_20261125b
 set JRE=jre25
-set RILIS_LAMA=rilis_20261112
+set RILIS_LAMA=rilis_20261125
 set RILIS_JRE17=rilis_20261110
 
 rem Memori sama dengan Aplikasi.bat produksi (heap maks 3 GB).

@@ -178,6 +178,8 @@ public final class SatuSehatKirimMedication extends javax.swing.JDialog {
         BtnPrint = new widget.Button();
         BtnKeluar = new widget.Button();
         panelGlass9 = new widget.panelisi();
+        jLabel17 = new widget.Label(); // [juli] filter status kirim
+        CmbStatusKirim = new widget.ComboBox(); // [juli]
         jLabel16 = new widget.Label();
         TCari = new widget.TextBox();
         BtnCari = new widget.Button();
@@ -346,13 +348,29 @@ public final class SatuSehatKirimMedication extends javax.swing.JDialog {
         panelGlass9.setPreferredSize(new java.awt.Dimension(44, 44));
         panelGlass9.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 9));
 
+        // [juli] filter status kirim: Semua / Belum Dikirim / Sudah Dikirim
+        jLabel17.setText("Status :");
+        jLabel17.setName("jLabel17"); // NOI18N
+        jLabel17.setPreferredSize(new java.awt.Dimension(45, 23));
+        panelGlass9.add(jLabel17);
+
+        CmbStatusKirim.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Semua", "Belum Dikirim", "Sudah Dikirim" }));
+        CmbStatusKirim.setName("CmbStatusKirim"); // NOI18N
+        CmbStatusKirim.setPreferredSize(new java.awt.Dimension(120, 23));
+        CmbStatusKirim.addItemListener(new java.awt.event.ItemListener() {
+            public void itemStateChanged(java.awt.event.ItemEvent evt) {
+                CmbStatusKirimItemStateChanged(evt);
+            }
+        });
+        panelGlass9.add(CmbStatusKirim);
+
         jLabel16.setText("Key Word :");
         jLabel16.setName("jLabel16"); // NOI18N
         jLabel16.setPreferredSize(new java.awt.Dimension(65, 23));
         panelGlass9.add(jLabel16);
 
         TCari.setName("TCari"); // NOI18N
-        TCari.setPreferredSize(new java.awt.Dimension(530, 23));
+        TCari.setPreferredSize(new java.awt.Dimension(350, 23)); // [juli] 530->350, beri ruang filter status
         TCari.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 TCariKeyPressed(evt);
@@ -575,15 +593,45 @@ public final class SatuSehatKirimMedication extends javax.swing.JDialog {
                                 tbObat.setValueAt(response.asText(),i,9);
                                 tbObat.setValueAt(false,i,0);
                             }
+                        }else{
+                            catatGagal(i,"tidak ada id dari SATUSEHAT: "+json); // [juli]
                         }
                     }catch(Exception e){
                         System.out.println("Notifikasi Bridging : "+e);
+                        // [juli] duplicate = Medication sudah ada di SATUSEHAT tapi id tidak tersimpan lokal -> pulihkan id
+                        String idLama="";
+                        if((e instanceof org.springframework.web.client.HttpStatusCodeException)&&
+                                ((org.springframework.web.client.HttpStatusCodeException)e).getResponseBodyAsString().contains("duplicate")){
+                            idLama=cariIdMedicationLama(tbObat.getValueAt(i,3).toString());
+                            idBaru=false;
+                            if(idLama.equals("")){
+                                idLama=kirimIdentifierBaru(i,(String)requestEntity.getBody());
+                                idBaru=!idLama.equals("");
+                            }
+                        }
+                        if(!idLama.equals("")&&Sequel.menyimpantf2("satu_sehat_medication","?,?","Obat/Alkes",2,new String[]{
+                                tbObat.getValueAt(i,3).toString(),idLama})==true){
+                            tbObat.setValueAt(idLama,i,9);
+                            tbObat.setValueAt(false,i,0);
+                            daftarPulih.append("- ").append(tbObat.getValueAt(i,3)).append(" ").append(tbObat.getValueAt(i,4))
+                                    .append("\n    id ").append(idLama)
+                                    .append(idBaru?" (Medication BARU, identifier "+tbObat.getValueAt(i,3)+"-n; JANGAN di-Update)":" (id lama dipulihkan; perlu Update)")
+                                    .append("\n");
+                        }else{
+                            catatGagal(i,pesanGagal(e)); // [juli]
+                        }
                     }
                 } catch (Exception e) {
                     System.out.println("Notifikasi : "+e);
                 }
             }
         }
+        if(daftarPulih.length()>0){ // [juli]
+            JOptionPane.showMessageDialog(this,"Obat berikut ternyata sudah ada di SATUSEHAT (duplicate); id-nya kini tersimpan:\n"+
+                    daftarPulih+"\nUntuk yang bertanda 'perlu Update': pilih filter 'Sudah Dikirim', centang, lalu tekan Update.");
+            daftarPulih.setLength(0);
+        }
+        tampilkanGagal("Kirim"); // [juli]
     }//GEN-LAST:event_BtnKirimActionPerformed
 
     private void ppPilihSemuaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppPilihSemuaActionPerformed
@@ -663,13 +711,168 @@ public final class SatuSehatKirimMedication extends javax.swing.JDialog {
                         tbObat.setValueAt(false,i,0);
                     }catch(Exception e){
                         System.out.println("Notifikasi Bridging : "+e);
+                        catatGagal(i,pesanGagal(e)); // [juli]
                     }
                 } catch (Exception e) {
                     System.out.println("Notifikasi : "+e);
                 }
             }
         }
+        tampilkanGagal("Update"); // [juli]
     }//GEN-LAST:event_BtnUpdateActionPerformed
+
+    // [juli] kumpulkan & tampilkan alasan gagal dari SATUSEHAT (sebelumnya hanya ke konsol)
+    private final StringBuilder daftarGagal=new StringBuilder();
+    private final StringBuilder daftarPulih=new StringBuilder();
+    private boolean idBaru=false;
+
+    // [juli] Medication sudah ada di SATUSEHAT tapi id-nya tak bisa ditemukan -> atas persetujuan user,
+    // kirim ulang dengan nilai identifier bersufiks (kode_brng-1, -2, -3). Medication lama tetap ada (tak terpakai).
+    private String kirimIdentifierBaru(int baris,String bodyAsli){
+        String kode=tbObat.getValueAt(baris,3).toString();
+        if(bodyAsli==null||JOptionPane.showConfirmDialog(this,
+                kode+" "+tbObat.getValueAt(baris,4)+"\n"+
+                "sudah ada di SATUSEHAT (duplicate), tetapi id-nya tidak bisa ditemukan.\n\n"+
+                "Kirim ulang sebagai Medication baru dengan identifier "+kode+"-1 ?\n"+
+                "(Medication lama tetap ada di SATUSEHAT, tidak dipakai lagi.)",
+                "Medication duplicate",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION){
+            return "";
+        }
+        String asli="\"value\" : \""+kode+"\"";
+        if(!bodyAsli.contains(asli)){
+            return "";
+        }
+        for(int n=1;n<=3;n++){
+            try {
+                HttpHeaders h=new HttpHeaders();
+                h.setContentType(MediaType.APPLICATION_JSON);
+                h.add("Authorization","Bearer "+api.TokenSatuSehat());
+                String body=bodyAsli.replace(asli,"\"value\" : \""+kode+"-"+n+"\"");
+                System.out.println("URL : "+link+"/Medication");
+                System.out.println("Request JSON : "+body);
+                String hasil=api.getRest().exchange(link+"/Medication",HttpMethod.POST,new HttpEntity(body,h),String.class).getBody();
+                System.out.println("Result JSON : "+hasil);
+                String id=mapper.readTree(hasil).path("id").asText("");
+                if(!id.equals("")){
+                    return id;
+                }
+            } catch (org.springframework.web.client.HttpStatusCodeException e) {
+                System.out.println("Notifikasi kirim identifier baru : "+e);
+                if(!e.getResponseBodyAsString().contains("duplicate")){
+                    return "";
+                }
+            } catch (Exception e) {
+                System.out.println("Notifikasi kirim identifier baru : "+e);
+                return "";
+            }
+        }
+        return "";
+    }
+
+    // [juli] cari id Medication yang sudah ada di SATUSEHAT untuk kode_brng:
+    // 1) GET Medication?identifier=<system RS>|<kode_brng>
+    // 2) cadangan: baca medicationReference dari MedicationRequest/Statement/Dispense yang pernah terkirim
+    private String cariIdMedicationLama(String kodeBrng){
+        try {
+            HttpHeaders h=new HttpHeaders();
+            h.add("Authorization","Bearer "+api.TokenSatuSehat());
+            HttpEntity req=new HttpEntity(h);
+            // "system|value" ditolak SATUSEHAT ("Invalid identifier value", 21 Nov 2026) -> coba juga nilai saja
+            String[] varian={
+                "http://sys-ids.kemkes.go.id/medication/"+koneksiDB.IDSATUSEHAT()+"|"+kodeBrng,
+                kodeBrng
+            };
+            for(String v:varian){
+                try {
+                    String url=link+"/Medication?identifier="+v;
+                    System.out.println("URL : "+url);
+                    String hasil=api.getRest().exchange(url,HttpMethod.GET,req,String.class).getBody();
+                    System.out.println("Result JSON : "+hasil);
+                    for(JsonNode en:mapper.readTree(hasil).path("entry")){
+                        JsonNode res=en.path("resource");
+                        String id=res.path("id").asText("");
+                        boolean milikRS=false;
+                        for(JsonNode idf:res.path("identifier")){
+                            if(idf.path("value").asText("").equals(kodeBrng)&&
+                                    idf.path("system").asText("").endsWith("/medication/"+koneksiDB.IDSATUSEHAT())){
+                                milikRS=true;
+                            }
+                        }
+                        if(!id.equals("")&&milikRS){
+                            return id;
+                        }
+                    }
+                } catch (Exception e) {
+                    System.out.println("Notifikasi cari Medication by identifier : "+e);
+                }
+            }
+            String[][] sumber={
+                {"MedicationRequest","select id_medicationrequest from satu_sehat_medicationrequest where kode_brng=? and id_medicationrequest<>'' limit 1"},
+                {"MedicationStatement","select id_medicationstatement from satu_sehat_medicationstatement where kode_brng=? and id_medicationstatement<>'' limit 1"},
+                {"MedicationDispense","select id_medicationdispanse from satu_sehat_medicationdispense where kode_brng=? and id_medicationdispanse<>'' limit 1"}
+            };
+            for(String[] s:sumber){
+                String idRes=Sequel.cariIsi(s[1],kodeBrng);
+                if(idRes.equals("")){
+                    continue;
+                }
+                try {
+                    String hasil=api.getRest().exchange(link+"/"+s[0]+"/"+idRes,HttpMethod.GET,req,String.class).getBody();
+                    String ref=mapper.readTree(hasil).path("medicationReference").path("reference").asText("");
+                    if(ref.startsWith("Medication/")){
+                        return ref.substring("Medication/".length());
+                    }
+                } catch (Exception e) {
+                    System.out.println("Notifikasi cari Medication via "+s[0]+" : "+e);
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notifikasi cariIdMedicationLama : "+e);
+        }
+        return "";
+    }
+
+    private void catatGagal(int baris,String alasan){
+        daftarGagal.append("- ").append(tbObat.getValueAt(baris,3)).append(" ")
+                .append(tbObat.getValueAt(baris,4)).append("\n    ").append(alasan).append("\n");
+    }
+
+    private String pesanGagal(Exception e){
+        if(e instanceof org.springframework.web.client.HttpStatusCodeException){
+            org.springframework.web.client.HttpStatusCodeException he=(org.springframework.web.client.HttpStatusCodeException)e;
+            String body=he.getResponseBodyAsString();
+            System.out.println("Respon galat SATUSEHAT : "+body);
+            StringBuilder sb=new StringBuilder("HTTP "+he.getStatusCode().value());
+            try {
+                for(JsonNode issue:mapper.readTree(body).path("issue")){
+                    String teks=issue.path("details").path("text").asText("");
+                    if(teks.equals("")){
+                        teks=issue.path("diagnostics").asText("");
+                    }
+                    if(teks.equals("")){
+                        teks=issue.path("code").asText("");
+                    }
+                    String lokasi=issue.path("expression").path(0).asText("");
+                    sb.append(" | ").append(teks).append(lokasi.equals("")?"":" ("+lokasi+")");
+                }
+            } catch (Exception ex) {
+                sb.append(" | ").append(body.length()>300?body.substring(0,300):body);
+            }
+            return sb.toString();
+        }
+        return e.toString();
+    }
+
+    private void tampilkanGagal(String aksi){
+        if(daftarGagal.length()>0){
+            javax.swing.JTextArea area=new javax.swing.JTextArea(daftarGagal.toString(),15,70);
+            area.setEditable(false);
+            area.setLineWrap(true);
+            area.setWrapStyleWord(true);
+            JOptionPane.showMessageDialog(this,new javax.swing.JScrollPane(area),aksi+" Medication: sebagian gagal",JOptionPane.WARNING_MESSAGE);
+            daftarGagal.setLength(0);
+        }
+    }
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
@@ -684,6 +887,13 @@ public final class SatuSehatKirimMedication extends javax.swing.JDialog {
             Valid.pindah(evt, BtnPrint, BtnKeluar);
         }
     }//GEN-LAST:event_BtnAllKeyPressed
+
+    private void CmbStatusKirimItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_CmbStatusKirimItemStateChanged
+        // [juli] tampilkan ulang sesuai filter status kirim
+        if(evt.getStateChange()==java.awt.event.ItemEvent.SELECTED){
+            runBackground(() ->tampil());
+        }
+    }//GEN-LAST:event_CmbStatusKirimItemStateChanged
 
     private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
         if(koneksiDB.CARICEPAT().equals("aktif")){
@@ -739,6 +949,8 @@ public final class SatuSehatKirimMedication extends javax.swing.JDialog {
     private widget.TextBox TCari;
     private widget.InternalFrame internalFrame1;
     private widget.Label jLabel16;
+    private widget.Label jLabel17; // [juli]
+    private widget.ComboBox CmbStatusKirim; // [juli]
     private widget.Label jLabel7;
     private javax.swing.JPanel jPanel3;
     private javax.swing.JPopupMenu jPopupMenu1;
@@ -751,6 +963,13 @@ public final class SatuSehatKirimMedication extends javax.swing.JDialog {
     
     private void tampil() {
         Valid.tabelKosong(tabMode);
+        // [juli] filter status kirim (Semua / Belum Dikirim / Sudah Dikirim)
+        String filterKirim="";
+        if(CmbStatusKirim.getSelectedIndex()==1){
+            filterKirim="(satu_sehat_medication.id_medication is null or satu_sehat_medication.id_medication='') ";
+        }else if(CmbStatusKirim.getSelectedIndex()==2){
+            filterKirim="(satu_sehat_medication.id_medication is not null and satu_sehat_medication.id_medication<>'') ";
+        }
         try{
             ps=koneksi.prepareStatement(
                    "select satu_sehat_mapping_obat.obat_code,satu_sehat_mapping_obat.obat_system,databarang.status,"+
@@ -758,7 +977,8 @@ public final class SatuSehatKirimMedication extends javax.swing.JDialog {
                    "satu_sehat_mapping_obat.form_system,satu_sehat_mapping_obat.form_display,ifnull(satu_sehat_medication.id_medication,'') as id_medication "+
                    "from satu_sehat_mapping_obat inner join databarang on satu_sehat_mapping_obat.kode_brng=databarang.kode_brng "+
                    "left join satu_sehat_medication on satu_sehat_medication.kode_brng=satu_sehat_mapping_obat.kode_brng "+
-                   (TCari.getText().equals("")?"":"where (satu_sehat_mapping_obat.obat_code like ? or satu_sehat_mapping_obat.kode_brng like ? or "+
+                   (TCari.getText().equals("")?(filterKirim.equals("")?"":"where "+filterKirim):"where "+(filterKirim.equals("")?"":filterKirim+"and ")+ // [juli]
+                   "(satu_sehat_mapping_obat.obat_code like ? or satu_sehat_mapping_obat.kode_brng like ? or "+
                    "satu_sehat_mapping_obat.obat_display like ? or satu_sehat_mapping_obat.form_code like ? or satu_sehat_mapping_obat.form_display like ?) "));
             try {
                 if(!TCari.getText().equals("")){

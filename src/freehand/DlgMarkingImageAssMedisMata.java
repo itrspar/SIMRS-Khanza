@@ -53,6 +53,7 @@ public class DlgMarkingImageAssMedisMata extends javax.swing.JDialog {
     private String urlImage = "";
     private int index = 0;
     private Point[] arr = new Point[100000];
+    private KanvasMarking kanvasMarking; // [juli] coretan + simpan (Java 25), lihat KanvasMarking
     private final SimpleDateFormat tanggalNow = new SimpleDateFormat("yyyy-MM-dd");
     private final SimpleDateFormat jamNow = new SimpleDateFormat("HH:mm:ss");
     /** Creates new form DlgPemberianObat
@@ -67,6 +68,11 @@ public class DlgMarkingImageAssMedisMata extends javax.swing.JDialog {
         //setSize(800, 400);
         setResizable(false);
         this.setLocation(0,0);
+        // [juli] Java 25: coretan tidak lagi digambar ke layar (getGraphics + koordinat layar),
+        // tapi ke KanvasMarking di atas PanelWall; simpan tanpa Robot/tmpImageFreehand.
+        kanvasMarking=KanvasMarking.pasang(PanelWall);
+        PilihWarna.addActionListener(e->kanvasMarking.setWarna(warnaPilihan())); // [juli]
+        kanvasMarking.setWarna(warnaPilihan()); // [juli]
 //        setSize(885,674); 
     }
     @SuppressWarnings("unchecked")
@@ -243,21 +249,11 @@ public class DlgMarkingImageAssMedisMata extends javax.swing.JDialog {
      
 
     private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
-        Robot r = null;
-        try {
-            r = new Robot();
-        } catch (AWTException ex) {
-            Logger.getLogger(DlgMarkingImageAssMedisMata.class.getName()).log(Level.SEVERE, null, ex);
+        // [juli] simpan PNG langsung dari kanvas (dulu Robot memotret layar ke tmpImageFreehand/,
+        // gagal di Java 25/HiDPI dan bila folder itu tidak ada di folder rilis). Gagal unggah -> DB tidak ditulis.
+        if(!kanvasMarking.unggah(this,"assMdsMata"+TNoRawat.getText().replaceAll("/", "")+".png","assesmentmedismata/imagemarking")){
+            return;
         }
-        Rectangle capture = 
-            new Rectangle(Toolkit.getDefaultToolkit().getScreenSize());
-            BufferedImage Image = r.createScreenCapture(panelGlass9.bounds());
-        try {
-            ImageIO.write(Image, "png", new File("tmpImageFreehand/assMdsMata"+TNoRawat.getText().replaceAll("/", "")+".png"));
-        } catch (IOException ex) {
-            Logger.getLogger(DlgMarkingImageAssMedisMata.class.getName()).log(Level.SEVERE, null, ex);
-        }
-        uploadImage("assMdsMata"+TNoRawat.getText().replaceAll("/", "")+".png","assesmentmedismata/imagemarking");
         
         if(Sequel.cariInteger("select count(no_rawat) as jumlah from asesmen_medis_mata_image_marking where no_rawat='"+TNoRawat.getText()+"'")>0){
             if(Sequel.mengedittf("asesmen_medis_mata_image_marking","no_rawat=?","tanggal=?,jam=?,url_image=?",4,new String[]{
@@ -293,6 +289,7 @@ public class DlgMarkingImageAssMedisMata extends javax.swing.JDialog {
     }//GEN-LAST:event_formWindowActivated
 
     private void PanelWallMouseDragged(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_PanelWallMouseDragged
+        if(true) return; // [juli] digantikan KanvasMarking
         arr[index] = new Point(evt.getXOnScreen(), evt.getYOnScreen());
         index++;
         Graphics g = getGraphics() ;
@@ -309,6 +306,7 @@ public class DlgMarkingImageAssMedisMata extends javax.swing.JDialog {
     }//GEN-LAST:event_PanelWallMouseDragged
 
     private void PanelWallMouseReleased(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_PanelWallMouseReleased
+        if(true) return; // [juli] digantikan KanvasMarking
         arr = new Point[100000];
         index = 0;
     }//GEN-LAST:event_PanelWallMouseReleased
@@ -316,6 +314,7 @@ public class DlgMarkingImageAssMedisMata extends javax.swing.JDialog {
     private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnHapusActionPerformed
 
 //        System.out.println(index);
+        kanvasMarking.bersihkan(); // [juli] buang coretan, kembali ke gambar yang dimuat
         repaint();
     }//GEN-LAST:event_BtnHapusActionPerformed
 
@@ -380,6 +379,17 @@ public class DlgMarkingImageAssMedisMata extends javax.swing.JDialog {
     }
     
     
+    // [juli] warna pena dari pilihan PilihWarna (dulu dibaca tiap mouseDragged)
+    private Color warnaPilihan(){
+        String w=PilihWarna.getSelectedItem()==null?"":PilihWarna.getSelectedItem().toString();
+        if(w.equals("Hitam")){
+            return Color.black;
+        }else if(w.equals("Biru")){
+            return Color.blue;
+        }
+        return Color.red;
+    }
+
     public void isCek(){
         BtnSimpan.setEnabled(true);
 
@@ -422,7 +432,9 @@ void deleteFile(){
 void imageAssesment(String url){  
     try {
             BufferedImage img = ImageIO.read(new URL(url.trim()));
-            PanelWall.setBackgroundImage(new javax.swing.ImageIcon(img));
+            if(img!=null){ // [juli] gambar dimuat ke kanvas (KanvasMarking menutupi PanelWall)
+                kanvasMarking.setGambarDasar(img);
+            }
         }
         catch(IOException ex) {
 

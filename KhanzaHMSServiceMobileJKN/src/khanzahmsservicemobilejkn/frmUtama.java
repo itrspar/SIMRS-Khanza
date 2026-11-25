@@ -22,7 +22,6 @@ import java.util.HashSet;
 import java.util.Set;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -55,9 +54,16 @@ public class frmUtama extends javax.swing.JFrame {
     private int syncBerhasil = 0, syncGagal = 0;
     // Mode waktu taskid (setting/database.xml -> MODETASKIDMOBILEJKN):
     // 1 = data real semua taskid; 2 = taskid 1&2 real, taskid 3 dikoreksi ikut taskid 4 (default);
-    // 3 = taskid 1,2,3 dikoreksi agar jaraknya ke taskid 4 maksimal 60 menit
+    // 3 = taskid 1,2,3 dikoreksi agar jaraknya ke taskid 4 maksimal MAKS_TUNGGU_MENIT
     private volatile int modeTaskid = 2;
-    private static final long MAKS_TUNGGU_MENIT = 60;
+    // [juli] 18 Nov 2026: batas waktu tunggu poli 60 -> 45 menit. Bila jarak dikirim->diterima
+    // melebihi batas, taskid 3 dikoreksi menyebar (MAKS-15) s/d MAKS menit sebelum taskid 4 (kini 30-45 mnt).
+    private static final long MAKS_TUNGGU_MENIT = 45;
+    private static final long SEBAR_TUNGGU_MENIT = 15;
+    // no_rawat onsite/non-JKN yang /antrean/add-nya sudah diterima BPJS (200/208) hari ini -> tidak dikirim ulang tiap siklus
+    private final Set<String> sudahAddNonJKN = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private String tanggalOtomatis = "";
+    private String slotTerakhir = "";
     // waktu taskid 6 setelah penyesuaian, jadi acuan agar taskid 7 tetap lebih besar
     private String waktuTaskid6 = "";
 
@@ -227,14 +233,29 @@ public class frmUtama extends javax.swing.JFrame {
                 jam = nol_jam + Integer.toString(nilai_jam);
                 menit = nol_menit + Integer.toString(nilai_menit);
                 detik = nol_detik + Integer.toString(nilai_detik);
-                if(jam.equals("01")&&menit.equals("01")&&detik.equals("01")){
-                    TeksArea.setText("");
-                    date = new Date();  
-                    Tanggal1.setText(tanggalFormat.format(date)); 
-                    Tanggal2.setText(tanggalFormat.format(date)); 
+                // [juli] 18 Nov 2026: dulu ganti tanggal hanya bila timer tepat mengenai detik 01:01:01 dan
+                // sinkron hanya bila tepat mengenai detik "01" -> Swing Timer bisa melompati detik itu sehingga
+                // tanggal tidak berganti (service memproses hari kemarin terus) / satu siklus terlewat.
+                // Kini: tanggal kerja = tanggal (sekarang - 61 menit), sama-sama berganti pukul 01:01;
+                // siklus sinkron sekali per slot 10 menit, mulai detik >= 1.
+                String tanggalKerja = tanggalFormat.format(new Date(now.getTime() - 61L * 60 * 1000));
+                if(!tanggalKerja.equals(tanggalOtomatis)){
+                    boolean awal = tanggalOtomatis.equals("");
+                    tanggalOtomatis = tanggalKerja;
+                    if(!awal){
+                        TeksArea.setText("");
+                        date = new Date();
+                        Tanggal1.setText(tanggalFormat.format(date));
+                        Tanggal2.setText(tanggalFormat.format(date));
+                        sudahAddNonJKN.clear();
+                    }
                 }
-                if(detik.equals("01")&&((nilai_menit%10)==0)){
-                    day=cal.get(Calendar.DAY_OF_WEEK);
+                String slot = tanggalFormat.format(now)+" "+jam+":"+menit;
+                if(nilai_detik>=1&&((nilai_menit%10)==0)&&!slot.equals(slotTerakhir)){
+                    slotTerakhir = slot;
+                    // [juli] dulu memakai Calendar yang dibuat sekali saat start -> hari tak pernah berganti
+                    // (jadwal dokter non-JKN dicari dengan hari saat service dinyalakan)
+                    day=Calendar.getInstance().get(Calendar.DAY_OF_WEEK);
                     switch (day) {
                         case 1:
                             hari="AKHAD";
@@ -274,7 +295,7 @@ public class frmUtama extends javax.swing.JFrame {
                             modeTaskid = Integer.parseInt(koneksiDB.MODETASKIDMOBILEJKN().trim());
                             if(modeTaskid<1||modeTaskid>3){ modeTaskid = 2; }
                         } catch(Exception exMode){ modeTaskid = 2; }
-                        log("Mode waktu taskid : "+modeTaskid+(modeTaskid==1?" (data real)":modeTaskid==2?" (taskid 3 dikoreksi ikut taskid 4)":" (taskid 1,2,3 maks 60 menit ke taskid 4)")+"\n");
+                        log("Mode waktu taskid : "+modeTaskid+(modeTaskid==1?" (data real)":modeTaskid==2?" (taskid 3 dikoreksi ikut taskid 4)":" (taskid 1,2,3 maks "+MAKS_TUNGGU_MENIT+" menit ke taskid 4)")+", batas tunggu poli "+MAKS_TUNGGU_MENIT+" menit\n");
                         log("Menjalankan WS tambah antrian Mobile JKN Pasien BPJS\n");
                         
                         //pasien JKN
@@ -447,16 +468,12 @@ public class frmUtama extends javax.swing.JFrame {
                         try {
                             rs=ps.executeQuery();
                             while(rs.next()){
-                                Set<String> taskIdTerkirim = new HashSet<>();
-                                try {
-                                    ps3=koneksi.prepareStatement("select taskid from referensi_mobilejkn_bpjs_taskid where no_rawat=?");
-                                    ps3.setString(1,rs.getString("no_rawat"));
-                                    rs3=ps3.executeQuery();
-                                    while(rs3.next()) taskIdTerkirim.add(rs3.getString(1));
-                                } catch(Exception ex){ System.out.println("Notif taskid: "+ex); }
-                                finally { if(rs3!=null){rs3.close();} if(ps3!=null){ps3.close();} }
+                                Set<String> taskIdTerkirim = ambilTaskIdTerkirim(rs.getString("no_rawat"));
+                                // [juli] optimasi: pasien yang alurnya sudah tuntas (taskid 7 / batal 99) dilewati,
+                                // tidak perlu belasan query + panggilan farmasi/add ulang tiap 10 menit
+                                if(alurSelesai(taskIdTerkirim)) continue;
                                 // taskid 3 ditahan sampai ada data pelayanan (diterima)
-                                // gap >60 mnt: koreksi kontinu (45-60 mnt); floor tidak boleh sebelum jam_reg
+                                // gap > MAKS_TUNGGU_MENIT: koreksi kontinu (lihat hitungTungguMenit); floor tidak boleh sebelum jam_reg
                                 String waktuDikirim3 = Sequel.cariIsi("select mutasi_berkas.dikirim from mutasi_berkas where mutasi_berkas.no_rawat=? and mutasi_berkas.dikirim<>'0000-00-00 00:00:00'",rs.getString("no_rawat"));
                                 String waktuDiterima3 = Sequel.cariIsi("select mutasi_berkas.diterima from mutasi_berkas where mutasi_berkas.no_rawat=? and mutasi_berkas.diterima<>'0000-00-00 00:00:00'",rs.getString("no_rawat"));
                                 if(!waktuDikirim3.equals("") && !waktuDiterima3.equals("")){
@@ -465,7 +482,7 @@ public class frmUtama extends javax.swing.JFrame {
                                     } else {
                                         long gapMenit3 = (dateFormat.parse(waktuDiterima3).getTime() - dateFormat.parse(waktuDikirim3).getTime()) / 60000;
                                         if(gapMenit3 > MAKS_TUNGGU_MENIT){
-                                            long tungguMenit3 = Math.round(45 + 900.0 / gapMenit3); // rumus kontinu, menyebar 45-60 menit
+                                            long tungguMenit3 = hitungTungguMenit(gapMenit3); // rumus kontinu, menyebar (MAKS-15) s/d MAKS menit
                                             // dikurangi variasi detik supaya hasilnya tidak berpola (detik tidak selalu sama dgn diterima)
                                             datajam = dateFormat.format(new Date(dateFormat.parse(waktuDiterima3).getTime() - tungguMenit3 * 60 * 1000L + jitterDetik(rs.getString("no_rawat"),"3",0,59) * 1000L));
                                         } else {
@@ -488,7 +505,7 @@ public class frmUtama extends javax.swing.JFrame {
                                         // fallback ke rumus jam_reg bila belum ada data antrian (mis. registrasi sebelum fitur ini aktif)
                                         datajam1 = !jamAmbilAntri.equals("")? jamAmbilAntri : (jamReg3.equals("")?"":dateFormat.format(new Date(dateFormat.parse(jamReg3).getTime() - (5 + modulus2) * 60 * 1000L)));
                                         datajam2 = !jamPanggilAntri.equals("")? jamPanggilAntri : jamReg3;
-                                        // mode 3: taskid 1 & 2 tidak boleh lebih dari 60 menit sebelum taskid 4 (diterima)
+                                        // mode 3: taskid 1 & 2 tidak boleh lebih dari MAKS_TUNGGU_MENIT sebelum taskid 4 (diterima)
                                         if(modeTaskid==3){
                                             long batasAwal3 = dateFormat.parse(waktuDiterima3).getTime() - MAKS_TUNGGU_MENIT * 60 * 1000L;
                                             // digeser maju beberapa detik (bervariasi) supaya tidak persis kelipatan menit dari diterima
@@ -670,7 +687,8 @@ public class frmUtama extends javax.swing.JFrame {
                                     }
                                 }
                                 
-                                noresep=Sequel.cariIsi("select resep_obat.no_resep from resep_obat where resep_obat.no_rawat=?",rs.getString("no_rawat"));
+                                // [juli] farmasi/add dulu dikirim ulang tiap siklus selama pasien punya resep; kini berhenti setelah taskid 6 terkirim
+                                noresep=taskIdTerkirim.contains("6")?"":Sequel.cariIsi("select resep_obat.no_resep from resep_obat where resep_obat.no_rawat=?",rs.getString("no_rawat"));
                                 if(!noresep.equals("")){
                                     try {     
                                         log("Menjalankan WS tambah antrian farmasi Mobile JKN Pasien BPJS\n");
@@ -684,7 +702,7 @@ public class frmUtama extends javax.swing.JFrame {
                                         requestJson ="{" +
                                                          "\"kodebooking\": \""+rs.getString("nobooking")+"\"," +
                                                          "\"jenisresep\": \""+(Sequel.cariInteger("select count(resep_dokter_racikan.no_resep) from resep_dokter_racikan where resep_dokter_racikan.no_resep=?",noresep)>0?"Racikan":"Non Racikan")+"\"," +
-                                                         "\"nomorantrean\": "+Integer.parseInt(StringUtils.right(noresep,4))+"," +
+                                                         "\"nomorantrean\": "+Integer.parseInt(kanan(noresep,4))+"," +
                                                          "\"keterangan\": \"Resep dibuat secara elektronik di poli\"" +
                                                       "}";
                                                                                 requestEntity = new HttpEntity(requestJson,headers);
@@ -835,6 +853,10 @@ public class frmUtama extends javax.swing.JFrame {
                         try {
                             rs=ps.executeQuery();
                             while(rs.next()){
+                                // [juli] snapshot taskid dibaca di awal: pasien yang alurnya tuntas (7/99) dilewati,
+                                // dan /antrean/add tidak dikirim ulang bila antrean sudah ada di BPJS
+                                Set<String> taskIdTerkirimNonJKN = ambilTaskIdTerkirim(rs.getString("no_rawat"));
+                                if(alurSelesai(taskIdTerkirimNonJKN)) continue;
                                 ps2=koneksi.prepareStatement("select * from jadwal where jadwal.hari_kerja=? and jadwal.kd_dokter=? and jadwal.kd_poli=?");
                                 try {
                                     ps2.setString(1,hari);
@@ -848,7 +870,7 @@ public class frmUtama extends javax.swing.JFrame {
                                             try {     
                                                 datajam=Sequel.cariIsi("select DATE_ADD(concat('"+rs.getString("tgl_registrasi")+"',' ','"+rs2.getString("jam_mulai")+"'),INTERVAL "+(Integer.parseInt(rs.getString("no_reg"))*5)+" MINUTE) ");
                                                 parsedDate = dateFormat.parse(datajam);
-                                                if(!rs.getString("kd_pj").equals(kodebpjs)){
+                                                if(!rs.getString("kd_pj").equals(kodebpjs)&&taskIdTerkirimNonJKN.isEmpty()&&!sudahAddNonJKN.contains(rs.getString("no_rawat"))){
                                                     headers = new HttpHeaders();
                                                     headers.setContentType(MediaType.APPLICATION_JSON);
                                                     headers.add("x-cons-id",koneksiDB.CONSIDAPIMOBILEJKN());
@@ -886,23 +908,18 @@ public class frmUtama extends javax.swing.JFrame {
                                                     System.out.println("URL : "+URL);
                                                     //System.out.println(api.getRest().exchange(URL, HttpMethod.POST, requestEntity, String.class).getBody());
                                                     root = kirimWS(URL, requestEntity);
-                                                    nameNode = root.path("metadata");  
+                                                    nameNode = root.path("metadata");
+                                                    if(nameNode.path("code").asText().equals("200")||nameNode.path("code").asText().equals("208")){
+                                                        sudahAddNonJKN.add(rs.getString("no_rawat"));
+                                                    }
                                                     log("respon WS BPJS : "+nameNode.path("code").asText()+" "+nameNode.path("message").asText()+"\n");
                                                 }
                                             }catch (Exception ex) {
                                                 System.out.println("Notifikasi Bridging : "+ex);
                                             }
                                             
-                                            Set<String> taskIdTerkirimNonJKN = new HashSet<>();
-                                            try {
-                                                ps3=koneksi.prepareStatement("select taskid from referensi_mobilejkn_bpjs_taskid where no_rawat=?");
-                                                ps3.setString(1,rs.getString("no_rawat"));
-                                                rs3=ps3.executeQuery();
-                                                while(rs3.next()) taskIdTerkirimNonJKN.add(rs3.getString(1));
-                                            } catch(Exception ex){ System.out.println("Notif taskid: "+ex); }
-                                            finally { if(rs3!=null){rs3.close();} if(ps3!=null){ps3.close();} }
                                             // taskid 3 ditahan sampai ada data pelayanan (diterima)
-                                            // gap >60 mnt: koreksi kontinu (45-60 mnt); floor tidak boleh sebelum jam_reg
+                                            // gap > MAKS_TUNGGU_MENIT: koreksi kontinu (lihat hitungTungguMenit); floor tidak boleh sebelum jam_reg
                                             String waktuDikirimNJ = Sequel.cariIsi("select mutasi_berkas.dikirim from mutasi_berkas where mutasi_berkas.no_rawat=? and mutasi_berkas.dikirim<>'0000-00-00 00:00:00'",rs.getString("no_rawat"));
                                             String waktuDiterimaNG = Sequel.cariIsi("select mutasi_berkas.diterima from mutasi_berkas where mutasi_berkas.no_rawat=? and mutasi_berkas.diterima<>'0000-00-00 00:00:00'",rs.getString("no_rawat"));
                                             if(!waktuDikirimNJ.equals("") && !waktuDiterimaNG.equals("")){
@@ -911,7 +928,7 @@ public class frmUtama extends javax.swing.JFrame {
                                                 } else {
                                                     long gapMenitNJ = (dateFormat.parse(waktuDiterimaNG).getTime() - dateFormat.parse(waktuDikirimNJ).getTime()) / 60000;
                                                     if(gapMenitNJ > MAKS_TUNGGU_MENIT){
-                                                        long tungguMenitNJ = Math.round(45 + 900.0 / gapMenitNJ); // rumus kontinu, menyebar 45-60 menit
+                                                        long tungguMenitNJ = hitungTungguMenit(gapMenitNJ); // rumus kontinu, menyebar (MAKS-15) s/d MAKS menit
                                                         // dikurangi variasi detik supaya hasilnya tidak berpola (detik tidak selalu sama dgn diterima)
                                                         datajam = dateFormat.format(new Date(dateFormat.parse(waktuDiterimaNG).getTime() - tungguMenitNJ * 60 * 1000L + jitterDetik(rs.getString("no_rawat"),"3",0,59) * 1000L));
                                                     } else {
@@ -934,7 +951,7 @@ public class frmUtama extends javax.swing.JFrame {
                                                     // fallback ke rumus jam_reg bila belum ada data antrian (mis. registrasi sebelum fitur ini aktif)
                                                     datajam1NJ = !jamAmbilAntriNJ.equals("")? jamAmbilAntriNJ : (jamRegNJ.equals("")?"":dateFormat.format(new Date(dateFormat.parse(jamRegNJ).getTime() - (5 + modulus2NJ) * 60 * 1000L)));
                                                     datajam2NJ = !jamPanggilAntriNJ.equals("")? jamPanggilAntriNJ : jamRegNJ;
-                                                    // mode 3: taskid 1 & 2 tidak boleh lebih dari 60 menit sebelum taskid 4 (diterima)
+                                                    // mode 3: taskid 1 & 2 tidak boleh lebih dari MAKS_TUNGGU_MENIT sebelum taskid 4 (diterima)
                                                     if(modeTaskid==3){
                                                         long batasAwalNJ = dateFormat.parse(waktuDiterimaNG).getTime() - MAKS_TUNGGU_MENIT * 60 * 1000L;
                                                         // digeser maju beberapa detik (bervariasi) supaya tidak persis kelipatan menit dari diterima
@@ -1116,7 +1133,8 @@ public class frmUtama extends javax.swing.JFrame {
                                                 }
                                             }
 
-                                            noresep=Sequel.cariIsi("select resep_obat.no_resep from resep_obat where resep_obat.no_rawat=?",rs.getString("no_rawat"));
+                                            // [juli] farmasi/add berhenti setelah taskid 6 terkirim (dulu dikirim ulang tiap siklus)
+                                            noresep=taskIdTerkirimNonJKN.contains("6")?"":Sequel.cariIsi("select resep_obat.no_resep from resep_obat where resep_obat.no_rawat=?",rs.getString("no_rawat"));
                                             if(!noresep.equals("")){
                                                 try {     
                                                     log("Menjalankan WS tambah antrian farmasi Mobile JKN Pasien Non BPJS/BPS Onsite\n");
@@ -1130,7 +1148,7 @@ public class frmUtama extends javax.swing.JFrame {
                                                     requestJson ="{" +
                                                                      "\"kodebooking\": \""+rs.getString("no_rawat")+"\"," +
                                                                      "\"jenisresep\": \""+(Sequel.cariInteger("select count(resep_dokter_racikan.no_resep) from resep_dokter_racikan where resep_dokter_racikan.no_resep=?",noresep)>0?"Racikan":"Non Racikan")+"\"," +
-                                                                     "\"nomorantrean\": "+Integer.parseInt(StringUtils.right(noresep,4))+"," +
+                                                                     "\"nomorantrean\": "+Integer.parseInt(kanan(noresep,4))+"," +
                                                                      "\"keterangan\": \"Resep dibuat secara elektronik di poli\"" +
                                                                   "}";
                                                                                                         requestEntity = new HttpEntity(requestJson,headers);
@@ -1382,8 +1400,53 @@ public class frmUtama extends javax.swing.JFrame {
         return min + (h % rentang);
     }
 
+    /**
+     * [juli] Lama tunggu poli (menit) yang dikirim bila jarak nyata dikirim->diterima melebihi MAKS_TUNGGU_MENIT.
+     * Kontinu dan menurun: gap = MAKS -> MAKS menit; gap makin besar -> mendekati MAKS-SEBAR menit.
+     * Dengan MAKS 60 rumusnya identik dengan versi lama (45 + 900/gap); kini MAKS 45 -> 30..45 menit.
+     */
+    private long hitungTungguMenit(long gapMenit) {
+        if(gapMenit <= 0){ return MAKS_TUNGGU_MENIT; }
+        long hasil = Math.round((MAKS_TUNGGU_MENIT - SEBAR_TUNGGU_MENIT) + (double) SEBAR_TUNGGU_MENIT * MAKS_TUNGGU_MENIT / gapMenit);
+        return Math.min(hasil, MAKS_TUNGGU_MENIT);
+    }
+
+    /** [juli] Daftar taskid yang sudah tercatat terkirim untuk satu no_rawat (snapshot sekali per pasien per siklus). */
+    private Set<String> ambilTaskIdTerkirim(String noRawat) {
+        Set<String> hasil = new HashSet<>();
+        try (PreparedStatement p = koneksi.prepareStatement("select taskid from referensi_mobilejkn_bpjs_taskid where no_rawat=?")) {
+            p.setString(1, noRawat);
+            try (ResultSet r = p.executeQuery()) {
+                while(r.next()) hasil.add(r.getString(1));
+            }
+        } catch(Exception ex){ System.out.println("Notif taskid: "+ex); }
+        return hasil;
+    }
+
+    /** [juli] Alur antrean tuntas: taskid 7 (obat diserahkan) atau 99 (batal) sudah terkirim -> tidak ada yang perlu dikirim lagi. */
+    private boolean alurSelesai(Set<String> taskId) {
+        return taskId.contains("7") || taskId.contains("99");
+    }
+
+    /** Pengganti StringUtils.right (commons-lang3 tidak ikut di pustaka Java 25). */
+    private static String kanan(String s, int n) {
+        if(s == null){ return ""; }
+        return s.length() <= n ? s : s.substring(s.length() - n);
+    }
+
+    // [juli] log tiap request/response ditampung JTextArea sepanjang hari (dikosongkan 01:01) -> bisa puluhan MB,
+    // memori membengkak & EDT lambat. Dibatasi: bila melewati BATAS_LOG karakter, bagian terlama dibuang.
+    private static final int BATAS_LOG = 400_000;
+    private static final int SISA_LOG = 300_000;
+
     private void log(String msg) {
-        SwingUtilities.invokeLater(() -> TeksArea.append(msg));
+        SwingUtilities.invokeLater(() -> {
+            TeksArea.append(msg);
+            int panjang = TeksArea.getDocument().getLength();
+            if(panjang > BATAS_LOG){
+                try { TeksArea.getDocument().remove(0, panjang - SISA_LOG); } catch(Exception ex){ }
+            }
+        });
     }
 
     private JsonNode kirimWS(String url, HttpEntity entity) throws Exception {

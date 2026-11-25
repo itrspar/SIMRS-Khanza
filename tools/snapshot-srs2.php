@@ -18,17 +18,21 @@ ini_set('memory_limit', '3G');
 chdir(dirname(__DIR__));
 date_default_timezone_set('Asia/Jakarta');
 $push = in_array('--push', $argv, true);
+$baru = in_array('--baru', $argv, true);   // komit AKAR tanpa induk (riwayat dimulai ulang); tidak pernah mengirim, push dilakukan manual setelah diperiksa
 $T = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'snapshot_srs2_'; $t0 = time();
 function sh($c) { return shell_exec($c); }
 
+if ($baru) { $parent = ''; echo "Mode --baru: komit akar tanpa induk (tidak dikirim).\n"; }
+else {
 echo "Mengambil srs2/master (dangkal)...\n";
 passthru('git fetch srs2 --depth=1 master 2>&1');
 $parent = trim((string)sh('git rev-parse refs/remotes/srs2/master 2>&1'));
 if (!preg_match('/^[0-9a-f]{40}$/', $parent)) { fwrite(STDERR, "srs2/master tidak ditemukan. Pastikan remote srs2 ada dan Anda sudah login GitHub.\n"); exit(2); }
 echo "Induk: " . substr($parent, 0, 9) . "\n";
+}
 
 // Di setiap folder setting/ HANYA database.xml yang disertakan; varian lain (database2.xml, database - Copy.xml, databasesrv*.xml, database.ini, dst) dikecualikan.
-$exclude = '#^_backup_|^bc2026|^video/|^[^/]+\.(jar|zip)$|^satu_sehat_kfa_master_detail\.sql$|^\.claude/|\.bak$|\.bak-[^/]*$|\.rar$|^output\.log$|^tools/laporan/|(^|/)setting/database(?!\.xml$)[^/]*$#';
+$exclude = '#^_backup_|^bc2026|^video/|^[^/]+\.(jar|zip)$|^satu_sehat_kfa_master_detail\.sql$|^\.claude/|\.bak$|\.bak-[^/]*$|\.rar$|^output\.log$|^tools/laporan/|(^|/)setting/database(?!\.xml$)[^/]*$|(^|/)setting/anjunganmandiri\.xml$|^_snapshot_|^_tahap[0-9]*/|^_keamanan_webapps/|^report/src/#';
 // webapps: hanya SATU folder (webapps/), kode + aset UI. 'webapps old/' dibuang. Data pengguna (unggahan foto/berkas pasien, cache, PDF, dst) dibuang.
 $exclude .= '';
 function webapps_ditolak($p) {
@@ -126,7 +130,7 @@ file_put_contents($T . 'list.txt', implode("\n", $list) . "\n");
 $shas = explode("\n", trim((string)sh('git hash-object -w --stdin-paths < ' . escapeshellarg($T . 'list.txt'))));
 if (count($shas) !== count($list)) { fwrite(STDERR, "Hash batch tidak cocok.\n"); exit(1); }
 
-$blank = 0; $entries = [];
+$blank = 0; $ipMask = 0; $entries = [];
 foreach ($list as $i => $p) {
     $sha = $shas[$i];
     if (isset($ganti_isi[$p])) { file_put_contents($T . 'ganti.tmp', $ganti_isi[$p]); $sha = trim((string)sh('git hash-object -w ' . escapeshellarg($T . 'ganti.tmp'))); }
@@ -142,6 +146,12 @@ foreach ($list as $i => $p) {
         $b = preg_replace('/(define\(\s*["\'][A-Za-z0-9_]+["\']\s*,\s*)(["\'])[^"\']*\2(\s*\))/', '$1""$3', $b);    // define('USERHYBRIDWEB', '...') dst
         $b = preg_replace('/(\$(?:keyRS|UrlWS)\s*=\s*)(["\'])[^"\']*\2/', '$1""', $b);                              // kunci & URL INA-CBG
         if ($b !== $s) { file_put_contents($T . 'blank.tmp', $b); $sha = trim((string)sh('git hash-object -w ' . escapeshellarg($T . 'blank.tmp'))); $blank++; }
+    }
+    // Alamat IP privat jaringan RS disamarkan (192.0.2.1 = rentang dokumentasi) pada berkas teks yang belum diubah di atas.
+    if ($sha === $shas[$i] && preg_match('#\.(java|php|py|md|bat|cmd|ps1|txt|xml|properties|sh|js|json|ini|form|jrxml|html?|iyem|yml|conf|css)$#i', $p) && !preg_match('#^lib/#', $p)) {
+        $s = (string)file_get_contents($p);
+        $b = preg_replace('/(?<![0-9.])(?:10\.[0-9]{1,3}|192\.168|172\.(?:1[6-9]|2[0-9]|3[01])|169\.254)\.[0-9]{1,3}\.[0-9]{1,3}(?![0-9])/', '192.0.2.1', $s, -1, $nIP);
+        if ($nIP > 0) { file_put_contents($T . 'blank.tmp', $b); $sha = trim((string)sh('git hash-object -w ' . escapeshellarg($T . 'blank.tmp'))); $ipMask++; }
     }
     $entries[] = "100644 $sha\t$p";
 }
@@ -170,9 +180,14 @@ if ($bocor) {
     foreach (array_slice($bocor, 0, 15) as $p) fwrite(STDERR, "  $p\n");
     fwrite(STDERR, "Tambahkan polanya ke bagian pengosongan di skrip ini atau ke daftar pengecualian.\n"); exit(3);
 }
+// Pemindaian pola: tidak boleh ada nilai kredensial MWL/Orthanc tertanam di kode (dulu admin/admin123 di DlgCariPermintaanRadiologi).
+file_put_contents($T . 'pola.txt', "(MWL_API_(USERNAME|PASSWORD)|MWLAPI(USERNAME|PASSWORD)|(USER|PASS)APIORTHANC)[^;]*= *[\"][^\"]{2,}[\"]\n");
+$ada = trim((string)sh('git grep -I -l -E -f ' . escapeshellarg($T . 'pola.txt') . ' ' . $tree . ' 2>&1'));
+if ($ada !== '') { fwrite(STDERR, "BERHENTI: kredensial MWL/Orthanc tertanam di kode, atau pemindai gagal:\n" . $ada . "\n"); exit(5); }
+echo "Pemindaian kredensial MWL/Orthanc di kode: bersih.\n";
 $msg = "Snapshot " . date('d M Y') . ": SIMRS Khanza juli (tanpa kredensial)\n\nDibuat oleh tools/snapshot-srs2.php. File setting/database*.xml dikosongkan nilainya.\n";
 file_put_contents($T . 'msg.txt', $msg);
-$commit = trim((string)sh('git commit-tree ' . $tree . ' -p ' . $parent . ' -F ' . escapeshellarg($T . 'msg.txt')));
+$commit = trim((string)sh('git commit-tree ' . $tree . ' ' . ($parent === '' ? '' : '-p ' . $parent . ' ') . '-F ' . escapeshellarg($T . 'msg.txt')));
 echo "Komit snapshot: " . substr($commit, 0, 9) . "  (" . (time() - $t0) . " detik)\n";
 sh('git branch -f snapshot-srs2 ' . $commit);
 echo "Branch lokal 'snapshot-srs2' menunjuk ke komit ini.\n";
