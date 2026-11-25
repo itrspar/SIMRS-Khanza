@@ -38,6 +38,7 @@ Java Swing (NetBeans/Ant) + MariaDB. Fork custom dari mas-elkhanza/SIMRS-Khanza.
 - Cari dulu dengan Grep/Glob di `src/<paket>/` yang relevan; jangan baca file form raksasa utuh (DlgReg, DlgKasirRalan, DlgIGD, DlgKamarInap, DlgUser) — baca per rentang baris.
 - Perubahan di modul bawaan → cek `CATATAN_CUSTOM_JULI.md` dan tanda `// [juli]` dulu agar custom tidak tertimpa.
 - Setiap perubahan: sebutkan file:baris, migrasi SQL yang dibutuhkan, dan cara uji di aplikasi.
+- Form/menu/tampilan baru atau hak akses baru → skill proyek **khanza-ui** (`.claude/skills/khanza-ui/`).
 - Skill yang dipakai: bug/error → **debug**; gangguan produksi → **incident-response**; sebelum rilis → **deploy-checklist** + `/code-review`; manual user/tutorial → **docs**/**docx**/**pptx**; laporan data → **xlsx**.
 
 ## Keamanan proyek ini
