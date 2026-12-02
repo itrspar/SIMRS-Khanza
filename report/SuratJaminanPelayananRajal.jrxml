@@ -21,6 +21,7 @@
 	<parameter name="emailrs" class="java.lang.String"/>
 	<parameter name="logo" class="java.io.InputStream"/>
 	<parameter name="finger" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select reg_periksa.no_reg,reg_periksa.no_rawat,reg_periksa.tgl_registrasi,reg_periksa.jam_reg, reg_periksa.kd_dokter,dokter.nm_dokter,reg_periksa.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.umur,poliklinik.nm_poli,
 reg_periksa.p_jawab,reg_periksa.almt_pj,reg_periksa.hubunganpj,reg_periksa.biaya_reg,
@@ -535,13 +536,13 @@ on reg_periksa.kd_dokter=dokter.kd_dokter and reg_periksa.no_rkm_medis=pasien.no
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="68" y="16" width="274" height="15" uuid="5843097a-4481-4efa-b502-7456f919b06c"/>
 				<textElement>
 					<font fontName="Tahoma" size="12" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="424" y="20" width="137" height="19" uuid="dc7328c1-9748-4342-bf11-fb4089fc1f77"/>
 				<textElement textAlignment="Left">

@@ -20,6 +20,7 @@
 	<parameter name="lokalis" class="java.io.InputStream"/>
 	<parameter name="masalah" class="java.lang.String"/>
 	<parameter name="finger" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString language="SQL">
 		<![CDATA[select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,if(pasien.jk='L','Laki-Laki','Perempuan') as jk,pasien.tgl_lahir,catatan_pengkajian_paska_operasi.tanggal,
                 catatan_pengkajian_paska_operasi.kd_dokter,catatan_pengkajian_paska_operasi.rawat_paska_operasi,catatan_pengkajian_paska_operasi.cairan,catatan_pengkajian_paska_operasi.antibiotika,
@@ -536,13 +537,13 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="81" y="7" width="274" height="26" uuid="35c2a010-5b92-4c4a-b36b-dc25bf59e43c"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="409" y="11" width="137" height="19" uuid="6f0683b7-9bcd-459c-9926-0f709967e176"/>
 				<textElement textAlignment="Left">

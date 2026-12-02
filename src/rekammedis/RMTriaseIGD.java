@@ -2839,6 +2839,7 @@ public final class RMTriaseIGD extends javax.swing.JDialog {
                               "</table>"+
                             "</html>"
                         );
+                        htmlContent=null;
                         
                         File g = new File("file2.css");            
                         BufferedWriter bg = new BufferedWriter(new FileWriter(g));
@@ -5393,6 +5394,7 @@ public final class RMTriaseIGD extends javax.swing.JDialog {
                                htmlContent.toString()+
                               "</table>"+
                             "</html>");
+                        htmlContent=null;
                     }
                 } catch (Exception e) {
                     System.out.println("Notifikasi : "+e);
@@ -5667,6 +5669,7 @@ public final class RMTriaseIGD extends javax.swing.JDialog {
                                htmlContent.toString()+
                               "</table>"+
                             "</html>");
+                        htmlContent=null;
                     }
                 } catch (Exception e) {
                     System.out.println("Notifikasi : "+e);

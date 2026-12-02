@@ -18,6 +18,7 @@
 	<parameter name="logo" class="java.io.InputStream"/>
 	<parameter name="finger" class="java.lang.String"/>
 	<parameter name="finger2" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.tgl_lahir,pasien.jk,timeout_sebelum_insisi.tanggal,
                     timeout_sebelum_insisi.sncn,timeout_sebelum_insisi.tindakan,timeout_sebelum_insisi.kd_dokter_bedah,dokterbedah.nm_dokter as dokterbedah,
@@ -816,13 +817,13 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="83" y="23" width="274" height="26" uuid="a0cdb7e7-d5d4-43b1-8055-f126859c8f30"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="413" y="27" width="137" height="19" uuid="8c14dcf4-d1e5-43cb-bdfd-7adff122ad46"/>
 				<textElement textAlignment="Left">

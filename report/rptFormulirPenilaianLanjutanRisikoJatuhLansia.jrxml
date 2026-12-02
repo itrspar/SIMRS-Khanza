@@ -17,6 +17,7 @@
 	<parameter name="emailrs" class="java.lang.String"/>
 	<parameter name="logo" class="java.io.InputStream"/>
 	<parameter name="finger" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.tgl_lahir,penilaian_lanjutan_resiko_jatuh_lansia.tanggal,
                     penilaian_lanjutan_resiko_jatuh_lansia.penilaian_jatuhmorse_skala1,penilaian_lanjutan_resiko_jatuh_lansia.penilaian_jatuhmorse_nilai1,
@@ -313,13 +314,13 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="81" y="27" width="274" height="26" uuid="c88b758e-bbe9-41d4-8200-17cc621d9006"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="409" y="31" width="137" height="19" uuid="39a025ff-e5b3-415a-8fcb-608d0cf43cfc"/>
 				<textElement textAlignment="Left">

@@ -176,7 +176,7 @@ public void MyReport(String reportName, String reportDirName, String judul, Stri
                 rs = ps.executeQuery();
                 JRResultSetDataSource rsdt = new JRResultSetDataSource(rs);
 
-                JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, parameters, rsdt);
+                JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, validasi.isiNamaPT(parameters), rsdt); // [juli] namapt otomatis
 
                 JasperViewer jasperViewer = new JasperViewer(jasperPrint, false);
                 jasperViewer.setTitle(judul);

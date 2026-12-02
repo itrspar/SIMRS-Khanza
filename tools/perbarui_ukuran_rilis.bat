@@ -11,13 +11,34 @@ set RILIS=%~1
 if "%RILIS%"=="" set RILIS=rilis_20261125
 if not exist "%RILIS%\khanza.jar" (echo %RILIS%\khanza.jar tidak ada. & pause & goto :eof)
 set N=0
-for /f %%A in ('dir /b /a-d "%RILIS%\lib\*.jar" 2^>nul ^| find /c /v ""') do set N=%%A
-for %%F in ("%RILIS%\khanza.jar") do set S=%%~zF
-> "%RILIS%\ukuran_jar.txt" (
-  echo %S%
-  echo %N%
+rem Rilis model pustaka bersama (tools\buat_rilis.bat): baris 3 ukuran_jar.txt = folder pustaka;
+rem baris itu dipertahankan dan jar dihitung di folder pustaka, bukan di %RILIS%\lib.
+set PUSTAKA=
+set X1=
+set X2=
+if not exist "%RILIS%\lib" if exist "%RILIS%\ukuran_jar.txt" < "%RILIS%\ukuran_jar.txt" (
+  set /p X1=
+  set /p X2=
+  set /p PUSTAKA=
 )
-echo %RILIS%: khanza.jar %S% byte, %N% jar di lib -^> dicatat di %RILIS%\ukuran_jar.txt
+if not defined PUSTAKA for /f %%A in ('dir /b /a-d "%RILIS%\lib\*.jar" 2^>nul ^| find /c /v ""') do set N=%%A
+if defined PUSTAKA for /f %%A in ('dir /b /a-d "%PUSTAKA%\*.jar" 2^>nul ^| find /c /v ""') do set N=%%A
+for %%F in ("%RILIS%\khanza.jar") do set S=%%~zF
+if defined PUSTAKA (
+  > "%RILIS%\ukuran_jar.txt" (
+    echo %S%
+    echo %N%
+    echo %PUSTAKA%
+  )
+) else (
+  > "%RILIS%\ukuran_jar.txt" (
+    echo %S%
+    echo %N%
+  )
+)
+set LOKASI=%RILIS%\lib
+if defined PUSTAKA set LOKASI=%PUSTAKA%
+echo %RILIS%: khanza.jar %S% byte, %N% jar di %LOKASI% -^> dicatat di %RILIS%\ukuran_jar.txt
 
 if not exist "jre25\bin\java.exe" (echo Folder jre25 tidak ada, ukuran JRE tidak dicatat. & pause & goto :eof)
 if exist "jre25\ukuran_jre.txt" del "jre25\ukuran_jre.txt"

@@ -65,6 +65,58 @@ dan sudah diuji pada kondisi modul tidak termuat.
 Subproyek (service, antrian, anjungan) **tidak** ikut paket ini dan masih build lama dengan driver
 5.1.47. Pengecualiannya `KhanzaHMSAnjunganMandiri`, yang sudah di-build 7 Nov dengan driver 8.4.
 
+### Pustaka bersama `pustaka\lib_XXXX` (sejak 27 Nov 2026, berlaku mulai rilis berikutnya)
+Sejak `rilis_20261124`, isi `lib\` setiap rilis identik (99 jar, md5 sama), sehingga setiap rilis
+membawa ±83 MB salinan yang sama. Mulai rilis berikutnya, **folder rilis hanya berisi `khanza.jar` +
+`ukuran_jar.txt`**. Jar library ada di satu folder bersama `pustaka\lib_XXXX\`, yang juga dipakai
+service `_baru` (SatuSehat, Mobile JKN, Aplicare).
+
+```
+pustaka\lib_20261124\      99 jar + daftar_md5.txt   (isi TIDAK PERNAH diubah)
+rilis_2026xxxx\khanza.jar   Class-Path -> ../pustaka/lib_20261124/...
+rilis_2026xxxx\ukuran_jar.txt   baris 1 ukuran jar, baris 2 jumlah jar pustaka, baris 3 pustaka\lib_20261124
+```
+
+**Aturan:** folder pustaka yang sudah di produksi tidak boleh diubah. Kalau library berubah
+(upgrade, tambah atau buang jar), buat pustaka **baru** (`lib_YYYYMMDD`). Rilis lama tetap memakai
+pustaka lamanya, jadi rollback lewat `RILIS_LAMA` tetap aman, dan PC yang sedang menyinkron tidak
+pernah memakai jar baru dengan lib setengah lama.
+
+**Langkah rilis (PC pengembang)**, sesudah Clean & Build:
+1. Hanya bila library berubah: `tools\buat_pustaka.bat lib_YYYYMMDD` (sumber `dist\lib`). Skrip
+   menolak menimpa pustaka yang sudah ada bila isinya berbeda.
+2. `tools\buat_rilis.bat rilis_YYYYMMDD lib_XXXX`: menyalin `dist\SIMRSKhanza.jar` menjadi
+   `rilis_YYYYMMDD\khanza.jar` dan mengarahkan Class-Path ke pustaka (urutan jar tidak diubah).
+   Setiap entri dicek: jar harus ada di pustaka dengan md5 sama seperti `dist\lib`. Kalau tidak,
+   skrip berhenti dan meminta pustaka baru. Skrip ini juga menulis `ukuran_jar.txt`, jadi
+   `perbarui_ukuran_rilis.bat` hanya perlu dijalankan bila `jre25` diganti (baris 3 tetap dipertahankan).
+3. Ubah `RILIS` / `RILIS_LAMA` di `Aplikasi_baru.bat`. Salin ke Nextcloud dengan urutan
+   **pustaka dulu, baru rilis + bat**. Kalau pustaka belum lengkap, bat otomatis menjalankan `RILIS_LAMA`.
+4. Jangan menjalankan rilis baru langsung dari `dist\` hasil `buat_rilis`: `dist\SIMRSKhanza.jar`
+   tetap memakai `dist\lib` seperti biasa, jadi Run di NetBeans tidak berubah.
+
+**Peluncur:**
+- `Aplikasi_baru.bat :cek`: bila `ukuran_jar.txt` punya baris 3, jar dihitung di folder pustaka itu.
+  Tanpa baris 3 berarti rilis model lama yang membawa `lib\` sendiri (`rilis_20261126` dan sebelumnya
+  tetap jalan).
+- Service `_baru`: `DAFTAR_LIB=pustaka\lib_20261124 rilis_20261126\lib rilis_20261125b\lib rilis_20261112\lib`.
+  Yang dipakai adalah folder pertama yang berisi ke-18 jar. Setelah pustaka ada di produksi,
+  service tidak lagi bergantung pada `rilis_20261112`.
+- `AntrianLoket2_baru.bat` **belum** pindah. `KhanzaAntrianLoket2.jar` masih memakai set lib lama
+  (177 entri Class-Path, 112 di antaranya tidak ada di pustaka 99 jar), jadi tetap memakai
+  `rilis_20261107\lib`. Antrian baru bisa pindah setelah dibuild ulang dengan lib dari pustaka.
+
+**Uji 27 Nov 2026 (salinan di folder scratch, jar dan lib dari `rilis_20261126` produksi):**
+- `CekPustaka` (URLClassLoader, jre25 produksi): rilis baru membaca 95 jar + 4 tanpa .class, persis
+  sama dengan jar asli. Kelas utama, Spring, dan Jasper termuat. Kalau pustaka dihapus, kelas gagal dimuat.
+- Isi jar selain manifest identik: 59.000 entri, CRC sama.
+- `Aplikasi_baru.bat`: lengkap → rilis baru; 1 jar pustaka hilang, pustaka belum ada, atau khanza.jar
+  belum tersinkron → `RILIS_LAMA` (model lama dengan `lib\`).
+- Service SatuSehat dan Mobile JKN: pustaka ada → `pustaka\lib_20261124`; pustaka hilang →
+  `rilis_20261126\lib`; semuanya hilang → pesan "Belum ada".
+- Penolakan pustaka berubah (`buat_pustaka`) dan rilis dengan lib berbeda (`buat_rilis`) berhasil.
+- Aplikasi sungguhan (login, laporan) **belum** dijalankan dengan model ini; uji di satu PC sebelum dipakai semua.
+
 ---
 
 ## 2. Keamanan (Security Self-Assessment BPJS)

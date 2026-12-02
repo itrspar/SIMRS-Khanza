@@ -6868,13 +6868,16 @@ private String generateReportResepRalan(String noRawat) {
     }
     
     /**
-     * Cek apakah ada Surat Kontrol BPJS (via SEP milik no_rawat ini)
+     * Cek apakah kunjungan ini (SEP no_rawat ini) memakai Surat Kontrol BPJS:
+     * bridging_sep.noskdp cocok dengan bridging_surat_kontrol_bpjs.no_surat.
+     * (Surat kontrol dipakai di kunjungan berikutnya, jadi dicari dari noskdp SEP saat ini.)
      */
     private boolean checkSurkonExists(String noRawat) {
         try {
             String result = Sequel.cariIsi(
-                "select count(*) from bridging_surat_kontrol_bpjs inner join bridging_sep " +
-                "on bridging_surat_kontrol_bpjs.no_sep=bridging_sep.no_sep where bridging_sep.no_rawat=?",
+                "select count(*) from bridging_sep inner join bridging_surat_kontrol_bpjs " +
+                "on bridging_sep.noskdp=bridging_surat_kontrol_bpjs.no_surat " +
+                "where bridging_sep.no_rawat=? and bridging_sep.noskdp<>''",
                 noRawat
             );
             return result != null && !result.equals("0");
@@ -6885,14 +6888,15 @@ private String generateReportResepRalan(String noRawat) {
     }
 
     /**
-    * Generate Report Surat Kontrol BPJS (surat terbaru milik SEP no_rawat ini)
+    * Generate Report Surat Kontrol BPJS yang dipakai SEP no_rawat ini
+    * (bridging_sep.noskdp = bridging_surat_kontrol_bpjs.no_surat)
     */
     private String generateReportSurkon(String noRawat) {
         try {
             String noSurat = Sequel.cariIsi(
-                "select bridging_surat_kontrol_bpjs.no_surat from bridging_surat_kontrol_bpjs " +
-                "inner join bridging_sep on bridging_surat_kontrol_bpjs.no_sep=bridging_sep.no_sep " +
-                "where bridging_sep.no_rawat=? order by bridging_surat_kontrol_bpjs.tgl_surat desc limit 1",
+                "select bridging_surat_kontrol_bpjs.no_surat from bridging_sep " +
+                "inner join bridging_surat_kontrol_bpjs on bridging_sep.noskdp=bridging_surat_kontrol_bpjs.no_surat " +
+                "where bridging_sep.no_rawat=? and bridging_sep.noskdp<>'' limit 1",
                 noRawat
             );
             if (noSurat == null || noSurat.trim().isEmpty()) {
@@ -7701,7 +7705,7 @@ private String generateReportResepRalan(String noRawat) {
         JRResultSetDataSource dataSource = new JRResultSetDataSource(rs);
 
         // Fill report dengan datasource dari query kita
-        JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, param, dataSource);
+        JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, fungsi.validasi.isiNamaPT(param), dataSource); // [juli] namapt otomatis
 
         // Tutup resources
         rs.close();
@@ -7736,7 +7740,7 @@ private String generateReportResepRalan(String noRawat) {
 
         // ===== PENTING: Fill report dengan KONEKSI, bukan DataSource =====
         // Jasper akan execute query internal yang ada di .jasper file
-        JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, param, koneksi);
+        JasperPrint jasperPrint = JasperFillManager.fillReport(jasperReport, fungsi.validasi.isiNamaPT(param), koneksi); // [juli] namapt otomatis
         // ==================================================================
 
         // Export ke PDF

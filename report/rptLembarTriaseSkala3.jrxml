@@ -46,6 +46,7 @@
 	<parameter name="tandavital" class="java.lang.String"/>
 	<parameter name="catatan" class="java.lang.String"/>
 	<parameter name="tempatlahir" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select * from temporary]]>
 	</queryString>
@@ -550,13 +551,13 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="81" y="27" width="274" height="26" uuid="9c90655e-a1b3-4a31-b194-fa0dcd582fb0"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="409" y="31" width="137" height="19" uuid="df0e1e13-c4c1-44c0-b221-b2168042a24e"/>
 				<textElement textAlignment="Left">

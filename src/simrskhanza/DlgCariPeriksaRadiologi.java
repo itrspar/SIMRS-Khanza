@@ -2708,6 +2708,7 @@ private void tbDokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                   "</table>"+
                                 "</html>"
                             );
+                            htmlContent=null;
                         } catch (Exception e) {
                             System.out.println("Notif : "+e);
                         } finally{

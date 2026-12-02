@@ -1,5 +1,8 @@
 @echo off
 rem Menjalankan SIMRS versi rilis terbaru.
+rem   rilis_20261202 : port upstream 28-29 Nov (alergi_pasien, PCRA/ICRA Risiko Infeksi), perbaikan petugas user sebelumnya/kosong di Rawat Jalan/Inap; model pustaka (lib dari pustaka\lib_20261124) (2 Des 2026), jre25
+rem   rilis_20261130b: perbaikan Kasir Ralan tidak bisa dibuka (NPE menu) dari 20261130 (30 Nov 2026), jre25
+rem   rilis_20261130 : port upstream 27 Nov (MESO, PCRA), report kop PT (namapt), Partograf Java baru, masalah/rencana keperawatan IGD (30 Nov 2026), jre25
 rem   rilis_20261125b: Lembar Jadwal Pemberian Obat - Jml/hr frekuensi + prn, Tidak Diberikan, petugas hanya di jam ada obat, kelengkapan isian, Copy ke CPPT (25 Nov 2026 sore), jre25
 rem   rilis_20261125 : Profil Ringkas isi otomatis, Lembar Jadwal Pemberian Obat, cari kolom hak akses Setup User, Riwayat Lab dan Radiologi dioptimasi (25 Nov 2026), jre25 - cadangan 1
 rem   rilis_20261124 : port upstream 17+20 Nov (Spirometri, USG, Profil Ringkas, Medis Gigi), RME SATUSEHAT di dalam aplikasi, marking pintar (24 Nov 2026), jre25 - cadangan 1
@@ -8,6 +11,9 @@ rem   rilis_20261110 : tahap 4 keamanan - Java 17 (folder jre17) + Spring 7 (10 
 rem Setting, report, dan berkas lain tetap dari folder ini.
 rem Folder rilis dianggap lengkap bila jumlah jar di lib\ dan ukuran khanza.jar sama dengan isi
 rem berkas ukuran_jar.txt di folder rilis itu (baris 1 = ukuran byte, baris 2 = jumlah jar).
+rem Rilis model baru (tools\buat_rilis.bat) TIDAK membawa lib\: baris 3 ukuran_jar.txt menyebut
+rem folder pustaka bersama (mis. pustaka\lib_20261124) yang jumlah jar-nya diperiksa, dan
+rem Class-Path khanza.jar menunjuk ke ..\pustaka\lib_XXXX\. Isi folder pustaka tidak pernah diubah.
 rem Folder jre25 dianggap lengkap bila jumlah berkas dan ukuran lib\modules sama dengan
 rem jre25\ukuran_jre.txt (baris 1 = jumlah berkas, baris 2 = ukuran lib\modules).
 rem SETELAH MENGGANTI khanza.jar / lib / jre25: jalankan tools\perbarui_ukuran_rilis.bat di PC pengembang.
@@ -18,9 +24,9 @@ rem Shortcut harus "Run: Normal". Bila "Minimized", jendela SIMRS ikut tersembun
 rem shortcut lama diperbaiki otomatis oleh :perbaiki_shortcut.
 cd /d "%~dp0"
 
-set RILIS=rilis_20261125b
+set RILIS=rilis_20261202
 set JRE=jre25
-set RILIS_LAMA=rilis_20261125
+set RILIS_LAMA=rilis_20261130b
 set RILIS_JRE17=rilis_20261110
 
 rem Memori sama dengan Aplikasi.bat produksi (heap maks 3 GB).
@@ -103,12 +109,21 @@ set N=0
 set S=0
 set HARUS_S=?
 set HARUS_N=?
+set PUSTAKA=
 if not exist "%~1\ukuran_jar.txt" goto :eof
 < "%~1\ukuran_jar.txt" (
   set /p HARUS_S=
   set /p HARUS_N=
+  set /p PUSTAKA=
+)
+rem [juli] baris 3 ukuran_jar.txt = folder pustaka bersama (rilis tanpa lib\, dibuat tools\buat_rilis.bat);
+rem tanpa baris 3 = rilis model lama yang membawa lib\ sendiri.
+if defined PUSTAKA (
+  if exist "%PUSTAKA%" for /f %%A in ('dir /b /a-d "%PUSTAKA%\*.jar" 2^>nul ^| find /c /v ""') do set N=%%A
+  goto :cek_jar
 )
 if exist "%~1\lib" for /f %%A in ('dir /b /a-d "%~1\lib\*.jar" 2^>nul ^| find /c /v ""') do set N=%%A
+:cek_jar
 if exist "%~1\khanza.jar" for %%F in ("%~1\khanza.jar") do set S=%%~zF
 if "%N%"=="%HARUS_N%" if "%S%"=="%HARUS_S%" set LENGKAP=1
 goto :eof

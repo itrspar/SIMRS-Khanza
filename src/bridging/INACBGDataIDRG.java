@@ -7701,6 +7701,8 @@ public class INACBGDataIDRG extends javax.swing.JDialog {
             saveTarifData();
             this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
             tombolinacbg();
+            // [juli] klaim sudah ada di E-Klaim -> segarkan status Encounter SatuSehat (background)
+            new Thread(() -> satusehatEncounterSet()).start();
         }
     }//GEN-LAST:event_BtnGrouperIDRGActionPerformed
 
@@ -12842,6 +12844,14 @@ private void hitungLamaRawat() {
         if (Tsep.getText().trim().isEmpty() || no_rawat.getText().trim().isEmpty()) {
             lblStatusEncounter.setText("Encounter: SEP / No.Rawat kosong");
             lblStatusEncounter.setForeground(new java.awt.Color(180, 0, 0));
+            return;
+        }
+
+        // [juli] E-Klaim menolak (E2004 "Nomor SEP tidak ditemukan") bila klaim belum dibuat
+        // lewat new_claim. Saat form baru dibuka klaim sering belum ada -> lewati, jangan kirim.
+        if (Sequel.cariInteger("select count(no_sep) from inacbg_klaim_baru where no_sep=?", Tsep.getText().trim()) == 0) {
+            lblStatusEncounter.setText("Encounter: menunggu klaim baru dibuat (Grouper iDRG)");
+            lblStatusEncounter.setForeground(new java.awt.Color(204, 102, 0));
             return;
         }
 

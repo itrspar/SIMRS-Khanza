@@ -4,9 +4,13 @@
 # sehingga unit tidak perlu menyinkron salinan lib kedua (~214 MB).
 # Lalu mencatat ukuran jar & jumlah jar lib ke ukuran_jar.txt untuk cek kelengkapan
 # di AntrianLoket2_baru.bat.
+#
+# MODEL PUSTAKA (1 Des 2026): bila -RilisLib berbentuk lib_XXXX (folder pustaka\lib_XXXX),
+# jar disalin APA ADANYA (Class-Path manifest tidak dipakai; AntrianLoket2_baru.bat menjalankan
+# jre25 dengan -cp ke 8 jar pustaka). ukuran_jar.txt = ukuran jar, jumlah jar wajib, pustaka\lib_XXXX.
 param(
-    [Parameter(Mandatory = $true)][string]$Rilis,      # mis. rilis_antrian_20261109
-    [Parameter(Mandatory = $true)][string]$RilisLib    # mis. rilis_20261107
+    [Parameter(Mandatory = $true)][string]$Rilis,      # mis. rilis_antrian_20261201
+    [Parameter(Mandatory = $true)][string]$RilisLib    # mis. lib_20261124 (pustaka) atau rilis_20261107 (model lama)
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
@@ -14,6 +18,25 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $root   = Split-Path -Parent $PSScriptRoot
 $sumber = Join-Path $root 'KhanzaAntrianLoket2\dist\KhanzaAntrianLoket2.jar'
+
+if ($RilisLib -match '^lib_[0-9A-Za-z_]+$') {
+    # jar yang dibutuhkan antrean (harus sama dengan PUSTAKA di AntrianLoket2_baru.bat)
+    $wajib = 'commons-codec-1.22.0','mysql-connector-j-8.4.0','UsuLibrary','TimingFramework-1.0','KhanzaSecurity16bit','calendar-src','jl1.0','flatlaf-3.7.2'
+    $pus = Join-Path $root "pustaka\$RilisLib"
+    if (-not (Test-Path -LiteralPath $sumber)) { throw "Belum ada hasil build: $sumber" }
+    $hilang = @($wajib | Where-Object { -not (Test-Path -LiteralPath (Join-Path $pus "$_.jar")) })
+    if ($hilang.Count -gt 0) { throw "Jar berikut tidak ada di pustaka\$RilisLib : $($hilang -join ', ') (ubah PUSTAKA di bat dan di skrip ini)" }
+    $folder = Join-Path $root $Rilis
+    if (Test-Path -LiteralPath (Join-Path $folder 'KhanzaAntrianLoket2.jar')) { throw "$Rilis sudah ada: pakai nama rilis baru (folder rilis tidak ditimpa)." }
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $tujuan = Join-Path $folder 'KhanzaAntrianLoket2.jar'
+    Copy-Item -LiteralPath $sumber -Destination $tujuan
+    $ukuran = (Get-Item -LiteralPath $tujuan).Length
+    Set-Content -LiteralPath (Join-Path $folder 'ukuran_jar.txt') -Value @("$ukuran", "$($wajib.Count)", "pustaka\$RilisLib") -Encoding ASCII
+    Write-Host "$Rilis\KhanzaAntrianLoket2.jar : $ukuran byte, memakai pustaka\$RilisLib ($($wajib.Count) jar)."
+    Write-Host "Ubah RILIS / PUSTAKA_DIR di AntrianLoket2_baru.bat bila namanya berbeda."
+    exit 0
+}
 $folder = Join-Path $root $Rilis
 $lib    = Join-Path $root "$RilisLib\lib"
 $tujuan = Join-Path $folder 'KhanzaAntrianLoket2.jar'

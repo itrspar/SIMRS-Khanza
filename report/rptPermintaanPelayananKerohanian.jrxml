@@ -17,6 +17,7 @@
 	<parameter name="logo" class="java.io.InputStream"/>
 	<parameter name="penyakit" class="java.lang.String"/>
 	<parameter name="finger" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select suratsakitpihak2.no_surat,DATE_FORMAT(suratsakitpihak2.tanggalawal,'%d-%m-%Y')as tanggalawal,DATE_FORMAT(suratsakitpihak2.tanggalakhir,'%d-%m-%Y')as 
 tanggalakhir,suratsakitpihak2.lamasakit,suratsakitpihak2.nama2,
@@ -558,13 +559,13 @@ and suratsakitpihak2.no_rawat=reg_periksa.no_rawat and pasien.kd_kec=kecamatan.k
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="81" y="25" width="274" height="26" uuid="a83df2a8-32a5-4f05-998d-615049bdf640"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="409" y="29" width="137" height="19" uuid="669191fa-e75e-450b-a232-cfc63ddc1aca"/>
 				<textElement textAlignment="Left">

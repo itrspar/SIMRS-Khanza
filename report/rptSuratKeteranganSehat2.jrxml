@@ -19,6 +19,7 @@
 	<parameter name="finger" class="java.lang.String"/>
 	<parameter name="noijinpraktek" class="java.lang.String"/>
 	<parameter name="tglsrt" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[]]>
 	</queryString>
@@ -300,13 +301,13 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="81" y="27" width="274" height="26" uuid="39459d2e-74f6-49c3-beaf-840da3122eb7"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="409" y="31" width="137" height="19" uuid="f9f61e8a-98e6-427d-baa7-85eebb5e3934"/>
 				<textElement textAlignment="Left">

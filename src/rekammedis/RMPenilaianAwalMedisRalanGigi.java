@@ -188,7 +188,7 @@ public final class RMPenilaianAwalMedisRalanGigi extends javax.swing.JDialog {
         RPS.setDocument(new batasInput((int)500).getKata(RPS));
         RPD.setDocument(new batasInput((int)500).getKata(RPD));
         RPO.setDocument(new batasInput((int)500).getKata(RPO));
-        Alergi.setDocument(new batasInput((int)100).getKata(Alergi));
+        Alergi.setDocument(new batasInput((int)80).getKata(Alergi));
         RiwayatKeluarga.setDocument(new batasInput((int)300).getKata(RiwayatKeluarga));
         Hubungan.setDocument(new batasInput((int)30).getKata(Hubungan));
         KetGigi.setDocument(new batasInput((int)100).getKata(KetGigi));
@@ -588,7 +588,7 @@ public final class RMPenilaianAwalMedisRalanGigi extends javax.swing.JDialog {
         jLabelTgl.setBounds(378, 40, 52, 23);
 
         Tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-11-2026 08:36:13" }));
+        Tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "22-11-2026 16:42:16" }));
         Tanggal.setDisplayFormat("dd-MM-yyyy HH:mm:ss");
         Tanggal.setName("Tanggal"); // NOI18N
         FormInput.add(Tanggal);
@@ -1249,7 +1249,7 @@ public final class RMPenilaianAwalMedisRalanGigi extends javax.swing.JDialog {
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-11-2026" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "22-11-2026" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setPreferredSize(new java.awt.Dimension(90, 23));
@@ -1262,7 +1262,7 @@ public final class RMPenilaianAwalMedisRalanGigi extends javax.swing.JDialog {
         panelGlass9.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-11-2026" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "22-11-2026" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setPreferredSize(new java.awt.Dimension(90, 23));
@@ -1605,6 +1605,7 @@ public final class RMPenilaianAwalMedisRalanGigi extends javax.swing.JDialog {
                       "</table>"+
                     "</html>"
                 );
+                htmlContent=null;
 
                 File g = new File("file2.css");
                 BufferedWriter bg = new BufferedWriter(new FileWriter(g));
@@ -1774,6 +1775,7 @@ public final class RMPenilaianAwalMedisRalanGigi extends javax.swing.JDialog {
             } catch (java.lang.NullPointerException e) {
             }
             if((evt.getClickCount()==2)&&(tbObat.getSelectedColumn()==0)){
+                getData();
                 TabRawat.setSelectedIndex(0);
             }
         }
@@ -2284,8 +2286,9 @@ public final class RMPenilaianAwalMedisRalanGigi extends javax.swing.JDialog {
     private void isRawat() {
         try {
             ps=koneksi.prepareStatement(
-                    "select reg_periksa.no_rkm_medis,pasien.nm_pasien,if(pasien.jk='L','Laki-Laki','Perempuan') as jk,pasien.tgl_lahir,reg_periksa.tgl_registrasi,reg_periksa.jam_reg "+
-                    "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis where reg_periksa.no_rawat=?");
+                "select reg_periksa.no_rkm_medis,pasien.nm_pasien,if(pasien.jk='L','Laki-Laki','Perempuan') as jk,pasien.tgl_lahir,reg_periksa.tgl_registrasi,reg_periksa.jam_reg,alergi_pasien.alergi "+
+                "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis left join alergi_pasien on alergi_pasien.no_rkm_medis=pasien.no_rkm_medis where reg_periksa.no_rawat=?"
+            );
             try {
                 ps.setString(1,TNoRw.getText());
                 rs=ps.executeQuery();
@@ -2295,6 +2298,7 @@ public final class RMPenilaianAwalMedisRalanGigi extends javax.swing.JDialog {
                     TPasien.setText(rs.getString("nm_pasien"));
                     Jk.setText(rs.getString("jk"));
                     TglLahir.setText(rs.getString("tgl_lahir"));
+                    Alergi.setText(rs.getString("alergi"));
                     TanggalRegistrasi.setText(rs.getString("tgl_registrasi")+" "+rs.getString("jam_reg"));
                 }
             } catch (Exception e) {
@@ -2348,6 +2352,9 @@ public final class RMPenilaianAwalMedisRalanGigi extends javax.swing.JDialog {
                 GigiAnomali.getSelectedItem().toString(),KetGigiAnomali.getText(),Diastema.getSelectedItem().toString(),KetDiastema.getText(),LainLain.getText(),DataPenunjang.getText(),
                 Diagnosa.getText(),MasalahKeperawatan.getText(),Terapi.getText()
             })==true){
+                if(!Alergi.getText().equals("")){
+                    Sequel.menyimpan2("alergi_pasien","?,?",2,new String[]{TNoRM.getText(),Alergi.getText()},"no_rkm_medis=?","alergi=?",2,new String[]{Alergi.getText(),TNoRM.getText()});
+                }
                 tabMode.addRow(new Object[]{
                     TNoRw.getText(),TNoRM.getText(),TPasien.getText(),TglLahir.getText(),Jk.getText(),KdDokter.getText(),NmDokter.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Tanggal.getSelectedItem().toString().substring(11,19),
                     Anamnesis.getSelectedItem().toString(),Hubungan.getText(),KeluhanUtama.getText(),RPS.getText(),RPD.getText(),RPO.getText(),Alergi.getText(),RiwayatKeluarga.getText(),Occlusi.getSelectedItem().toString(),
@@ -2377,6 +2384,9 @@ public final class RMPenilaianAwalMedisRalanGigi extends javax.swing.JDialog {
                 TNoRw.getText(),Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+Tanggal.getSelectedItem().toString().substring(11,19),KdDokter.getText(),Anamnesis.getSelectedItem().toString(),Hubungan.getText(),KeluhanUtama.getText(),RPS.getText(),RPD.getText(),RPO.getText(),Alergi.getText(),RiwayatKeluarga.getText(),Occlusi.getSelectedItem().toString(),TorusPalatinus.getSelectedItem().toString(),TorusMandibularis.getSelectedItem().toString(),
                 Supernumerary.getSelectedItem().toString(),KetSupernumerary.getText(),GigiAnomali.getSelectedItem().toString(),KetGigiAnomali.getText(),Diastema.getSelectedItem().toString(),KetDiastema.getText(),LainLain.getText(),DataPenunjang.getText(),Diagnosa.getText(),MasalahKeperawatan.getText(),Terapi.getText(),tbObat.getValueAt(tbObat.getSelectedRow(),0).toString()
             })==true){
+                if(!Alergi.getText().equals("")){
+                    Sequel.menyimpan2("alergi_pasien","?,?",2,new String[]{TNoRM.getText(),Alergi.getText()},"no_rkm_medis=?","alergi=?",2,new String[]{Alergi.getText(),TNoRM.getText()});
+                }
                 tbObat.setValueAt(TNoRw.getText(),tbObat.getSelectedRow(),0);
                 tbObat.setValueAt(TNoRM.getText(),tbObat.getSelectedRow(),1);
                 tbObat.setValueAt(TPasien.getText(),tbObat.getSelectedRow(),2);

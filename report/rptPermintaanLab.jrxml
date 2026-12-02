@@ -27,6 +27,7 @@
 	<parameter name="finger" class="java.lang.String"/>
 	<parameter name="informasitambahan" class="java.lang.String"/>
 	<parameter name="diagnosa" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select no, temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8, temp9, temp10, temp11, temp12, temp13, temp14, temp15, temp16 from temporary_permintaan_lab order by no asc]]>
 	</queryString>
@@ -484,13 +485,13 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="70" y="33" width="274" height="26" uuid="d3169f2f-b0fa-4b44-b327-d9cc95c1a4c1"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 		</band>
 	</title>
 	<detail>

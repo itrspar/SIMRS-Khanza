@@ -77,6 +77,24 @@ public final class validasi {
     private PreparedStatement ps;
     private ResultSet rs;
     private File file;
+
+    // [juli] Parameter "namapt" (setting.nama_pt) diisi otomatis untuk semua report,
+    // agar nama PT di kop report ikut Setting Aplikasi (mitigasi ganti nama PT).
+    // Nilai yang sudah dikirim pemanggil tidak ditimpa.
+    @SuppressWarnings("unchecked")
+    public static Map isiNamaPT(Map parameters){
+        if(parameters!=null&&parameters.get("namapt")==null){
+            try (PreparedStatement psnamapt=koneksiDB.condb().prepareStatement("select setting.nama_pt from setting limit 1");
+                 ResultSet rsnamapt=psnamapt.executeQuery()) {
+                if(rsnamapt.next()){
+                    parameters.put("namapt",rsnamapt.getString(1));
+                }
+            } catch (Exception e) {
+                System.out.println("Notif namapt : "+e);
+            }
+        }
+        return parameters;
+    }
     private boolean status=true;
     private final Calendar now = Calendar.getInstance();
     private final int year=(now.get(Calendar.YEAR));
@@ -685,7 +703,7 @@ public final class validasi {
                     String outputPdfPath = tmpPDFDir + File.separator + FileName + ".pdf";
                     String inputJasperPath = "./" + reportDirName + "/" + reportName;
 
-                    JasperPrint jasperPrint = JasperFillManager.fillReport(inputJasperPath, parameters, connect);
+                    JasperPrint jasperPrint = JasperFillManager.fillReport(inputJasperPath, isiNamaPT(parameters), connect);
                     JasperExportManager.exportReportToPdfFile(jasperPrint, outputPdfPath);
 
                     // Buka file PDF yang dihasilkan
@@ -734,7 +752,7 @@ public final class validasi {
 
                 ResultSet rs = ps.executeQuery();
                 JRResultSetDataSource rsdt = new JRResultSetDataSource(rs);
-                JasperPrint jasperPrint = JasperFillManager.fillReport(inputJasperPath, parameters, rsdt);
+                JasperPrint jasperPrint = JasperFillManager.fillReport(inputJasperPath, isiNamaPT(parameters), rsdt);
                 JasperExportManager.exportReportToPdfFile(jasperPrint, outputPdfPath);
 
             } catch (Exception rptexcpt) {
@@ -775,7 +793,7 @@ public final class validasi {
                 try {
                     
                     String namafile="./"+reportDirName+"/"+reportName;
-                    JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, parameters, connect);
+                    JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, isiNamaPT(parameters), connect);
                     
                     JasperViewer jasperViewer = new JasperViewer(jasperPrint, false);
                     jasperViewer.setTitle(judul);
@@ -821,7 +839,7 @@ public final class validasi {
                 try {
                     File f = new File("./"+reportDirName+"/"+reportName.replaceAll("jasper","pdf")); 
                     String namafile="./"+reportDirName+"/"+reportName;
-                    JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, parameters, connect);
+                    JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, isiNamaPT(parameters), connect);
                     JasperExportManager.exportReportToPdfFile(jasperPrint,"./"+reportDirName+"/"+reportName.replaceAll("jasper","pdf"));
                     Desktop.getDesktop().open(f);
                 } catch (Exception rptexcpt) {
@@ -861,7 +879,7 @@ public final class validasi {
                 try {
                     File f = new File("./"+reportDirName+"/"+reportName.replaceAll("jasper","pdf")); 
                     String namafile="./"+reportDirName+"/"+reportName;
-                    JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, parameters, connect);
+                    JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, isiNamaPT(parameters), connect);
                     JasperExportManager.exportReportToPdfFile(jasperPrint,"./"+reportDirName+"/"+reportName.replaceAll("jasper","pdf"));
                 } catch (Exception rptexcpt) {
                     System.out.println("Report Can't view because : " + rptexcpt);
@@ -900,7 +918,7 @@ public final class validasi {
                 try {
                     
                     String namafile="./"+reportDirName+"/"+reportName;
-                    JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, parameters, connect);
+                    JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, isiNamaPT(parameters), connect);
                     
                     JasperViewer jasperViewer = new JasperViewer(jasperPrint, false);
                     jasperViewer.setTitle(judul);
@@ -947,7 +965,7 @@ public final class validasi {
                 rs=ps.executeQuery();
                 JRResultSetDataSource rsdt = new JRResultSetDataSource(rs);
                 
-                JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, parameters,rsdt);
+                JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, isiNamaPT(parameters),rsdt);
 
                 JasperViewer jasperViewer = new JasperViewer(jasperPrint, false);
                 jasperViewer.setTitle(judul);
@@ -1000,7 +1018,7 @@ public final class validasi {
                 File f = new File("./"+reportDirName+"/"+reportName.replaceAll("jasper","pdf")); 
                 rs=ps.executeQuery();
                 JRResultSetDataSource rsdt = new JRResultSetDataSource(rs);
-                JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, parameters,rsdt);
+                JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, isiNamaPT(parameters),rsdt);
                 JasperExportManager.exportReportToPdfFile(jasperPrint,"./"+reportDirName+"/"+reportName.replaceAll("jasper","pdf"));
                 Desktop.getDesktop().open(f);
             } catch (Exception rptexcpt) {
@@ -1022,7 +1040,7 @@ public final class validasi {
     
     public void MyReport(String reportName,Map parameters,String title){
         try {
-                JasperViewer jasperViewer =new JasperViewer(JasperFillManager.fillReport("./report/"+reportName,parameters,connect), false);
+                JasperViewer jasperViewer =new JasperViewer(JasperFillManager.fillReport("./report/"+reportName,isiNamaPT(parameters),connect), false);
                 jasperViewer.setTitle(title);
                 jasperViewer.setLocationRelativeTo(null);
                 jasperViewer.setVisible(true);
@@ -1032,6 +1050,22 @@ public final class validasi {
         } 
     }
 
+
+    public void pindah(java.awt.event.KeyEvent evt,java.awt.Component kiri,java.awt.Component kanan){
+        if(evt.getKeyCode()==KeyEvent.VK_ENTER){
+            kanan.requestFocus();
+        }else if(evt.getKeyCode()==KeyEvent.VK_PAGE_UP){
+            kiri.requestFocus();
+        }
+    }
+    
+    public void pindah2(java.awt.event.KeyEvent evt,java.awt.Component kiri,java.awt.Component kanan){
+        if(evt.getKeyCode()==KeyEvent.VK_TAB){
+            kanan.requestFocus();
+        }else if(evt.getKeyCode()==KeyEvent.VK_PAGE_UP){
+            kiri.requestFocus();
+        }
+    }
 
     public void pindah(java.awt.event.KeyEvent evt,JTextField kiri,JTextField kanan){
         if(evt.getKeyCode()==KeyEvent.VK_ENTER){
@@ -1830,7 +1864,7 @@ public final class validasi {
                 rs = ps.executeQuery();
                 JRResultSetDataSource rsdt = new JRResultSetDataSource(rs);
 
-                JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, parameters, rsdt);
+                JasperPrint jasperPrint = JasperFillManager.fillReport(namafile, isiNamaPT(parameters), rsdt);
 
                 JasperViewer jasperViewer = new JasperViewer(jasperPrint, false);
                 jasperViewer.setTitle(judul);
@@ -1864,7 +1898,7 @@ public final class validasi {
             for (int i = 0; i < values.length; i++) {
                 ps.setString(i + 1, values[i]);
             }
-            JasperViewer jasperViewer = new JasperViewer(JasperFillManager.fillReport("./" + reportDirName + "/" + reportName, reportParams, new JRResultSetDataSource(ps.executeQuery())), false);
+            JasperViewer jasperViewer = new JasperViewer(JasperFillManager.fillReport("./" + reportDirName + "/" + reportName, isiNamaPT(reportParams), new JRResultSetDataSource(ps.executeQuery())), false);
             jasperViewer.setTitle(judul);
             Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
             jasperViewer.setSize(screen.width - 50, screen.height - 50);

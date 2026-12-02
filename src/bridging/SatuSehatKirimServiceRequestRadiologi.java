@@ -925,8 +925,11 @@ public final class SatuSehatKirimServiceRequestRadiologi extends javax.swing.JDi
         try{
             String belumterkirim = "";
             if (ChkBelumTerkirim.isSelected() == true) {
+                // [juli] 26 Nov 2026: cocokkan per tindakan (noorder + kd_jenis_prw). Dulu cuma noorder -> tindakan
+                // lain di order yang sama ikut tersembunyi begitu satu tindakan terkirim (24 order 2026 tertahan).
                 belumterkirim = " NOT EXISTS (SELECT 1 FROM satu_sehat_servicerequest_radiologi " +
-                                "WHERE satu_sehat_servicerequest_radiologi.noorder = permintaan_radiologi.noorder) AND ";
+                                "WHERE satu_sehat_servicerequest_radiologi.noorder = permintaan_pemeriksaan_radiologi.noorder " +
+                                "AND satu_sehat_servicerequest_radiologi.kd_jenis_prw = permintaan_pemeriksaan_radiologi.kd_jenis_prw) AND ";
             } else {
                 belumterkirim = "";
             }
@@ -997,21 +1000,24 @@ public final class SatuSehatKirimServiceRequestRadiologi extends javax.swing.JDi
                 tampilUSG       = true;
             }
 
+            // [juli] 26 Nov 2026: "Belum Terkirim" dicocokkan per tindakan (noorder + kd_jenis_prw), bukan per order,
+            // agar tindakan lain di order yang sama tidak ikut tersembunyi setelah satu tindakan terkirim.
             String belumterkirimRadiologi =
                     " NOT EXISTS (SELECT 1 FROM satu_sehat_servicerequest_radiologi " +
                     "WHERE satu_sehat_servicerequest_radiologi.noorder = " +
-                    "permintaan_radiologi.noorder) AND ";
+                    "permintaan_pemeriksaan_radiologi.noorder AND " +
+                    "satu_sehat_servicerequest_radiologi.kd_jenis_prw = permintaan_pemeriksaan_radiologi.kd_jenis_prw) AND ";
 
             String belumterkirimUSG =
                     " NOT EXISTS (SELECT 1 FROM satu_sehat_servicerequest_usg " +
                     "WHERE satu_sehat_servicerequest_usg.noorder = " +
-                    "ou.noorder) AND ";
+                    "ou.noorder AND satu_sehat_servicerequest_usg.kd_jenis_prw = ou.kd_jenis_prw) AND ";
 
             // FIX: alias ou2 untuk query USG Gynecologi
             String belumterkirimUSGGynecologi =
                     " NOT EXISTS (SELECT 1 FROM satu_sehat_servicerequest_usg " +
                     "WHERE satu_sehat_servicerequest_usg.noorder = " +
-                    "ou2.noorder) AND ";
+                    "ou2.noorder AND satu_sehat_servicerequest_usg.kd_jenis_prw = ou2.kd_jenis_prw) AND ";
 
             String filterBelumRadiologi = ChkBelumTerkirim.isSelected()
                     ? belumterkirimRadiologi : "";

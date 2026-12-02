@@ -28,15 +28,15 @@ import javax.swing.JLabel;
 import javax.swing.JTextField;
 
 /**
- * CAPTCHA gambar (Security Assessment Faskes butir 1.3): karakter acak yang
- * diputar, digeser, ditimpa garis dan noise, lalu digelombangkan agar sulit
- * dibaca OCR. Jawaban hanya berlaku sekali (setiap pengecekan, benar atau salah,
+ * CAPTCHA gambar (Security Assessment Faskes butir 1.3).
+ * [juli] 26 Nov 2026: soal diganti dari 5 huruf acak menjadi hitungan dasar
+ * (penjumlahan / pengurangan, hasil tidak pernah negatif) agar mudah bagi user.
+ * Soal tetap digambar dengan rotasi, noise, garis, dan gelombang agar sulit dibaca
+ * OCR. Jawaban hanya berlaku sekali (setiap pengecekan, benar atau salah,
  * menghanguskan soal) dan kedaluwarsa setelah BERLAKU_MS.
  */
 public class CaptchaHelper {
-    // tanpa karakter yang mudah tertukar: 0/O, 1/I/L
-    private static final String KARAKTER = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    private static final int PANJANG = 5;
+    private static final int ANGKA_MIN = 1, ANGKA_MAKS = 10;
     private static final long BERLAKU_MS = 120000L;
     private static final SecureRandom rand = new SecureRandom();
     private static final String[] FONT = {Font.SERIF, Font.SANS_SERIF, Font.MONOSPACED};
@@ -55,17 +55,23 @@ public class CaptchaHelper {
      * @param labelCaptcha label untuk menampilkan gambar captcha
      */
     public static void generateCaptcha(JLabel labelCaptcha) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < PANJANG; i++) {
-            sb.append(KARAKTER.charAt(rand.nextInt(KARAKTER.length())));
+        int a = ANGKA_MIN + rand.nextInt(ANGKA_MAKS - ANGKA_MIN + 1);
+        int b = ANGKA_MIN + rand.nextInt(ANGKA_MAKS - ANGKA_MIN + 1);
+        String soal;
+        if (rand.nextBoolean()) {
+            soal = a + "+" + b + "=?";
+            captchaAnswer = String.valueOf(a + b);
+        } else {
+            if (a < b) { int t = a; a = b; b = t; } // hasil tidak negatif
+            soal = a + "-" + b + "=?";
+            captchaAnswer = String.valueOf(a - b);
         }
-        captchaAnswer = sb.toString();
         dibuatPada = System.currentTimeMillis();
 
         int w = labelCaptcha.getWidth() > 0 ? labelCaptcha.getWidth() : 258;
         int h = labelCaptcha.getHeight() > 0 ? labelCaptcha.getHeight() : 50;
         labelCaptcha.setText("");
-        labelCaptcha.setIcon(new ImageIcon(gambar(captchaAnswer, w, h)));
+        labelCaptcha.setIcon(new ImageIcon(gambar(soal, w, h)));
     }
 
     private static Color warna(int min, int maks) {
@@ -92,17 +98,21 @@ public class CaptchaHelper {
         }
 
         // karakter: font, ukuran, rotasi, dan posisi vertikal acak
-        int lebarSel = (w - 20) / teks.length();
+        int lebarSel = (w - 14) / teks.length();
         for (int i = 0; i < teks.length(); i++) {
-            int ukuran = (int) (h * (0.68 + rand.nextDouble() * 0.14));
-            g.setFont(new Font(FONT[rand.nextInt(FONT.length)], Font.BOLD, ukuran));
-            g.setColor(warna(20, 130));
-            double sudut = (rand.nextDouble() - 0.5) * 0.6;
-            int x = 10 + i * lebarSel + rand.nextInt(6);
-            int y = (int) (h * 0.78) + rand.nextInt(Math.max(1, h / 8)) - h / 16;
+            char c = teks.charAt(i);
+            boolean simbol = !Character.isDigit(c); // + - = ? : tegak & tebal agar tidak salah baca
+            // ukuran dibatasi lebar sel agar soal 7 karakter tetap muat di label sempit
+            int ukuran = (int) Math.min(h * (0.68 + rand.nextDouble() * 0.14), lebarSel * 1.4);
+            g.setFont(new Font(simbol ? Font.SANS_SERIF : FONT[rand.nextInt(FONT.length)], Font.BOLD, ukuran));
+            g.setColor(warna(20, simbol ? 70 : 130));
+            double sudut = simbol ? 0 : (rand.nextDouble() - 0.5) * 0.5;
+            int lebarHuruf = g.getFontMetrics().charWidth(c);
+            int x = 7 + i * lebarSel + Math.max(0, (lebarSel - lebarHuruf) / 2) + (simbol ? 0 : rand.nextInt(3) - 1);
+            int y = (int) (h * 0.78) + (simbol ? 0 : rand.nextInt(Math.max(1, h / 8)) - h / 16);
             AffineTransform lama = g.getTransform();
-            g.rotate(sudut, x + lebarSel / 2.0, h / 2.0);
-            g.drawString(String.valueOf(teks.charAt(i)), x, y);
+            g.rotate(sudut, x + lebarHuruf / 2.0, h / 2.0);
+            g.drawString(String.valueOf(c), x, y);
             g.setTransform(lama);
         }
 
@@ -155,7 +165,7 @@ public class CaptchaHelper {
         if (jawaban == null || umur > BERLAKU_MS || textCaptcha.getText().trim().isEmpty()) {
             return false;
         }
-        return jawaban.equalsIgnoreCase(textCaptcha.getText().trim());
+        return jawaban.equals(textCaptcha.getText().trim());
     }
 
     /**

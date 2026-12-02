@@ -1092,27 +1092,18 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                 requestEntity = new HttpEntity(headers);
                 URL = link+"/PRB/insert";
                 //System.out.println("URL : "+URL);
-                requestJson ="{" +
-                                "\"request\":{" +
-                                    "\"t_prb\":{" +
-                                        "\"noSep\":\""+NoSEP.getText()+"\"," +
-                                        "\"noKartu\":\""+NoKartu.getText()+"\"," +
-                                        "\"alamat\":\""+Alamat.getText()+"\"," +
-                                        "\"email\":\""+Email.getText()+"\"," +
-                                        "\"programPRB\":\""+KdProgram.getText().trim()+"\"," +
-                                        "\"kodeDPJP\":\""+KdDPJP.getText()+"\"," +
-                                        "\"keterangan\":\""+Keterangan.getText()+"\"," +
-                                        "\"saran\":\""+Saran.getText()+"\"," +
-                                        "\"user\":\""+KdDPJP.getText()+"\"," +
-                                        "\"obat\":" +obat+
-                                    "}" +
-                                "}" +
-                              "}";
+                requestJson = jsonPRB(true,""); // [juli] JSON ter-escape
                 System.out.println("JSON : "+requestJson);
                 requestEntity = new HttpEntity(requestJson,headers);
                 root = mapper.readTree(api.getRest().exchange(URL, HttpMethod.POST, requestEntity, String.class).getBody());
                 nameNode = root.path("metaData");
-                JOptionPane.showMessageDialog(null,nameNode.path("message").asText()); 
+                // [juli] PRB program sama sudah ada → tawarkan perbarui SRB lama dengan SEP & obat sekarang
+                if(!nameNode.path("code").asText().equals("200")&&
+                        nameNode.path("message").asText().toLowerCase().contains("program prb yang sama")){
+                    perbaruiSRBLama();
+                    return;
+                }
+                JOptionPane.showMessageDialog(null,nameNode.path("message").asText());
                 if(nameNode.path("code").asText().equals("200")){
                     response = mapper.readTree(api.Decrypt(root.path("response").asText(),utc)).path("noSRB");
                     if(Sequel.menyimpantf("bridging_srb_bpjs","?,?,?,?,?,?,?,?,?,?,?,?","No.SEP SRB",12,new String[]{
@@ -1202,21 +1193,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                     requestEntity = new HttpEntity(headers);
                     URL = link+"/PRB/Update";
                     //System.out.println("URL : "+URL);
-                    requestJson ="{" +
-                                    "\"request\":{" +
-                                        "\"t_prb\":{" +
-                                            "\"noSrb\":\""+tbProgramPRB.getValueAt(tbProgramPRB.getSelectedRow(),7).toString()+"\"," +
-                                            "\"noSep\":\""+NoSEP.getText()+"\"," +
-                                            "\"alamat\":\""+Alamat.getText()+"\"," +
-                                            "\"email\":\""+Email.getText()+"\"," +
-                                            "\"kodeDPJP\":\""+KdDPJP.getText()+"\"," +
-                                            "\"keterangan\":\""+Keterangan.getText()+"\"," +
-                                            "\"saran\":\""+Saran.getText()+"\"," +
-                                            "\"user\":\""+KdDPJP.getText()+"\"," +
-                                            "\"obat\":" +obat+
-                                        "}" +
-                                    "}" +
-                                  "}";
+                    requestJson = jsonPRB(false,tbProgramPRB.getValueAt(tbProgramPRB.getSelectedRow(),7).toString()); // [juli] JSON ter-escape
                     System.out.println("JSON : "+requestJson);
                     requestEntity = new HttpEntity(requestJson,headers);
                     root = mapper.readTree(api.getRest().exchange(URL, HttpMethod.PUT, requestEntity, String.class).getBody());
@@ -1525,6 +1502,241 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
     private widget.Table tbObat;
     private widget.Table tbProgramPRB;
     // End of variables declaration//GEN-END:variables
+
+    // [juli] ================================================================
+    // [juli] JSON PRB disusun lewat ObjectMapper (dulu sambung string tanpa escape:
+    // [juli] tanda kutip/ganti baris di alamat, keterangan, saran merusak JSON).
+    private String jsonPRB(boolean insert,String noSrb) throws Exception{
+        com.fasterxml.jackson.databind.node.ObjectNode tprb=mapper.createObjectNode();
+        if(insert){
+            tprb.put("noSep",NoSEP.getText().trim());
+            tprb.put("noKartu",NoKartu.getText().trim());
+        }else{
+            tprb.put("noSrb",noSrb);
+            tprb.put("noSep",NoSEP.getText().trim());
+        }
+        tprb.put("alamat",Alamat.getText());
+        tprb.put("email",Email.getText());
+        if(insert){
+            tprb.put("programPRB",KdProgram.getText().trim());
+        }
+        tprb.put("kodeDPJP",KdDPJP.getText().trim());
+        tprb.put("keterangan",Keterangan.getText());
+        tprb.put("saran",Saran.getText());
+        tprb.put("user",KdDPJP.getText().trim());
+        com.fasterxml.jackson.databind.node.ArrayNode daftarObat=tprb.putArray("obat");
+        for(int r=0;r<tbObat.getRowCount();r++){
+            if(Valid.SetAngka(tbObat.getValueAt(r,0).toString())>0){
+                com.fasterxml.jackson.databind.node.ObjectNode o=daftarObat.addObject();
+                o.put("kdObat",tbObat.getValueAt(r,1).toString());
+                o.put("signa1",tbObat.getValueAt(r,3).toString().trim());
+                o.put("signa2",tbObat.getValueAt(r,4).toString().trim());
+                o.put("jmlObat",Valid.SetAngka2(Valid.SetAngka(tbObat.getValueAt(r,0).toString())));
+            }
+        }
+        com.fasterxml.jackson.databind.node.ObjectNode akar=mapper.createObjectNode();
+        akar.putObject("request").set("t_prb",tprb);
+        return mapper.writeValueAsString(akar);
+    }
+
+    // [juli] Insert PRB ditolak BPJS "Peserta Sudah Mendapatkan Program PRB Yang Sama":
+    // [juli] cari No.SRB lama (SIMRS dulu, lalu VClaim), konfirmasi ke petugas, lalu
+    // [juli] PUT /PRB/Update dengan No.SRB lama + SEP sekarang + obat di form, dan
+    // [juli] simpan ke SIMRS atas SEP sekarang agar bisa diganti & dicetak ulang.
+    private void perbaruiSRBLama(){
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        String[] srb=cariSRBLokal();
+        if(srb==null){
+            srb=cariSRBVClaim();
+        }
+        setCursor(Cursor.getDefaultCursor());
+        if(srb==null){
+            JOptionPane.showMessageDialog(rootPane,
+                "Peserta sudah mendapatkan Program PRB yang sama di BPJS,\n"+
+                "tetapi No.SRB-nya tidak ditemukan di SIMRS maupun di VClaim (12 bulan terakhir).\n"+
+                "Kemungkinan SRB dibuat oleh RS lain. Silakan cek melalui aplikasi VClaim.");
+            return;
+        }
+        int pilih=JOptionPane.showConfirmDialog(rootPane,
+            "Peserta sudah mendapatkan Program PRB yang sama di BPJS.\n\n"+
+            "No.SRB      : "+srb[0]+"\n"+
+            "Tgl.SRB     : "+srb[2]+"\n"+
+            "Program     : "+srb[4]+"\n"+
+            "No.SEP lama : "+srb[1]+"\n"+
+            "Ditemukan di: "+srb[3]+"\n\n"+
+            "Perbarui SRB ini memakai SEP sekarang ("+NoSEP.getText().trim()+")\n"+
+            "beserta DPJP, keterangan, saran dan obat yang ada di form?",
+            "SRB sudah ada",JOptionPane.YES_NO_OPTION,JOptionPane.QUESTION_MESSAGE);
+        if(pilih!=JOptionPane.YES_OPTION){
+            return;
+        }
+        try {
+            headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+            headers.add("X-Cons-ID",koneksiDB.CONSIDAPIBPJS());
+            utc=String.valueOf(api.GetUTCdatetimeAsString());
+            headers.add("X-Timestamp",utc);
+            headers.add("X-Signature",api.getHmac(utc));
+            headers.add("user_key",koneksiDB.USERKEYAPIBPJS());
+            URL = link+"/PRB/Update";
+            requestJson = jsonPRB(false,srb[0]);
+            System.out.println("JSON : "+requestJson);
+            requestEntity = new HttpEntity(requestJson,headers);
+            root = mapper.readTree(api.getRest().exchange(URL, HttpMethod.PUT, requestEntity, String.class).getBody());
+            nameNode = root.path("metaData");
+            if(!nameNode.path("code").asText().equals("200")){
+                JOptionPane.showMessageDialog(rootPane,"Gagal memperbarui SRB "+srb[0]+" di BPJS:\n"+nameNode.path("message").asText());
+                return;
+            }
+            String noSrb=srb[0];
+            try {
+                String dariBPJS=mapper.readTree(api.Decrypt(root.path("response").asText(),utc)).path("noSRB").asText();
+                if(!dariBPJS.trim().equals("")){
+                    noSrb=dariBPJS.trim();
+                }
+            } catch (Exception e) {
+                System.out.println("Notif noSRB : "+e);
+            }
+            final String sep=NoSEP.getText().trim();
+            final String noSrbFinal=noSrb;
+            if(simpanLokalSRB(sep,noSrbFinal)){
+                JOptionPane.showMessageDialog(rootPane,
+                    "SRB "+noSrbFinal+" berhasil diperbarui di BPJS dan disimpan ke SIMRS (SEP "+sep+").\n"+
+                    "Untuk mencetak: klik kanan baris tersebut > Surat SRB.");
+                emptTeks();
+                TCari.setText(sep);
+                runBackground(() -> {
+                    tampil();
+                    SwingUtilities.invokeLater(() -> pilihBarisSRB(sep,noSrbFinal));
+                });
+            }else{
+                JOptionPane.showMessageDialog(rootPane,
+                    "SRB "+noSrbFinal+" SUDAH diperbarui di BPJS, tetapi gagal disimpan ke SIMRS.\n"+
+                    "Data di form jangan dihapus; coba klik Simpan lagi atau hubungi IT.");
+            }
+        } catch (Exception ex) {
+            System.out.println("Notifikasi : "+ex);
+            if(ex.toString().contains("UnknownHostException")){
+                JOptionPane.showMessageDialog(rootPane,"Koneksi ke server BPJS terputus...!");
+            }else{
+                JOptionPane.showMessageDialog(rootPane,"Gagal memperbarui SRB: "+ex.getMessage());
+            }
+        }
+    }
+
+    // [juli] {noSrb, noSep lama, tglSrb, sumber, nama program} SRB terbaru peserta+program di SIMRS
+    private String[] cariSRBLokal(){
+        String[] hasil=null;
+        try (PreparedStatement p=koneksi.prepareStatement(
+                "select bridging_srb_bpjs.no_srb,bridging_srb_bpjs.no_sep,bridging_srb_bpjs.tgl_srb,bridging_srb_bpjs.namaprogram "+
+                "from bridging_srb_bpjs inner join bridging_sep on bridging_sep.no_sep=bridging_srb_bpjs.no_sep "+
+                "where bridging_sep.no_kartu=? and trim(bridging_srb_bpjs.kodeprogram)=? "+
+                "order by bridging_srb_bpjs.tgl_srb desc limit 1")) {
+            p.setString(1,NoKartu.getText().trim());
+            p.setString(2,KdProgram.getText().trim());
+            try (ResultSet r=p.executeQuery()) {
+                if(r.next()){
+                    hasil=new String[]{r.getString("no_srb"),r.getString("no_sep"),r.getString("tgl_srb"),"SIMRS",r.getString("namaprogram")};
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notif SRB lokal : "+e);
+        }
+        return hasil;
+    }
+
+    // [juli] Cari di VClaim (GET /prb/tglMulai/../tglAkhir/..) per 30 hari mundur s.d. 12 bulan.
+    // [juli] Hanya mengembalikan SRB milik RS ini (batasan BPJS).
+    private String[] cariSRBVClaim(){
+        java.time.LocalDate akhir=java.time.LocalDate.now();
+        String kartu=NoKartu.getText().trim();
+        String program=KdProgram.getText().trim();
+        for(int putaran=0;putaran<12;putaran++){
+            java.time.LocalDate awal=akhir.minusDays(29);
+            try {
+                headers = new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                headers.add("X-Cons-ID",koneksiDB.CONSIDAPIBPJS());
+                utc=String.valueOf(api.GetUTCdatetimeAsString());
+                headers.add("X-Timestamp",utc);
+                headers.add("X-Signature",api.getHmac(utc));
+                headers.add("user_key",koneksiDB.USERKEYAPIBPJS());
+                URL = link+"/prb/tglMulai/"+awal+"/tglAkhir/"+akhir;
+                JsonNode akar=mapper.readTree(api.getRest().exchange(URL, HttpMethod.GET, new HttpEntity(headers), String.class).getBody());
+                if(akar.path("metaData").path("code").asText().equals("200")){
+                    JsonNode isi=mapper.readTree(api.Decrypt(akar.path("response").asText(),utc));
+                    String[] terbaru=null;
+                    for(JsonNode it:isi.path("prb").path("list")){
+                        if(kartu.equals(it.path("peserta").path("noKartu").asText().trim())&&
+                                program.equals(it.path("programPRB").path("kode").asText().trim())){
+                            String tgl=it.path("tglSRB").asText();
+                            if(terbaru==null||tgl.compareTo(terbaru[2])>0){
+                                terbaru=new String[]{it.path("noSRB").asText().trim(),it.path("noSEP").asText().trim(),tgl,"VClaim",it.path("programPRB").path("nama").asText().trim()};
+                            }
+                        }
+                    }
+                    if(terbaru!=null){
+                        return terbaru;
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("Notif SRB VClaim : "+e);
+                if(e.toString().contains("UnknownHostException")){
+                    JOptionPane.showMessageDialog(rootPane,"Koneksi ke server BPJS terputus...!");
+                    return null;
+                }
+            }
+            akhir=awal.minusDays(1);
+        }
+        return null;
+    }
+
+    // [juli] Simpan SRB + obat atas SEP sekarang dalam satu transaksi (ganti bila sudah ada)
+    private boolean simpanLokalSRB(String sep,String noSrb){
+        boolean ok;
+        Sequel.AutoComitFalse();
+        try {
+            ok=Sequel.queryu2tf("delete from bridging_srb_bpjs_obat where no_sep=? and no_srb=?",2,new String[]{sep,noSrb});
+            if(ok){
+                ok=Sequel.queryu2tf("delete from bridging_srb_bpjs where no_sep=? and no_srb=?",2,new String[]{sep,noSrb});
+            }
+            if(ok){
+                ok=Sequel.queryu2tf("insert into bridging_srb_bpjs values(?,?,?,?,?,?,?,?,?,?,?,?)",12,new String[]{
+                    sep,noSrb,Valid.SetTgl(Tanggal.getSelectedItem()+""),Alamat.getText(),Email.getText(),KdProgram.getText().trim(),
+                    NmProgram.getText(),KdDPJP.getText().trim(),NmDPJP.getText(),KdDPJP.getText().trim(),Keterangan.getText(),Saran.getText()
+                });
+            }
+            for(int r=0;ok&&r<tbObat.getRowCount();r++){
+                if(Valid.SetAngka(tbObat.getValueAt(r,0).toString())>0){
+                    ok=Sequel.queryu2tf("insert into bridging_srb_bpjs_obat values(?,?,?,?,?,?,?)",7,new String[]{
+                        sep,noSrb,tbObat.getValueAt(r,1).toString(),tbObat.getValueAt(r,2).toString(),
+                        tbObat.getValueAt(r,0).toString(),tbObat.getValueAt(r,3).toString(),tbObat.getValueAt(r,4).toString()
+                    });
+                }
+            }
+            if(ok){
+                Sequel.Commit();
+            }else{
+                Sequel.RollBack();
+            }
+        } finally {
+            Sequel.AutoComitTrue();
+        }
+        return ok;
+    }
+
+    // [juli] Pilih baris SRB di tabel agar langsung bisa Ganti / cetak Surat SRB
+    private void pilihBarisSRB(String sep,String srb){
+        for(int r=0;r<tabMode.getRowCount();r++){
+            if(sep.equals(String.valueOf(tabMode.getValueAt(r,6)))&&srb.equals(String.valueOf(tabMode.getValueAt(r,7)))){
+                tbProgramPRB.setRowSelectionInterval(r,r);
+                tbProgramPRB.scrollRectToVisible(tbProgramPRB.getCellRect(r,0,true));
+                getData();
+                break;
+            }
+        }
+    }
+    // [juli] ================================================================
 
     private void tampil() {
         Valid.tabelKosong(tabMode);

@@ -29,6 +29,7 @@
 	<parameter name="noijndokter2" class="java.lang.String"/>
 	<parameter name="noijndokter3" class="java.lang.String"/>
 	<parameter name="jamkeluar" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select reg_periksa.no_rawat, reg_periksa.no_rkm_medis, pasien.nm_pasien, pasien.no_peserta,
 				    resume_pasien_ranap.kd_dokter, dokter.nm_dokter,
@@ -929,13 +930,13 @@ where resume_pasien_ranap.no_rawat= $P{norawat}]]>
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="83" y="23" width="274" height="26" uuid="f64a6906-ba82-4402-b304-a8c8a4738597"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="413" y="27" width="137" height="19" uuid="0ad21823-5fad-4a86-99d2-878bdf687a7e"/>
 				<textElement textAlignment="Left">

@@ -1,7 +1,7 @@
 @echo off
 rem HANYA dijalankan di PC PENGEMBANG, sesudah Clean & Build KhanzaAntrianLoket2.
 rem Pemakaian:  tools\buat_rilis_antrian.bat [folder_rilis_antrian] [folder_rilis_simrs]
-rem   bawaan :  rilis_antrian_20261109  rilis_20261107
+rem   bawaan :  rilis_antrian_20261109  rilis_20261107 (model pustaka: rilis_antrian_YYYYMMDD lib_XXXX)
 rem Menyalin jar hasil build ke folder rilis antrean, mengarahkan Class-Path ke lib rilis SIMRS
 rem (tidak ada salinan lib kedua), lalu menulis ukuran_jar.txt.
 rem Jangan lupa: nama folder di AntrianLoket2_baru.bat (RILIS / RILIS_LIB) harus sama.

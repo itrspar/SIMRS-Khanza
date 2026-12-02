@@ -133,6 +133,9 @@ public final class LembarJadwalObat extends JDialog {
     private final String[] nipPelaksana = new String[10];
     private final String[] nmPelaksana = new String[10];
     private String wsPelaksana = "";
+    // [juli] petugas pelaksana unit lain pada shift yang sama (mis. IGD sebelum pasien naik ke rawat inap): hanya dibaca.
+    // kunci = nm_unit persis seperti tersimpan; nilai = nama petugas per jam ("" = kosong)
+    private final java.util.Map<String, String[]> pelaksanaUnitLain = new java.util.LinkedHashMap<>();
     private boolean pelaksanaBerubah = false;
     private boolean sedangMemuat = false;
     private long penunjukWaktu = 0;
@@ -434,6 +437,10 @@ public final class LembarJadwalObat extends JDialog {
                     return;
                 }
                 Baris b = daftar.get(r);
+                if (dariUnitLain(b)) {
+                    infoUnitLain(b);
+                    return;
+                }
                 if (b.jam[c - C_JAM0] != null) {
                     hapusJam(b, c - C_JAM0);
                     model.fireTableRowsUpdated(r, r);
@@ -637,6 +644,76 @@ public final class LembarJadwalObat extends JDialog {
         return r == daftar.size();
     }
 
+    /**
+     * Tim perawat dari nm_unit. Rawat inap mengirim "kd_kamar nm_bangsal" (mis. "B.7 Anggrek Kelas 1"), sehingga
+     * pindah bed di bangsal yang sama tetap satu tim; IGD/poli dikirim apa adanya ("IGD").
+     */
+    static String timUnit(String unit) {
+        String s = unit == null ? "" : unit.trim().replaceAll("\\s+", " ");
+        int i = s.indexOf(' ');
+        if (i > 0 && s.substring(0, i).matches(".*\\d.*")) {
+            s = s.substring(i + 1);
+        }
+        return s.toUpperCase(Locale.ROOT);
+    }
+
+    /** @return true bila baris obat dicatat tim/unit lain (mis. IGD dilihat dari rawat inap): hanya dibaca. */
+    boolean dariUnitLain(Baris b) {
+        return b != null && !b.unit.trim().isEmpty() && !timUnit(b.unit).equals(timUnit(nmUnit));
+    }
+
+    /** Label singkat unit asal untuk tampilan, mis. "IGD" atau "L.2 ICU". */
+    private static String labelUnit(String unit) {
+        String s = unit == null ? "" : unit.trim();
+        return s.length() > 24 ? s.substring(0, 24) + "…" : s;
+    }
+
+    /** Petugas pelaksana unit lain pada jam k: "Nama (IGD)", digabung bila lebih dari satu unit. */
+    String pelaksanaLainDiJam(int k) {
+        List<String> n = new ArrayList<>();
+        for (java.util.Map.Entry<String, String[]> e : pelaksanaUnitLain.entrySet()) {
+            String nm = k < 10 ? nz(e.getValue()[k], "") : "";
+            if (!nm.isEmpty()) {
+                n.add(nm + " (" + labelUnit(e.getKey()) + ")");
+            }
+        }
+        return String.join(" / ", n);
+    }
+
+    /** @return true bila jam k sudah ada petugasnya di catatan unit lain dari tim yang sama (pindah bed satu bangsal). */
+    private boolean pelaksanaTimSamaDiJam(int k) {
+        for (java.util.Map.Entry<String, String[]> e : pelaksanaUnitLain.entrySet()) {
+            if (k < 10 && !nz(e.getValue()[k], "").isEmpty() && timUnit(e.getKey()).equals(timUnit(nmUnit))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return true bila jam k ada pemberian obat tim ini tetapi belum ada petugas pelaksananya. */
+    boolean jamTanpaPetugas(int k) {
+        return k < 10 && adaObatDiJam(k) && "-".equals(nz(nipPelaksana[k], "-")) && !pelaksanaTimSamaDiJam(k);
+    }
+
+    /** Petugas yang memberikan obat baris b pada jam k (untuk CPPT): tim sendiri dari baris pelaksana lembar ini. */
+    private String petugasBaris(Baris b, int k) {
+        if (k >= 10) {
+            return "";
+        }
+        if (!dariUnitLain(b) && !"-".equals(nz(nipPelaksana[k], "-"))) {
+            return nz(nmPelaksana[k], "");
+        }
+        String[] lain = pelaksanaUnitLain.get(b.unit);
+        return lain == null ? "" : nz(lain[k], "");
+    }
+
+    private void infoUnitLain(Baris b) {
+        JOptionPane.showMessageDialog(this, b.nama + "\n\nDicatat oleh unit " + labelUnit(b.unit) + " dan hanya dapat dilihat di sini.\n"
+                + "Bila obat ini diberikan lagi oleh unit Anda, tambahkan sebagai baris obat sendiri\n"
+                + "(Ambil Resep / + Obat/BHP) supaya petugas pemberinya tercatat atas nama unit Anda.",
+                "Obat dari unit lain", JOptionPane.INFORMATION_MESSAGE);
+    }
+
     // =====================================================================
     // Jam shift (sama dengan SetJam di DlgPemberianObatPasien)
     // =====================================================================
@@ -670,6 +747,7 @@ public final class LembarJadwalObat extends JDialog {
             nmPelaksana[i] = "";
         }
         wsPelaksana = "";
+        pelaksanaUnitLain.clear();
         pelaksanaBerubah = false;
         jamShift = hitungJamShift(shiftAktif, tglAktif);
         int maksSlot = jamShift.size();
@@ -741,6 +819,28 @@ public final class LembarJadwalObat extends JDialog {
                 }
             } catch (Exception e) {
                 System.out.println("Notifikasi LembarJadwalObat.muat pelaksana : " + e);
+            }
+
+            // [juli] petugas pelaksana unit lain pada shift ini (hanya dibaca, tidak ikut disimpan dari lembar ini)
+            try (PreparedStatement ps = koneksi.prepareStatement(
+                    "select * from pelaksana_pemberian_obat where no_rawat=? and tgl_pemberian=? and sift=? and nm_unit<>? order by waktu_simpan")) {
+                ps.setString(1, noRawat);
+                ps.setString(2, fTgl.format(tglAktif));
+                ps.setString(3, shiftAktif);
+                ps.setString(4, nmUnit);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        String[] nm = pelaksanaUnitLain.computeIfAbsent(nz(rs.getString("nm_unit"), "-"), u -> new String[10]);
+                        for (int k = 1; k <= 10; k++) {
+                            String nip = nz(rs.getString("nip_petugas_jam" + k), "-");
+                            if (!"-".equals(nip) && nz(nm[k - 1], "").isEmpty()) {
+                                nm[k - 1] = namaPetugas(nip);
+                            }
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("Notifikasi LembarJadwalObat.muat pelaksana unit lain : " + e);
             }
             setCursor(Cursor.getDefaultCursor());
         }
@@ -970,6 +1070,13 @@ public final class LembarJadwalObat extends JDialog {
             return;
         }
         Baris b = daftar.get(r);
+        if (dariUnitLain(b)) {
+            // [juli] obat dicatat unit lain (mis. IGD): hanya dibaca dari lembar unit ini
+            if (jamCol || c == kolomDobel() || c == C_HA || kanan) {
+                infoUnitLain(b);
+            }
+            return;
+        }
         if (jamCol) {
             int k = c - C_JAM0;
             if (kanan || b.jam[k] != null || ALASAN_TIDAK_DIBERI.contains(b.ket[k])) {
@@ -1273,6 +1380,13 @@ public final class LembarJadwalObat extends JDialog {
         JPopupMenu m = new JPopupMenu();
         String label = "jam ke-" + (k + 1) + (k < jamShift.size() ? " (" + jamShift.get(k) + ")" : "");
         boolean adaObat = adaObatDiJam(k);
+        String lain = pelaksanaLainDiJam(k);
+        if (!lain.isEmpty()) {
+            JMenuItem info = new JMenuItem("Unit lain " + label + ": " + lain);
+            info.setEnabled(false);   // [juli] hanya informasi: petugas unit lain tidak bisa diubah dari lembar ini
+            m.add(info);
+            m.addSeparator();
+        }
         JMenuItem saya = new JMenuItem("Saya sendiri - " + label);
         saya.addActionListener(ev -> setPelaksanaSaya(k, true));
         JMenuItem pilih = new JMenuItem("Pilih petugas - " + label + "...");
@@ -1365,9 +1479,10 @@ public final class LembarJadwalObat extends JDialog {
         return false;
     }
 
+    /** @return true bila ada obat dari tim/unit ini yang diberikan pada jam k (obat unit lain punya petugasnya sendiri). */
     private boolean adaObatDiJam(int k) {
         for (Baris b : daftar) {
-            if (b.jam[k] != null) {
+            if (b.jam[k] != null && !dariUnitLain(b)) {   // [juli] pemberian IGD tidak meminta petugas rawat inap
                 return true;
             }
         }
@@ -1657,7 +1772,9 @@ public final class LembarJadwalObat extends JDialog {
     private Set<String> kunciTerpakai() {
         Set<String> s = new HashSet<>();
         for (Baris b : daftar) {
-            s.add(kunci(b.kode, b.nama));
+            if (!dariUnitLain(b)) {   // [juli] obat IGD tidak menghalangi rawat inap menambah barisnya sendiri
+                s.add(kunci(b.kode, b.nama));
+            }
         }
         return s;
     }
@@ -2096,6 +2213,10 @@ public final class LembarJadwalObat extends JDialog {
             return;
         }
         Baris b = daftar.get(r);
+        if (dariUnitLain(b)) {
+            infoUnitLain(b);
+            return;
+        }
         if (JOptionPane.showConfirmDialog(this, "Hapus " + b.nama + " dari jadwal shift " + shiftAktif + " tanggal "
                 + fTglTampil.format(tglAktif) + "?", "Konfirmasi", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
             return;
@@ -2381,11 +2502,29 @@ public final class LembarJadwalObat extends JDialog {
             kol.append(k == 1 ? "" : ",").append("nip_petugas_jam").append(k);
         }
         if (ws.isEmpty()) {
+            // [juli] PK = (waktu_simpan, no_rawat): IGD & rawat inap bisa menyimpan petugas pasien yang sama pada detik
+            // yang sama -> ambil detik kosong mundur dari now(), seperti waktu_simpan pemberian_obat
+            String wsBaru = "";
+            try (PreparedStatement pw = koneksi.prepareStatement(
+                    "select date_format(now() - interval ? second,'%Y-%m-%d %H:%i:%s') w, "
+                    + "(select count(*) from pelaksana_pemberian_obat where no_rawat=? and waktu_simpan=now() - interval ? second) n")) {
+                for (int i = 0; i < 300 && wsBaru.isEmpty(); i++) {
+                    pw.setInt(1, i);
+                    pw.setString(2, noRawat);
+                    pw.setInt(3, i);
+                    try (ResultSet rs = pw.executeQuery()) {
+                        if (rs.next() && rs.getInt("n") == 0) {
+                            wsBaru = rs.getString("w");
+                        }
+                    }
+                }
+            }
             String sql = "insert into pelaksana_pemberian_obat (no_rawat,waktu_simpan,tgl_pemberian,sift," + kol
-                    + ",nm_unit) values (?,now(),?,?,?,?,?,?,?,?,?,?,?,?,?)";
+                    + ",nm_unit) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
             try (PreparedStatement ps = koneksi.prepareStatement(sql)) {
                 int p = 1;
                 ps.setString(p++, noRawat);
+                ps.setString(p++, wsBaru.isEmpty() ? fWaktu.format(new Date()) : wsBaru);
                 ps.setString(p++, fTgl.format(tglAktif));
                 ps.setString(p++, shiftAktif);
                 for (int k = 0; k < 10; k++) {
@@ -2477,7 +2616,7 @@ public final class LembarJadwalObat extends JDialog {
             for (int k = 0; k < 10; k++) {
                 String jj = k < jamShift.size() ? jamShift.get(k) : String.format("%02d", k + 1);
                 if (b.jam[k] != null) {
-                    String petugas = k < 10 && !"-".equals(nz(nipPelaksana[k], "-")) ? namaPendek(nz(nmPelaksana[k], "")) : "";
+                    String petugas = namaPendek(petugasBaris(b, k));   // [juli] obat IGD -> petugas IGD
                     String ketJam = b.ket[k].trim();
                     diberi.add(b.jam[k].substring(0, 5) + (ketJam.isEmpty() ? "" : " " + ketJam) + (petugas.isEmpty() ? "" : " (" + petugas + ")"));
                 } else if (ALASAN_TIDAK_DIBERI.contains(b.ket[k])) {
@@ -2487,7 +2626,7 @@ public final class LembarJadwalObat extends JDialog {
             if (diberi.isEmpty() && tidak.isEmpty()) {
                 continue;
             }
-            StringBuilder o = new StringBuilder("- ").append(b.nama.trim());
+            StringBuilder o = new StringBuilder("- ").append(dariUnitLain(b) ? "[" + labelUnit(b.unit) + "] " : "").append(b.nama.trim());
             if (!b.dosis.trim().isEmpty()) {
                 o.append(' ').append(b.dosis.trim());
             }
@@ -2633,7 +2772,9 @@ public final class LembarJadwalObat extends JDialog {
     // di atas tabel; klik chip = lompat ke sel pertama yang perlu dilengkapi.
     // =====================================================================
     private static final Color CHIP_MERAH_BG = new Color(0xFCE4E2), CHIP_KUNING_BG = new Color(0xFFF1C9),
-            CHIP_HIJAU_BG = new Color(0xDFF2E6), CHIP_ORANYE_BG = new Color(0xFDE7D2);
+            CHIP_HIJAU_BG = new Color(0xDFF2E6), CHIP_ORANYE_BG = new Color(0xFDE7D2), CHIP_ABU_BG = new Color(0xEEF1F3);
+    /** [juli] latar baris obat unit lain (hanya dibaca) */
+    private static final Color WARNA_UNIT_LAIN = new Color(0xF1F3F5);
     private final JPanel panelCek = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 3));
     private final List<String> teksChipTerakhir = new ArrayList<>();
 
@@ -2697,6 +2838,11 @@ public final class LembarJadwalObat extends JDialog {
     /** Rapikan rute ke nilai baku (dari isian, dosis, atau jenis) & tandai isian yang perlu dilengkapi. */
     private void periksaKelengkapan() {
         for (Baris b : daftar) {
+            if (dariUnitLain(b)) {
+                b.ruteKurang = false;   // [juli] obat unit lain ditampilkan apa adanya (tidak bisa diubah di sini)
+                b.dosisKurang = false;
+                continue;
+            }
             if (!isRuteBaku(b.rute)) {
                 String r = ruteBaku(b.rute);
                 if (r == null) {
@@ -2734,9 +2880,14 @@ public final class LembarJadwalObat extends JDialog {
         panelCek.removeAll();
         teksChipTerakhir.clear();
         int ha = -1, rute = -1, dosis = -1, frek = -1, lebih = -1, lewat = -1;
-        int nHa = 0, nRute = 0, nDosis = 0, nFrek = 0, nLebih = 0, nLewat = 0, nLengkap = 0;
+        int nHa = 0, nRute = 0, nDosis = 0, nFrek = 0, nLebih = 0, nLewat = 0, nLengkap = 0, nMilik = 0, nUnitLain = 0;
         for (int i = 0; i < daftar.size(); i++) {
             Baris b = daftar.get(i);
+            if (dariUnitLain(b)) {
+                nUnitLain++;   // [juli] obat unit lain tidak dinilai kelengkapannya di lembar ini
+                continue;
+            }
+            nMilik++;
             if (b.ha && b.jumlahJam() > 0 && !b.dobelLengkap()) {
                 nHa++;
                 ha = ha < 0 ? i : ha;
@@ -2765,7 +2916,7 @@ public final class LembarJadwalObat extends JDialog {
         }
         int nPetugas = 0, jamPetugas = -1;
         for (int k = 0; k < jumlahKolomJam && k < 10; k++) {
-            if (adaObatDiJam(k) && "-".equals(nz(nipPelaksana[k], "-"))) {
+            if (jamTanpaPetugas(k)) {
                 nPetugas++;
                 jamPetugas = jamPetugas < 0 ? k : jamPetugas;
             }
@@ -2796,8 +2947,11 @@ public final class LembarJadwalObat extends JDialog {
             chip(nLewat + " kemungkinan dosis terlewat", CHIP_ORANYE_BG, WARNA_ORANYE, () -> lompat(fLewat, C_SISA, false));
         }
         if (nLengkap > 0) {
-            boolean semua = nLengkap == daftar.size() && nPetugas == 0 && nLebih == 0;
+            boolean semua = nLengkap == nMilik && nPetugas == 0 && nLebih == 0;
             chip(semua ? "Semua lengkap" : nLengkap + " obat lengkap", CHIP_HIJAU_BG, WARNA_HIJAU, null);
+        }
+        if (nUnitLain > 0) {
+            chip(nUnitLain + " obat dari unit lain (hanya dilihat)", CHIP_ABU_BG, new Color(0x5F6B75), null);
         }
         panelCek.setVisible(!daftar.isEmpty());
         panelCek.revalidate();
@@ -2866,7 +3020,7 @@ public final class LembarJadwalObat extends JDialog {
             }
         }
         for (int k = 0; k < jumlahKolomJam && k < 10; k++) {
-            if (adaObatDiJam(k) && "-".equals(nz(nipPelaksana[k], "-"))) {
+            if (jamTanpaPetugas(k)) {
                 s.append("\n - jam ").append(k < jamShift.size() ? jamShift.get(k) : String.valueOf(k + 1)).append(": belum ada petugas pelaksana");
             }
         }
@@ -3261,6 +3415,9 @@ public final class LembarJadwalObat extends JDialog {
             if (barisPelaksana(r) || r < 0 || r > daftar.size() || c > C_HA || !btnSimpan.isEnabled()) {
                 return false;
             }
+            if (dariUnitLain(daftar.get(r))) {
+                return false;   // [juli] obat unit lain hanya dibaca
+            }
             return c != C_SISA;   // Sisa selalu dihitung (Jml dipilih dari daftar frekuensi)
         }
 
@@ -3272,7 +3429,12 @@ public final class LembarJadwalObat extends JDialog {
                 }
                 if (c >= C_JAM0 && c < kolomDobel()) {
                     String n = nmPelaksana[c - C_JAM0];
-                    return n == null || n.isEmpty() ? "+" : namaPendek(n);
+                    if (n == null || n.isEmpty()) {
+                        // [juli] jam yang hanya diberi obat unit lain: tampilkan petugas unit itu (hanya dibaca)
+                        String lain = pelaksanaLainDiJam(c - C_JAM0);
+                        return lain.isEmpty() ? "+" : namaPendek(lain.substring(0, lain.indexOf(" (")));
+                    }
+                    return namaPendek(n);
                 }
                 return c == C_HA ? null : "";
             }
@@ -3402,18 +3564,30 @@ public final class LembarJadwalObat extends JDialog {
             if (r >= 0 && barisPelaksana(r) && c >= C_JAM0 && c < kolomDobel()) {
                 String n = nmPelaksana[c - C_JAM0];
                 int kp = c - C_JAM0;
+                String lain = pelaksanaLainDiJam(kp);
+                String tambahan = lain.isEmpty() ? "" : "   |   unit lain: " + lain + " (hanya dilihat)";
                 if (pelaksanaTanpaObat(kp)) {
-                    return n + " - tidak ada obat yang diberikan jam ini; petugas dikosongkan saat disimpan";
+                    return n + " - tidak ada obat dari unit ini yang diberikan jam ini; petugas dikosongkan saat disimpan" + tambahan;
                 }
                 if (!adaObatDiJam(kp)) {
-                    return "Belum ada obat yang diberikan jam ini (petugas pelaksana = yang memberikan obat)";
+                    return lain.isEmpty() ? "Belum ada obat yang diberikan jam ini (petugas pelaksana = yang memberikan obat)"
+                            : "Diberikan oleh " + lain + " - hanya dilihat dari lembar ini";
                 }
-                return n == null || n.isEmpty() ? "Klik untuk mengisi petugas pelaksana (otomatis terisi saat Anda memberi jam)" : n;
+                return (n == null || n.isEmpty() ? "Klik untuk mengisi petugas pelaksana (otomatis terisi saat Anda memberi jam)" : n) + tambahan;
             }
             if (r < 0 || c < 0 || barisPelaksana(r) || r >= daftar.size()) {
                 return null;
             }
             Baris b = daftar.get(r);
+            if (dariUnitLain(b)) {
+                String jamInfo = "";
+                if (c >= C_JAM0 && c < kolomDobel() && b.jam[c - C_JAM0] != null) {
+                    String p = petugasBaris(b, c - C_JAM0);
+                    jamInfo = "   |   " + b.jam[c - C_JAM0].substring(0, 5) + (b.ket[c - C_JAM0].isEmpty() ? "" : " - " + b.ket[c - C_JAM0])
+                            + (p.isEmpty() ? "" : ", oleh " + p);
+                }
+                return b.nama + "   |   dicatat unit " + labelUnit(b.unit) + " - hanya dilihat" + jamInfo;
+            }
             if (c == C_HA) {
                 return "HA = obat high alert, wajib dobel cek (sama dengan centang \"Double Check Obat\" di form lama). Dobel cek hanya bisa diisi bila HA dicentang.";
             }
@@ -3484,10 +3658,19 @@ public final class LembarJadwalObat extends JDialog {
                     setBackground(WARNA_PELAKSANA);
                     setForeground("+".equals(v) ? WARNA_SAMAR : TemaKhanza.AKSEN);
                 }
+                boolean milikLain = jamCol && nz(nmPelaksana[c - C_JAM0], "").isEmpty() && !"+".equals(v);
                 if (jamCol && pelaksanaTanpaObat(c - C_JAM0)) {
                     setForeground(WARNA_SAMAR);   // petugas tanpa pemberian obat: akan dikosongkan saat disimpan
                     setFont(t.getFont().deriveFont(Font.ITALIC, 10f));
-                } else if (jamCol && "+".equals(v) && adaObatDiJam(c - C_JAM0)) {
+                } else if (milikLain) {
+                    // [juli] petugas unit lain (mis. IGD): abu-abu miring, tidak bisa diubah dari lembar ini
+                    setForeground(new Color(0x6B7780));
+                    setFont(t.getFont().deriveFont(Font.ITALIC, 10f));
+                    if (jamTanpaPetugas(c - C_JAM0)) {
+                        setForeground(WARNA_ORANYE);   // unit ini juga memberi obat di jam itu tapi belum ada petugasnya
+                        setText("isi");
+                    }
+                } else if (jamCol && "+".equals(v) && jamTanpaPetugas(c - C_JAM0)) {
                     setForeground(WARNA_ORANYE);  // ada obat diberikan tapi petugas belum diisi
                     setText("isi");
                 } else if (jamCol && "+".equals(v)) {
@@ -3504,6 +3687,28 @@ public final class LembarJadwalObat extends JDialog {
             }
             Baris b = r < daftar.size() ? daftar.get(r) : null;
             if (b == null) {
+                return this;
+            }
+            if (dariUnitLain(b)) {
+                // [juli] obat dicatat unit lain (mis. IGD): latar abu, label unit, hanya dibaca
+                if (!sel) {
+                    setBackground(WARNA_UNIT_LAIN);
+                }
+                setForeground(new Color(0x5F6B75));
+                if (c == C_OBAT) {
+                    setText("[" + labelUnit(b.unit) + "] " + b.nama);
+                    setFont(t.getFont().deriveFont(Font.ITALIC));
+                } else if (jamCol && b.jam[c - C_JAM0] == null && v != null && !v.toString().isEmpty()) {
+                    setFont(t.getFont().deriveFont(Font.BOLD, 10f));
+                    setForeground(WARNA_ORANYE);
+                } else if (jamCol && v != null && !v.toString().isEmpty()) {
+                    setFont(t.getFont().deriveFont(Font.BOLD));
+                    if (!sel) {
+                        setBackground(new Color(0xDDE5EC));
+                    }
+                } else if (c == C_JML || c == C_SISA) {
+                    setHorizontalAlignment(SwingConstants.CENTER);
+                }
                 return this;
             }
             if (jamCol && b.jam[c - C_JAM0] == null && v != null && !v.toString().isEmpty()) {

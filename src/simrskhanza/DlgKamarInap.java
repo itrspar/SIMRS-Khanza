@@ -45,7 +45,7 @@ import fungsi.akses;
 import fungsi.CacheSEP;
 import fungsi.CacheLabelTB;
 import fungsi.lokasidepoutama;
-import fungsi.cacherawatinap;
+import fungsi.cachekamarinap;
 import fungsi.pengaturankamarinap;
 import inventory.DlgCariObat2;
 import inventory.DlgCariObat3;
@@ -275,6 +275,13 @@ import rekammedis.RMDataIntervensiNyeriFarmakologi;
 import rekammedis.RMDataIntervensiNyeriNonFarmakologi;
 import rekammedis.RMDataSkriningGiziKehamilan;
 import rekammedis.RMHasilPemeriksaanUSGAbdomen;
+import rekammedis.RMHasilPemeriksaanUSGKepala;
+import rekammedis.RMHasilPemeriksaanUSGMammae;
+import rekammedis.RMHasilPemeriksaanUSGTestis;
+import rekammedis.RMHasilPersalinanTOLAC;
+import rekammedis.RMLaporanMESO;
+import rekammedis.RMPenilaianBishop;
+import rekammedis.RMReaksiTransfusi;
 import surat.SuratPengajuanCutiPerawatan;
 import surat.SuratPenolakanResusitasi;
 import surat.SuratPermintaanBinrohtal;
@@ -294,6 +301,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
     private validasi Valid=new validasi();
     private DlgRawatInap formrawatinap;
     private DlgBilingRanap billing;
+    private RMRiwayatPerawatan riwayat;
     private SimpleDateFormat dateformat = new SimpleDateFormat("yyyy/MM/dd");
     private SimpleDateFormat dateformat2 = new SimpleDateFormat("dd-MM-yyyy");
     private DateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
@@ -8680,24 +8688,24 @@ public class DlgKamarInap extends javax.swing.JDialog {
     }//GEN-LAST:event_formWindowActivated
 
     private void formWindowClosed(java.awt.event.WindowEvent evt) { 
-        cacherawatinap.SetPilihanBelumPulang(R1.isSelected());
-        cacherawatinap.SetPilihanTanggalMasuk(R2.isSelected());
-        cacherawatinap.SetPilihanTanggalPulang(R3.isSelected());
-        cacherawatinap.SetTanggalMasuk1(DTPCari1.getDate());
-        cacherawatinap.SetTanggalMasuk2(DTPCari2.getDate());
-        cacherawatinap.SetTanggalPulang1(DTPCari3.getDate());
-        cacherawatinap.SetTanggalPulang2(DTPCari4.getDate());
-        cacherawatinap.SetKeyWord(TCari.getText());
-        cacherawatinap.SetStatusBayar(cmbStatusBayar.getSelectedItem().toString());
-        cacherawatinap.SetKamar(BangsalCari.getText());
+        cachekamarinap.SetPilihanBelumPulang(R1.isSelected());
+        cachekamarinap.SetPilihanTanggalMasuk(R2.isSelected());
+        cachekamarinap.SetPilihanTanggalPulang(R3.isSelected());
+        cachekamarinap.SetTanggalMasuk1(DTPCari1.getDate());
+        cachekamarinap.SetTanggalMasuk2(DTPCari2.getDate());
+        cachekamarinap.SetTanggalPulang1(DTPCari3.getDate());
+        cachekamarinap.SetTanggalPulang2(DTPCari4.getDate());
+        cachekamarinap.SetKeyWord(TCari.getText());
+        cachekamarinap.SetStatusBayar(cmbStatusBayar.getSelectedItem().toString());
+        cachekamarinap.SetKamar(BangsalCari.getText());
         
-        cacherawatinap.clearDataPasien();
+        cachekamarinap.clearDataPasien();
         for (i = 0; i < tabMode.getRowCount(); i++) {
             Object[] baris = new Object[tabMode.getColumnCount()];
             for (int j = 0; j < tabMode.getColumnCount(); j++) {
                 baris[j] = tabMode.getValueAt(i, j);
             }
-            cacherawatinap.setDataPasien(baris);
+            cachekamarinap.setDataPasien(baris);
         }
     }
     
@@ -8712,44 +8720,44 @@ public class DlgKamarInap extends javax.swing.JDialog {
             diagnosaakhir.setEditable(false);
         }
         
-        if(cacherawatinap.getTanggalMasuk1()!=null){
-            DTPCari1.setDate(cacherawatinap.getTanggalMasuk1());
+        if(cachekamarinap.getTanggalMasuk1()!=null){
+            DTPCari1.setDate(cachekamarinap.getTanggalMasuk1());
         }
         
-        if(cacherawatinap.getTanggalMasuk2()!=null){
-            DTPCari2.setDate(cacherawatinap.getTanggalMasuk2());
+        if(cachekamarinap.getTanggalMasuk2()!=null){
+            DTPCari2.setDate(cachekamarinap.getTanggalMasuk2());
         }
         
-        if(cacherawatinap.getTanggalPulang1()!=null){
-            DTPCari3.setDate(cacherawatinap.getTanggalPulang1());
+        if(cachekamarinap.getTanggalPulang1()!=null){
+            DTPCari3.setDate(cachekamarinap.getTanggalPulang1());
         }
         
-        if(cacherawatinap.getTanggalPulang2()!=null){
-            DTPCari4.setDate(cacherawatinap.getTanggalPulang2());
+        if(cachekamarinap.getTanggalPulang2()!=null){
+            DTPCari4.setDate(cachekamarinap.getTanggalPulang2());
         }
         
-        if(cacherawatinap.getKeyWord()!=null){
-            TCari.setText(cacherawatinap.getKeyWord());
+        if(cachekamarinap.getKeyWord()!=null){
+            TCari.setText(cachekamarinap.getKeyWord());
         }
         
-        if(cacherawatinap.getStatusBayar()!=null){
-            cmbStatusBayar.setSelectedItem(cacherawatinap.getStatusBayar());
+        if(cachekamarinap.getStatusBayar()!=null){
+            cmbStatusBayar.setSelectedItem(cachekamarinap.getStatusBayar());
         }
         
-        if(cacherawatinap.getKamar()!=null){
-            BangsalCari.setText(cacherawatinap.getKamar());
+        if(cachekamarinap.getKamar()!=null){
+            BangsalCari.setText(cachekamarinap.getKamar());
         }
         
-        R1.setSelected(cacherawatinap.getPilihanBelumPulang());
-        R2.setSelected(cacherawatinap.getPilihanTanggalMasuk());
-        R3.setSelected(cacherawatinap.getPilihanTanggalPulang());
+        R1.setSelected(cachekamarinap.getPilihanBelumPulang());
+        R2.setSelected(cachekamarinap.getPilihanTanggalMasuk());
+        R3.setSelected(cachekamarinap.getPilihanTanggalPulang());
         
-        if(!cacherawatinap.getDataPasien().isEmpty()){
-            for(Object[] baris : cacherawatinap.getDataPasien()){
+        if(!cachekamarinap.getDataPasien().isEmpty()){
+            for (Object[] baris : cachekamarinap.getDataPasien()) {
                 tabMode.addRow(baris);
             }
-            LCount.setText(""+tabMode.getRowCount());
-            cacherawatinap.clearDataPasien();
+            LCount.setText("" + tabMode.getRowCount());
+            cachekamarinap.clearDataPasien();
         }else{
             tampil();
         }
@@ -9827,11 +9835,29 @@ public class DlgKamarInap extends javax.swing.JDialog {
             TCari.requestFocus();
         }else{
             this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-            RMRiwayatPerawatan resume=new RMRiwayatPerawatan(null,true);
-            resume.setNoRm(tbKamIn.getValueAt(tbKamIn.getSelectedRow(),1).toString(),tbKamIn.getValueAt(tbKamIn.getSelectedRow(),2).toString());
-            resume.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
-            resume.setLocationRelativeTo(internalFrame1);
-            resume.setVisible(true);
+            if (riwayat == null || !riwayat.isDisplayable()) {
+                riwayat=new RMRiwayatPerawatan(null,false);
+                riwayat.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                riwayat.addWindowListener(new WindowAdapter() {
+                    @Override
+                    public void windowClosed(WindowEvent e) {
+                        riwayat=null;
+                    }
+                });
+
+                riwayat.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                riwayat.setLocationRelativeTo(internalFrame1);
+            }
+            if (riwayat == null) return;
+            if (!riwayat.isVisible()) {
+                riwayat.setNoRm(tbKamIn.getValueAt(tbKamIn.getSelectedRow(),1).toString(),tbKamIn.getValueAt(tbKamIn.getSelectedRow(),2).toString());
+            }
+
+            if (riwayat.isVisible()) {
+                riwayat.toFront();
+                return;
+            }
+            riwayat.setVisible(true); 
             this.setCursor(Cursor.getDefaultCursor());
         }
     }//GEN-LAST:event_ppRiwayatBtnPrintActionPerformed
@@ -21609,7 +21635,8 @@ public class DlgKamarInap extends javax.swing.JDialog {
         }
     }
 
-    private javax.swing.JMenuItem MnHasilPemeriksaanUSGTestis,MnHasilPemeriksaanUSGKepala,MnHasilPemeriksaanUSGMammae,MnHasilPemeriksaanSpirometri;
+    private javax.swing.JMenuItem MnHasilPemeriksaanUSGTestis,MnHasilPemeriksaanUSGKepala,MnHasilPemeriksaanUSGMammae,MnHasilPemeriksaanSpirometri,
+            MnLaporanMESO; // [juli] port upstream 27 Nov 2026
     private boolean menuPort20261117=false;
 
     // [juli] port upstream 17 Nov 2026: item dibuat di luar initComponents (batas 64KB),
@@ -21629,6 +21656,9 @@ public class DlgKamarInap extends javax.swing.JDialog {
             sisipMenuPort20261117(MnHasilPemeriksaanUSGTestis,MnHasilPemeriksaanUSGKepala);
             sisipMenuPort20261117(MnHasilPemeriksaanUSGKepala,MnHasilPemeriksaanUSGMammae);
             sisipMenuPort20261117(MnHasilPemeriksaanTreadmill,MnHasilPemeriksaanSpirometri);
+            MnLaporanMESO=buatMenuPort20261117("Laporan MESO","MnLaporanMESO"); // [juli] port upstream 27 Nov 2026
+            MnLaporanMESO.addActionListener(this::MnLaporanMESOActionPerformed);
+            MnRMFarmasi.add(MnLaporanMESO);
         }
         MnHasilPemeriksaanUSGTestis.setEnabled(akses.gethasil_usg_testis());
         MnHasilPemeriksaanUSGKepala.setEnabled(akses.gethasil_usg_kepala());
@@ -21734,6 +21764,61 @@ public class DlgKamarInap extends javax.swing.JDialog {
         }
     }
 
+    
+    private void MnLaporanMESOActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnKonselingFarmasiActionPerformed
+        if(tabMode.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
+            TCari.requestFocus();
+        }else{
+            if(tbKamIn.getSelectedRow()>-1){
+                if(tbKamIn.getValueAt(tbKamIn.getSelectedRow(),0).toString().equals("")){
+                    try {
+                        psanak=koneksi.prepareStatement(
+                            "select ranap_gabung.no_rawat2 from ranap_gabung where ranap_gabung.no_rawat=?");            
+                        try {
+                            psanak.setString(1,tbKamIn.getValueAt(tbKamIn.getSelectedRow()-1,0).toString());
+                            rs2=psanak.executeQuery();
+                            if(rs2.next()){
+                                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                                RMLaporanMESO form=new RMLaporanMESO(null,false);
+                                form.isCek();
+                                form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                                form.setLocationRelativeTo(internalFrame1);
+                                form.setVisible(true);
+                                form.emptTeks();
+                                form.setNoRm(norawat.getText(),DTPCari2.getDate());
+                                this.setCursor(Cursor.getDefaultCursor());
+                            }else{
+                                JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu pasien...!!!");
+                                tbKamIn.requestFocus();
+                            }
+                        } catch(Exception ex){
+                            System.out.println("Notifikasi : "+ex);
+                        }finally{
+                              if(rs2 != null){
+                                  rs2.close();
+                              }
+                              if(psanak != null){
+                                  psanak.close();
+                              }
+                        }
+                    } catch (Exception e) {
+                        System.out.println(e);
+                    }
+                }else{
+                    this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                    RMLaporanMESO form=new RMLaporanMESO(null,false);
+                    form.isCek();
+                    form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+                    form.setLocationRelativeTo(internalFrame1);
+                    form.setVisible(true);
+                    form.emptTeks();
+                    form.setNoRm(norawat.getText(),DTPCari2.getDate());
+                    this.setCursor(Cursor.getDefaultCursor());
+                }
+            }
+        }
+    }
     
     /**
     * @param args the command line arguments
@@ -22805,6 +22890,11 @@ public class DlgKamarInap extends javax.swing.JDialog {
         MnHasilPemeriksaanUSG.setEnabled(akses.gethasil_pemeriksaan_usg());
         MnHasilPemeriksaanUSGNeonatus.setEnabled(akses.gethasil_usg_neonatus());
         MnHasilPemeriksaanUSGAbdomen.setEnabled(akses.gethasil_pemeriksaan_usg_abdomen());
+        MnHasilPemeriksaanUSGTestis.setEnabled(akses.gethasil_usg_testis());
+        MnHasilPemeriksaanUSGKepala.setEnabled(akses.gethasil_usg_kepala());
+        MnHasilPemeriksaanUSGMammae.setEnabled(akses.gethasil_usg_mammae());
+        MnHasilPemeriksaanSpirometri.setEnabled(akses.gethasil_spirometri());
+        MnLaporanMESO.setEnabled(akses.getlaporan_meso());
         MnHasilEndoskopiFaringLaring.setEnabled(akses.gethasil_endoskopi_faring_laring());
         MnHasilEndoskopiHidung.setEnabled(akses.gethasil_endoskopi_hidung());
         MnHasilEndoskopiTelinga.setEnabled(akses.gethasil_endoskopi_telinga());

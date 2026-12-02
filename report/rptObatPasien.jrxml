@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Created with Jaspersoft Studio version 6.8.0.final using JasperReports Library version 6.8.0-2ed8dfabb690ff337a5797129f2cd92902b0c87b  -->
-<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="null" pageWidth="595" pageHeight="842" columnWidth="556" leftMargin="22" rightMargin="17" topMargin="20" bottomMargin="20" uuid="a08518c9-838f-4a26-984e-95a9768177e5">
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="null" pageWidth="595" pageHeight="842" columnWidth="556" leftMargin="22" rightMargin="17" topMargin="20" bottomMargin="20" uuid="28251fee-0c02-45b9-839b-f964d8d60411">
 	<property name="ireport.zoom" value="2.0"/>
 	<property name="ireport.x" value="0"/>
 	<property name="ireport.y" value="0"/>
@@ -19,6 +19,7 @@
 	<parameter name="no_rawat" class="java.lang.String"/>
 	<parameter name="tmplahir" class="java.lang.String"/>
 	<parameter name="tgllahir" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select no, temp1, temp2, temp3, temp4, temp5, temp6, temp7, temp8, temp9, temp10, temp11, temp12, temp13, temp14, temp15, temp16 from temporary order by no asc]]>
 	</queryString>
@@ -77,9 +78,33 @@
 		<band splitType="Stretch"/>
 	</background>
 	<title>
-		<band height="165" splitType="Stretch">
+		<band height="167" splitType="Stretch">
 			<staticText>
-				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="432" y="124" width="10" height="11" forecolor="#000000" backcolor="#F0F0DC" uuid="dfbf2e7d-ccf7-4816-a9a1-71d2ea59ccc9"/>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="433" y="136" width="10" height="15" forecolor="#000000" backcolor="#F0F0DC" uuid="9f98a608-8c3c-413f-a9b9-69b27acefef2"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="445" y="136" width="106" height="15" uuid="fbd40db0-0380-42f0-817e-9200206cf3a5"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{tanggal}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="360" y="136" width="74" height="15" forecolor="#000000" backcolor="#F0F0DC" uuid="f05e7bd4-8f04-49bd-bf93-8826e3414689"/>
+				<textElement verticalAlignment="Middle">
+					<font fontName="Tahoma" size="8" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Tanggal Beri]]></text>
+			</staticText>
+			<staticText>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="432" y="124" width="10" height="11" forecolor="#000000" backcolor="#F0F0DC" uuid="b61095ec-6a92-4902-a02e-74999177e06e"/>
 				<textElement verticalAlignment="Middle">
 					<font fontName="Tahoma" size="8" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
@@ -87,7 +112,7 @@
 				<text><![CDATA[:]]></text>
 			</staticText>
 			<staticText>
-				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="360" y="121" width="58" height="15" forecolor="#000000" backcolor="#F0F0DC" uuid="bca8fde2-38b3-40d2-b8f0-7748ad42f51b"/>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="360" y="121" width="58" height="15" forecolor="#000000" backcolor="#F0F0DC" uuid="ddbebdfb-2d43-4f71-a59e-ab4f60df7fc3"/>
 				<textElement verticalAlignment="Middle">
 					<font fontName="Tahoma" size="8" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
@@ -95,7 +120,7 @@
 				<text><![CDATA[J.Kel/Umur]]></text>
 			</staticText>
 			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
-				<reportElement stretchType="RelativeToBandHeight" x="442" y="124" width="110" height="11" uuid="43fd77bb-f4db-4a15-b23a-ac5dff73f3d1"/>
+				<reportElement stretchType="RelativeToBandHeight" x="442" y="124" width="110" height="11" uuid="18081b00-f744-4142-a775-5eb3545b6f8b"/>
 				<textElement verticalAlignment="Middle">
 					<font fontName="Tahoma" size="8"/>
 					<paragraph lineSpacing="Single"/>
@@ -103,7 +128,7 @@
 				<textFieldExpression><![CDATA[$P{jkel} + " / " + $P{umur}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement mode="Opaque" x="0" y="89" width="555" height="17" backcolor="#F0F0DC" uuid="643a8049-0aa3-4bd9-86ba-53e6332fe5ee"/>
+				<reportElement mode="Opaque" x="0" y="89" width="555" height="17" backcolor="#F0F0DC" uuid="87876feb-f809-4744-bbb9-8cd44619657a"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Tahoma" size="9" isBold="true"/>
 					<paragraph lineSpacing="Single"/>
@@ -111,13 +136,13 @@
 				<text><![CDATA[DATA PEMAKAIAN DAN PEMBERIAN OBAT DAN BHP]]></text>
 			</staticText>
 			<rectangle>
-				<reportElement mode="Transparent" x="0" y="89" width="555" height="71" uuid="275cf4d3-da3f-42c2-9496-61c39c44394e"/>
+				<reportElement mode="Transparent" x="0" y="89" width="555" height="69" uuid="0c34a794-fef3-4d2b-8904-2fef57715c16"/>
 				<graphicElement>
 					<pen lineWidth="0.75"/>
 				</graphicElement>
 			</rectangle>
 			<textField>
-				<reportElement x="79" y="109" width="211" height="11" uuid="7f40307b-5116-4bc8-a973-9ebd978923ee">
+				<reportElement x="79" y="109" width="211" height="11" uuid="9ccf1ba7-89dd-4e40-a1dc-499cf9054a14">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
@@ -128,7 +153,7 @@
 				<textFieldExpression><![CDATA[$P{namapasien}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement mode="Transparent" x="79" y="121" width="126" height="11" uuid="c0a16fae-8a67-4132-9dc4-0cd3f345cd81">
+				<reportElement mode="Transparent" x="79" y="121" width="126" height="11" uuid="aa3bf89e-b353-4747-9093-bc31febb95b8">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Middle">
@@ -138,7 +163,7 @@
 				<textFieldExpression><![CDATA[$P{norm}]]></textFieldExpression>
 			</textField>
 			<staticText>
-				<reportElement x="2" y="121" width="50" height="11" uuid="ecb776dd-7f0e-450a-863c-6da443d72f05">
+				<reportElement x="2" y="121" width="50" height="11" uuid="7bf9123c-a278-470a-a0b3-7bbf3e9d9c66">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
@@ -148,7 +173,7 @@
 				<text><![CDATA[Nomor RM]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="71" y="121" width="7" height="11" uuid="b9520d26-ceb8-42d8-8b30-a477e2123aea">
+				<reportElement x="71" y="121" width="7" height="11" uuid="0062c2ef-584f-4700-a120-0f206d4f4fd0">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
@@ -158,7 +183,7 @@
 				<text><![CDATA[:]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="71" y="109" width="7" height="11" uuid="2a3b4e1e-34a4-4ed7-9d25-09ed2e478f81">
+				<reportElement x="71" y="109" width="7" height="11" uuid="c381042c-5a81-4fdf-82e2-4e5a3f2a550b">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
@@ -168,7 +193,7 @@
 				<text><![CDATA[:]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="2" y="109" width="50" height="11" uuid="a1c56f31-0305-4c03-a3fb-8bb1b59c5acb">
+				<reportElement x="2" y="109" width="50" height="11" uuid="e20ff353-1430-4058-a461-6d00c2d3e223">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
@@ -178,7 +203,7 @@
 				<text><![CDATA[Nama Pasien]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="2" y="133" width="68" height="11" uuid="1127cb3b-6615-4c64-8a54-c68d8733ac6c">
+				<reportElement x="2" y="133" width="68" height="11" uuid="86255fe6-aa14-4172-9424-e7146f39cc47">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
@@ -188,7 +213,7 @@
 				<text><![CDATA[Tempat / Tgl. lahir]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="71" y="134" width="7" height="11" uuid="320452ba-de88-426f-b950-85f36cff9585">
+				<reportElement x="71" y="134" width="7" height="11" uuid="4d2db120-8996-49b2-8c7e-fe89277e5123">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
@@ -198,7 +223,7 @@
 				<text><![CDATA[:]]></text>
 			</staticText>
 			<line>
-				<reportElement x="0" y="106" width="555" height="1" uuid="0707eff1-a004-46a7-a7e6-4ab48dfe62af">
+				<reportElement x="0" y="106" width="555" height="1" uuid="0f4c0ed7-248d-413f-9312-c79eb52e0b1e">
 					<property name="com.jaspersoft.studio.unit.y" value="px"/>
 				</reportElement>
 				<graphicElement>
@@ -206,13 +231,13 @@
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="0" y="81" width="555" height="2" uuid="df00acc9-c86d-45d6-932f-8d31b2eb90f4"/>
+				<reportElement x="0" y="81" width="555" height="2" uuid="495cd382-6d5f-4646-ae24-fa22095f99bf"/>
 				<graphicElement>
 					<pen lineWidth="2.0" lineStyle="Double"/>
 				</graphicElement>
 			</line>
 			<textField>
-				<reportElement x="409" y="20" width="137" height="15" uuid="c27918d3-93ed-4379-b284-d1170117ea45"/>
+				<reportElement x="409" y="20" width="137" height="15" uuid="d74ad780-d782-47f1-842f-b3a2f3db6194"/>
 				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
@@ -220,7 +245,7 @@
 				<textFieldExpression><![CDATA[$P{alamatrs}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="409" y="42" width="137" height="18" uuid="2c0b7ac8-5b29-45ec-aaf2-cad6bd913b2b"/>
+				<reportElement x="409" y="42" width="137" height="18" uuid="c7ab5095-4fda-4234-898d-d845c3d1c687"/>
 				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
@@ -228,22 +253,22 @@
 				<textFieldExpression><![CDATA["E-mail : "+$P{emailrs}]]></textFieldExpression>
 			</textField>
 			<textField>
-				<reportElement x="409" y="6" width="137" height="15" forecolor="#000000" backcolor="#00FF00" uuid="43b7ea07-434f-42ad-8619-d0e9f164c155"/>
+				<reportElement x="409" y="6" width="137" height="15" forecolor="#000000" backcolor="#00FF00" uuid="032ecb41-2681-41ab-b59a-884a01a66c37"/>
 				<textElement textAlignment="Left" verticalAlignment="Bottom">
 					<font fontName="Tahoma" size="9" isBold="true" isItalic="false"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
-				<reportElement x="81" y="27" width="274" height="26" uuid="5d941ff2-6e2b-4a05-88fa-a6b5be753384"/>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="81" y="27" width="274" height="26" uuid="ca9ea384-b7bd-411b-87a5-e0daef564018"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
-				<reportElement x="409" y="31" width="137" height="19" uuid="32cb2e4e-0980-4806-bc83-242cedf3270b"/>
+				<reportElement x="409" y="31" width="137" height="19" uuid="751247c7-acb0-41f3-8eae-9aff3273fe07"/>
 				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
@@ -251,11 +276,11 @@
 				<textFieldExpression><![CDATA[$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
 			</textField>
 			<image scaleImage="FillFrame" onErrorType="Blank">
-				<reportElement x="8" y="5" width="70" height="70" uuid="c935e091-57c4-4c0d-81ad-ea89a3bf230e"/>
+				<reportElement x="8" y="5" width="70" height="70" uuid="2eaac202-eae5-451e-8f93-f104f3acd61f"/>
 				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
 			</image>
 			<textField>
-				<reportElement x="409" y="54" width="137" height="18" uuid="28dcec0b-39a6-4560-99af-562ecb06195a"/>
+				<reportElement x="409" y="54" width="137" height="18" uuid="06b3b1e7-2adc-42a7-a74b-31f820289784"/>
 				<textElement textAlignment="Left">
 					<font fontName="Tahoma" size="9"/>
 					<paragraph lineSpacing="Single"/>
@@ -263,7 +288,7 @@
 				<textFieldExpression><![CDATA[$P{kontakrs}]]></textFieldExpression>
 			</textField>
 			<line>
-				<reportElement x="355" y="107" width="1" height="52" uuid="1541cd43-e11d-42c8-80ae-98f5e6a48f76">
+				<reportElement x="355" y="107" width="1" height="52" uuid="7015ea02-7602-46ab-bad3-1884faba9d45">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<graphicElement>
@@ -271,7 +296,7 @@
 				</graphicElement>
 			</line>
 			<staticText>
-				<reportElement x="361" y="109" width="42" height="11" uuid="53133d77-28de-4a6d-bfbb-4d04968ee5d9">
+				<reportElement x="361" y="109" width="42" height="11" uuid="eb3ac571-3784-4158-9582-220aa90ab69d">
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
@@ -282,7 +307,7 @@
 				<text><![CDATA[No. Rawat]]></text>
 			</staticText>
 			<staticText>
-				<reportElement x="432" y="109" width="7" height="11" uuid="2d1bccfb-b70d-4714-aa69-2e160e9807de">
+				<reportElement x="432" y="109" width="7" height="11" uuid="8ca69196-4269-45e8-95e0-070dedf6d9b6">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement textAlignment="Left" verticalAlignment="Middle">
@@ -292,7 +317,7 @@
 				<text><![CDATA[:]]></text>
 			</staticText>
 			<textField pattern="dd/MM/yyyy">
-				<reportElement x="440" y="109" width="112" height="11" uuid="d9c9f7f6-4597-4e9f-94bc-35726e2707c5">
+				<reportElement x="440" y="109" width="112" height="11" uuid="c48938d7-b7a9-401a-9762-5b70ae9e8897">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					<property name="com.jaspersoft.studio.unit.width" value="px"/>
 				</reportElement>
@@ -303,7 +328,7 @@
 				<textFieldExpression><![CDATA[$P{no_rawat}]]></textFieldExpression>
 			</textField>
 			<textField pattern="dd/MM/yyyy">
-				<reportElement x="79" y="134" width="236" height="11" uuid="1cef1f80-98e7-4b57-ba38-9988fc760090">
+				<reportElement x="79" y="134" width="236" height="11" uuid="3369dfb8-4266-4730-8b6f-1b2faddeda49">
 					<property name="com.jaspersoft.studio.unit.height" value="px"/>
 				</reportElement>
 				<textElement verticalAlignment="Middle">
@@ -320,47 +345,173 @@
 	<columnHeader>
 		<band height="18" splitType="Stretch">
 			<staticText>
-				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="1" y="0" width="484" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="52116cbd-0329-4543-8554-3b11c40c77eb"/>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="1" y="0" width="212" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="077532da-2c4b-4da1-97d4-c9416ce30704"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Tahoma" size="10" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<text><![CDATA[Nama Barang]]></text>
 			</staticText>
+			<staticText>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="281" y="0" width="34" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="2ccdd725-b2d9-492c-826a-30a3f05f767c"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Siang]]></text>
+			</staticText>
+			<staticText>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="213" y="0" width="34" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="5b0e4c91-3511-4003-b854-19023f177c67"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[S.Msk]]></text>
+			</staticText>
 			<line>
-				<reportElement x="1" y="0" width="554" height="1" uuid="05dc475b-e030-4449-a523-1895bf88aba4"/>
+				<reportElement x="1" y="0" width="554" height="1" uuid="67760225-ff5d-44d3-824f-f5fbef102598"/>
 				<graphicElement>
 					<pen lineWidth="0.5"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="1" y="17" width="554" height="1" uuid="096ad31b-45b4-496c-92d3-6af4ffa79cc9"/>
+				<reportElement x="1" y="17" width="554" height="1" uuid="278a027e-942c-42c4-89e4-ef713a18c681"/>
 				<graphicElement>
 					<pen lineWidth="0.5"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="0" y="1" width="1" height="16" uuid="0ccd12de-02af-405a-bf2e-b23238b2cb71"/>
+				<reportElement x="0" y="1" width="1" height="16" uuid="16d3f968-c61a-4905-ae21-03751d60c56a"/>
 				<graphicElement>
 					<pen lineWidth="0.5"/>
 				</graphicElement>
 			</line>
 			<staticText>
-				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="485" y="0" width="71" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="5b9dea69-0002-4bc4-a965-3e2ba4e44627"/>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="349" y="0" width="34" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="f4c2f086-3215-4529-b74e-664be83c0a1b"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Tahoma" size="10" isBold="false"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
-				<text><![CDATA[Jumlah Obat]]></text>
+				<text><![CDATA[Malam]]></text>
+			</staticText>
+			<staticText>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="383" y="0" width="34" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="57d33c7e-021a-4d07-afbb-57632f56f641"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Ttl.Msk]]></text>
+			</staticText>
+			<staticText>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="417" y="0" width="34" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="79b1e3c4-6b3e-490b-9021-c32a10d5acd6"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Ttl.Klr]]></text>
+			</staticText>
+			<staticText>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="451" y="0" width="34" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="fcf7ba2b-6dba-4f11-854e-8fc622c3bfba"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Retur]]></text>
+			</staticText>
+			<staticText>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="485" y="0" width="34" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="6a35b875-db31-49e1-bb04-be8b351cc82d"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Rtr.SH]]></text>
+			</staticText>
+			<staticText>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="519" y="0" width="34" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="da66ac0f-a66a-4c95-a372-98ef356049ae"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Ttl.Hlg]]></text>
 			</staticText>
 			<line>
-				<reportElement x="555" y="1" width="1" height="16" uuid="e2ab78af-e9b3-4d7c-b2d9-495b79ae0bbc"/>
+				<reportElement x="555" y="1" width="1" height="16" uuid="33b2dc61-9146-4721-a361-8fa5b15ed1a2"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<staticText>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="315" y="0" width="34" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="6516e6d9-430b-4b58-8fda-c67af7ed88ee"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Sore]]></text>
+			</staticText>
+			<staticText>
+				<reportElement stretchType="RelativeToBandHeight" mode="Transparent" x="247" y="0" width="34" height="18" forecolor="#000000" backcolor="#F0F0DC" uuid="6d7b1ea7-d709-4383-8e74-308c6a98f4de"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10" isBold="false"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<text><![CDATA[Pagi]]></text>
+			</staticText>
+			<line>
+				<reportElement x="519" y="1" width="1" height="16" uuid="798459ca-1020-4f16-b82e-624ce5f251e6"/>
 				<graphicElement>
 					<pen lineWidth="0.5"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement x="485" y="1" width="1" height="16" uuid="4132fc95-343b-40fa-b197-c62fb3e32fd8"/>
+				<reportElement x="485" y="1" width="1" height="16" uuid="f37ab6b0-6768-4e5e-a4c4-797d3ce0dc51"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement x="451" y="1" width="1" height="16" uuid="cc5fe86d-1880-44ec-9900-03a5f33b0835"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement x="417" y="1" width="1" height="16" uuid="67a63ee2-0d3a-4518-a0f0-984de6b754df"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement x="383" y="1" width="1" height="16" uuid="c0b6e074-bd6f-4d03-999d-f88fe2cbc43f"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement x="349" y="1" width="1" height="16" uuid="74362cb5-c365-40b8-b366-4c0266c9cdc0"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement x="315" y="1" width="1" height="16" uuid="afcdbab8-1bb0-407b-bebe-fd477398e7bb"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement x="281" y="1" width="1" height="16" uuid="8ca33aae-3569-4e65-88bc-f27b7e30d66c"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement x="247" y="1" width="1" height="16" uuid="46d71bd4-1dd5-447a-95f1-7e32b4765245"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement x="213" y="1" width="1" height="16" uuid="8df81584-e8e8-46d1-916c-1ff02997305c"/>
 				<graphicElement>
 					<pen lineWidth="0.5"/>
 				</graphicElement>
@@ -370,25 +521,79 @@
 	<detail>
 		<band height="14" splitType="Stretch">
 			<line>
-				<reportElement stretchType="RelativeToBandHeight" x="485" y="0" width="1" height="14" uuid="532d47af-42ff-4a01-bb5e-51ac80a7ce82"/>
+				<reportElement stretchType="RelativeToBandHeight" x="213" y="0" width="1" height="14" uuid="e9beec56-f509-414e-8085-050d0205564b"/>
 				<graphicElement>
 					<pen lineWidth="0.5"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement stretchType="RelativeToBandHeight" x="555" y="0" width="1" height="14" uuid="14ca1f89-fe94-45d2-84ea-539fa3f93920"/>
+				<reportElement stretchType="RelativeToBandHeight" x="247" y="0" width="1" height="14" uuid="77a1829f-4c1c-49c3-903a-aae07d6ac363"/>
 				<graphicElement>
 					<pen lineWidth="0.5"/>
 				</graphicElement>
 			</line>
 			<line>
-				<reportElement stretchType="RelativeToBandHeight" x="0" y="0" width="1" height="14" uuid="86bc008c-cc92-4c2a-9917-4dbda32ecb91"/>
+				<reportElement stretchType="RelativeToBandHeight" x="281" y="0" width="1" height="14" uuid="fa16e001-f96b-48b8-aa91-6307bef17ae4"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement stretchType="RelativeToBandHeight" x="315" y="0" width="1" height="14" uuid="860cf733-9b7e-45da-8537-aa952078b84e"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement stretchType="RelativeToBandHeight" x="349" y="0" width="1" height="14" uuid="2bd8807d-aab3-47d9-b4a6-5b22f5eb6b69"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement stretchType="RelativeToBandHeight" x="383" y="0" width="1" height="14" uuid="dc449b1c-a5f7-45a6-bde8-c141f7d1af6a"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement stretchType="RelativeToBandHeight" x="417" y="0" width="1" height="14" uuid="69181327-8087-41ce-8f1f-72bbe9a0846e"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement stretchType="RelativeToBandHeight" x="451" y="0" width="1" height="14" uuid="a327ef3c-548d-4c17-a172-4e1053dcddb6"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement stretchType="RelativeToBandHeight" x="485" y="0" width="1" height="14" uuid="31d94e5e-ca33-4a22-af85-f2c7599319f0"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement stretchType="RelativeToBandHeight" x="519" y="0" width="1" height="14" uuid="fba37015-4315-458b-942e-d36ae4c39201"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement stretchType="RelativeToBandHeight" x="555" y="0" width="1" height="14" uuid="383ba1c1-010e-4658-a767-e2fa55d5575c"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement stretchType="RelativeToBandHeight" x="0" y="0" width="1" height="14" uuid="1445ac30-93e7-4911-ab34-12849edb7a46"/>
 				<graphicElement>
 					<pen lineWidth="0.5"/>
 				</graphicElement>
 			</line>
 			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
-				<reportElement stretchType="RelativeToBandHeight" x="3" y="1" width="482" height="13" uuid="e8998cbc-4063-4f80-995c-fef6e1104b20"/>
+				<reportElement stretchType="RelativeToBandHeight" x="3" y="1" width="210" height="13" uuid="5bc5f4d5-56a6-4b51-9c1d-aaeb62f3c125"/>
 				<textElement verticalAlignment="Middle">
 					<font fontName="Tahoma" size="10"/>
 					<paragraph lineSpacing="Single"/>
@@ -396,12 +601,84 @@
 				<textFieldExpression><![CDATA[$F{temp1}]]></textFieldExpression>
 			</textField>
 			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
-				<reportElement stretchType="RelativeToBandHeight" x="488" y="1" width="66" height="13" uuid="884f9e05-fe95-4ddf-b8f8-d7352a464860"/>
+				<reportElement stretchType="RelativeToBandHeight" x="213" y="1" width="34" height="13" uuid="ae7272ee-baf3-4e1c-98c5-e8ca036c249e"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{temp2}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="247" y="1" width="34" height="13" uuid="fc25eff0-557e-46e5-a4f9-e7194cdb6b08"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{temp3}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="281" y="1" width="34" height="13" uuid="af06131f-0b57-4463-abe6-f0ceb72bc4e3"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{temp4}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="315" y="1" width="34" height="13" uuid="bd9ecc3a-5d8f-4541-9293-592bd60a4980"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{temp5}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="349" y="1" width="34" height="13" uuid="fb3fa27a-d0f2-4dd0-87e9-57f3ae56331d"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{temp6}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="383" y="1" width="34" height="13" uuid="ef02dc8e-bb3d-47f0-a5f7-82dedb780871"/>
 				<textElement textAlignment="Center" verticalAlignment="Middle">
 					<font fontName="Tahoma" size="10"/>
 					<paragraph lineSpacing="Single"/>
 				</textElement>
 				<textFieldExpression><![CDATA[$F{temp7}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="417" y="1" width="34" height="13" uuid="a1cad1e7-26b3-492a-8733-9802a80c217b"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{temp8}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="451" y="1" width="34" height="13" uuid="6f9cb28b-b0a2-4667-9e30-d55529adc82b"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{temp9}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="485" y="1" width="34" height="13" uuid="7a8d6bca-180c-4338-88cf-778ff65aef57"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{temp10}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement stretchType="RelativeToBandHeight" x="519" y="1" width="34" height="13" uuid="79b83ab7-f25c-4dad-b0a2-10ad170c876d"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font fontName="Tahoma" size="10"/>
+					<paragraph lineSpacing="Single"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{temp11}]]></textFieldExpression>
 			</textField>
 		</band>
 	</detail>
@@ -411,7 +688,7 @@
 	<summary>
 		<band height="3">
 			<line>
-				<reportElement x="1" y="0" width="554" height="1" uuid="997e4129-ccd2-4b3e-bd0a-05a5403c43a4"/>
+				<reportElement x="1" y="0" width="554" height="1" uuid="d04840c8-8a20-48fe-9df4-6667da10470e"/>
 				<graphicElement>
 					<pen lineWidth="0.5"/>
 				</graphicElement>

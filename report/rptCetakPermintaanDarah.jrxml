@@ -22,6 +22,7 @@
 	<parameter name="finger_dokter" class="java.lang.String"/>
 	<parameter name="png_jawab" class="java.lang.String"/>
 	<parameter name="finger_petugas" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select reg_periksa.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,reg_periksa.umurdaftar,reg_periksa.sttsumur,
 pasien.jk,pasien.tgl_lahir,pasien.alamat,pasien.namakeluarga,permintaan_darah_pmi.kd_booking,permintaan_darah_pmi.tanggal_pemesanan,permintaan_darah_pmi.nama,
@@ -851,13 +852,13 @@ inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join pet
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="82" y="23" width="274" height="26" uuid="7d1b9d50-d4b3-4806-ad92-cae7760281a3"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="412" y="27" width="137" height="19" uuid="4a0dbf08-223d-4403-a7cc-5ebe50735feb"/>
 				<textElement textAlignment="Left">

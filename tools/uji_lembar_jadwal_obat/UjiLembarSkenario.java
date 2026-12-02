@@ -25,6 +25,9 @@ public class UjiLembarSkenario {
     static int lulus = 0, gagal = 0;
     static final List<String> pesanDialog = new ArrayList<>();
     static final String UNIT = "UJI LEMBAR";
+    static final String UNIT_IGD = "UJI IGD";            // S17: unit lain (seperti IGD)
+    static final String UNIT_BED = "K.1 UJI LEMBAR";     // S17: pindah bed, bangsal sama dengan UNIT
+    static final String SEMUA_UNIT = "('" + UNIT + "','" + UNIT_IGD + "','" + UNIT_BED + "')";
     static final SimpleDateFormat F = new SimpleDateFormat("yyyy-MM-dd");
     static final SimpleDateFormat FW = new SimpleDateFormat("yyyy-MM-dd HH:mm");
     static String dir;
@@ -574,6 +577,93 @@ public class UjiLembarSkenario {
         String papan = String.valueOf(java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().getData(java.awt.datatransfer.DataFlavor.stringFlavor));
         cek("Copy ke CPPT masuk clipboard Windows (bisa Ctrl+V)", papan.equals(cppt), papan);
 
+        // ================= S17: obat & petugas IGD terlihat di rawat inap (hanya dibaca) =================
+        judul("S17 IGD -> rawat inap: obat IGD terlihat, petugas IGD tetap atas nama IGD");
+        cek("timUnit: kamar ranap -> bangsal, IGD/poli apa adanya", "ANGGREK KELAS 1".equals(LembarJadwalObat.timUnit("B.7 Anggrek Kelas 1"))
+                && "ICU".equals(LembarJadwalObat.timUnit("L.2 ICU")) && "IGD".equals(LembarJadwalObat.timUnit("IGD"))
+                && "POLI PENYAKIT DALAM".equals(LembarJadwalObat.timUnit("Poli Penyakit Dalam"))
+                && LembarJadwalObat.timUnit("B.7 Anggrek Kelas 1").equals(LembarJadwalObat.timUnit("B.9  Anggrek Kelas 1")), null);
+        String nipIgd = nipPetugas;
+        String nipRanap = cari("select nip from petugas where nip<>'-' and nip<>'" + nipIgd + "' limit 1");
+        String nmIgd = cari("select nama from petugas where nip='" + nipIgd + "'");
+        String nmRanap = cari("select nama from petugas where nip='" + nipRanap + "'");
+        Field fkIgd = fld(fungsi.akses.class, "kode");
+        Object kodeAwal = fkIgd.get(null);
+        final LembarJadwalObat[] LI = new LembarJadwalObat[1];
+        SwingUtilities.invokeAndWait(() -> {
+            LI[0] = new LembarJadwalObat(null, false);
+            LI[0].setData(nr, norm, nm, "ralan", UNIT_IGD);
+        });
+        LembarJadwalObat li = LI[0];
+        buka(li, "2026-11-20", "Malam");
+        Object igd1 = tambah(li, "-", "Obat Uji IGD");
+        setF(igd1, "dosis", "1 g IV"); setF(igd1, "jml", "3x");
+        fkIgd.set(null, nipIgd);   // perawat IGD login
+        aksi(li, ((List<?>) get(li, "daftar")).indexOf(igd1), 7);   // jam 21 diberikan di IGD
+        fkIgd.set(null, kodeAwal);
+        cek("IGD: petugas jam 21 = perawat IGD, tersimpan", nipIgd.equals(((String[]) get(li, "nipPelaksana"))[0]) && simpan(li), ulangPesan());
+
+        fkIgd.set(null, nipRanap);   // perawat rawat inap login
+        buka(l, "2026-11-20", "Malam");
+        Object igdDiRanap = null;
+        for (Object o : (List<?>) get(l, "daftar")) {
+            if ("Obat Uji IGD".equals(getF(o, "nama"))) igdDiRanap = o;
+        }
+        final Object fIgd = igdDiRanap;
+        cek("obat IGD terlihat di lembar rawat inap & ditandai unit lain", fIgd != null && (Boolean) panggil(l, "dariUnitLain", fIgd), null);
+        cek("petugas IGD tampil di jam 21 (nama + unit)", ((String) panggil(l, "pelaksanaLainDiJam", 0)).contains(nmIgd + " (" + UNIT_IGD + ")"),
+                panggil(l, "pelaksanaLainDiJam", 0));
+        javax.swing.table.TableModel tmR = (javax.swing.table.TableModel) get(l, "model");
+        int barisKaki = ((List<?>) get(l, "daftar")).size();
+        cek("baris petugas jam 21 menampilkan petugas IGD (bukan '+')", !"+".equals(tmR.getValueAt(barisKaki, 7)), tmR.getValueAt(barisKaki, 7));
+        cek("jam 21 TIDAK meminta petugas rawat inap (tidak ada 'isi')", !(Boolean) panggil(l, "jamTanpaPetugas", 0)
+                && "-".equals(((String[]) get(l, "nipPelaksana"))[0]), null);
+        int rIgd = ((List<?>) get(l, "daftar")).indexOf(fIgd);
+        cek("baris IGD tidak bisa diubah (dosis, rute, Jml)", !tmR.isCellEditable(rIgd, 1) && !tmR.isCellEditable(rIgd, 2) && !tmR.isCellEditable(rIgd, 5), null);
+        ulangPesan();
+        aksi(l, rIgd, 7 + 1);   // klik jam 22 pada baris IGD
+        cek("klik jam baris IGD: tidak menambah jam, muncul info unit lain", jam(fIgd, 1) == null && ulangPesan().contains("Dicatat oleh unit " + UNIT_IGD), null);
+        jalan(() -> panggil(l, "hapusObat", rIgd));
+        cek("hapus baris IGD dari rawat inap ditolak", ((List<?>) get(l, "daftar")).contains(fIgd) && ulangPesan().contains("Dicatat oleh unit"), null);
+        cek("obat IGD tidak menghalangi rawat inap menambah obat yang sama", !((java.util.Set<?>) panggil(l, "kunciTerpakai")).contains("N:obat uji igd"), null);
+        Object ranap1 = tambah(l, "-", "Obat Uji IGD");   // rawat inap memberi obat yang sama jam 22
+        setF(ranap1, "dosis", "1 g IV"); setF(ranap1, "rute", "IV"); setF(ranap1, "jml", "3x");
+        aksi(l, ((List<?>) get(l, "daftar")).indexOf(ranap1), 7 + 1);
+        String[] nipR = (String[]) get(l, "nipPelaksana");
+        cek("rawat inap memberi jam 22 -> petugas jam 22 = perawat rawat inap, jam 21 tetap kosong", nipRanap.equals(nipR[1]) && "-".equals(nipR[0]), nipR[0] + "|" + nipR[1]);
+        cek("Sisa menghitung pemberian IGD + rawat inap (3x - 2 = 1)", "1".equals(getF(ranap1, "sisa")), getF(ranap1, "sisa"));
+        String cpptR = (String) panggil(l, "teksCppt");
+        cek("CPPT: obat IGD berlabel unit & petugas IGD, obat ranap petugas ranap", cpptR.contains("- [" + UNIT_IGD + "] Obat Uji IGD")
+                && cpptR.contains("(" + panggil(l, "namaPendek", nmIgd) + ")") && cpptR.contains("(" + panggil(l, "namaPendek", nmRanap) + ")"), cpptR);
+        cek("simpan rawat inap berhasil", simpan(l), ulangPesan());
+        fkIgd.set(null, kodeAwal);
+        cek("DB: petugas IGD jam1 tetap perawat IGD", nipIgd.equals(cari("select nip_petugas_jam1 from pelaksana_pemberian_obat where no_rawat='" + nr
+                + "' and tgl_pemberian='2026-11-20' and sift='Malam' and nm_unit='" + UNIT_IGD + "'")), null);
+        cek("DB: petugas rawat inap jam1 '-', jam2 perawat rawat inap", ("-|" + nipRanap).equals(cari("select concat(nip_petugas_jam1,'|',nip_petugas_jam2) from pelaksana_pemberian_obat where no_rawat='"
+                + nr + "' and tgl_pemberian='2026-11-20' and sift='Malam' and nm_unit='" + UNIT + "'")), null);
+        cek("DB: baris IGD tidak berubah (unit & jam 21 saja)", "1".equals(cari("select count(*) from pemberian_obat where no_rawat='" + nr
+                + "' and tgl_pemberian='2026-11-20' and sift='Malam' and nm_unit='" + UNIT_IGD + "' and cek_jam1='ya' and ifnull(cek_jam2,'')<>'ya'")), null);
+        // pindah bed di bangsal yang sama (K.1 UJI LEMBAR): tetap satu tim dengan UJI LEMBAR
+        SwingUtilities.invokeAndWait(() -> l.setData(nr, norm, nm, "ranap", UNIT_BED));
+        buka(l, "2026-11-20", "Malam");
+        Object ranapLama = null;
+        for (Object o : (List<?>) get(l, "daftar")) {
+            if ("Obat Uji IGD".equals(getF(o, "nama")) && UNIT.equals(getF(o, "unit"))) ranapLama = o;
+        }
+        cek("pindah bed satu bangsal: baris rawat inap lama tetap bisa diubah, IGD tetap terkunci", ranapLama != null
+                && !(Boolean) panggil(l, "dariUnitLain", ranapLama) && (Boolean) panggil(l, "dariUnitLain", fIgdBaru(l)), null);
+        cek("pindah bed: jam 22 sudah ada petugas tim yang sama -> tidak minta isi", !(Boolean) panggil(l, "jamTanpaPetugas", 1), null);
+        // dari sisi IGD: baris rawat inap ikut terlihat dan terkunci
+        buka(li, "2026-11-20", "Malam");
+        boolean ranapTerkunci = false;
+        for (Object o : (List<?>) get(li, "daftar")) {
+            if (UNIT.equals(getF(o, "unit"))) ranapTerkunci = (Boolean) panggil(li, "dariUnitLain", o);
+        }
+        cek("lembar IGD: obat rawat inap terlihat & hanya dibaca, petugas ranap tampil", ranapTerkunci
+                && ((String) panggil(li, "pelaksanaLainDiJam", 1)).contains(nmRanap), null);
+        jalan(() -> { setF(li, "pelaksanaBerubah", false); ((List<?>) get(li, "daftar")).forEach(o -> { try { setF(o, "berubah", false); } catch (Exception e) { } }); li.dispose(); });
+        SwingUtilities.invokeAndWait(() -> l.setData(nr, norm, nm, "ranap", UNIT));
+
         // ================= S10: hapus & bersih =================
         judul("S10 hapus & bersih");
         buka(l, "2026-11-24", "Pagi");
@@ -645,6 +735,14 @@ public class UjiLembarSkenario {
 
     static String jam(Object b, int k) throws Exception { return ((String[]) getF(b, "jam"))[k]; }
 
+    /** Baris "Obat Uji IGD" milik unit IGD uji pada lembar l (dimuat ulang). */
+    static Object fIgdBaru(LembarJadwalObat l) throws Exception {
+        for (Object o : (List<?>) get(l, "daftar")) {
+            if ("Obat Uji IGD".equals(getF(o, "nama")) && UNIT_IGD.equals(getF(o, "unit"))) return o;
+        }
+        return null;
+    }
+
     static boolean simpan(LembarJadwalObat l) throws Exception {
         boolean[] h = new boolean[1];
         jalan(() -> h[0] = (Boolean) panggil(l, "simpanSemua"));
@@ -690,8 +788,8 @@ public class UjiLembarSkenario {
     }
 
     static void bersihkan() throws Exception {
-        k.createStatement().executeUpdate("delete from pemberian_obat where nm_unit='" + UNIT + "'");
-        k.createStatement().executeUpdate("delete from pelaksana_pemberian_obat where nm_unit='" + UNIT + "'");
+        k.createStatement().executeUpdate("delete from pemberian_obat where nm_unit in " + SEMUA_UNIT);
+        k.createStatement().executeUpdate("delete from pelaksana_pemberian_obat where nm_unit in " + SEMUA_UNIT);
         k.createStatement().executeUpdate("delete from trackersql where sqle like '%DOBEL CEK OBAT%obat=" + OBAT_VERIF + "'");
         k.createStatement().executeUpdate("delete from detail_pemberian_obat where no_faktur='UJILEMBAR'");
         k.createStatement().executeUpdate("delete from returpasien where no_faktur='UJILEMBAR'");

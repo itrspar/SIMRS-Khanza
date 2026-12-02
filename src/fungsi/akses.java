@@ -269,7 +269,7 @@ public final class akses {
             satu_sehat_mapping_kptl_tindakan_ranap=false,satu_sehat_mapping_kptl_tindakan_radiologi=false,satu_sehat_mapping_kptl_tindakan_laborat=false,satu_sehat_mapping_kptl_tindakan_operasi=false,
             satu_sehat_mapping_kptl_tarif_kamar=false,checklist_kriteria_keluar_isolasi=false,satu_sehat_tanda_tangan_elektronik=false,satu_sehat_kirim_composition=false,
             ringkasan_hutang_vendor_inventaris=false,ringkasan_beban_hutang_lain=false,set_resep_per_cara_bayar=false,skrining_tolac=false,admisi_skoring_tolac=false,
-            monitoring_tolac=false,hasil_persalinan_tolac=false,laporan_reaksi_transfusi=false,penilaian_grace_scor=false,penilaian_bishop_scor=false,profil_ringkas_rawat_jalan=false,hasil_usg_testis=false,hasil_usg_kepala=false,hasil_usg_mammae=false,hasil_spirometri=false,surat_pernyataan_bersedia_dirujuk=false,surat_kesediaan_menunggu_igd=false,penilaian_awal_medis_gigi_mulut=false;
+            monitoring_tolac=false,hasil_persalinan_tolac=false,laporan_reaksi_transfusi=false,penilaian_grace_scor=false,penilaian_bishop_scor=false,profil_ringkas_rawat_jalan=false,hasil_usg_testis=false,hasil_usg_kepala=false,hasil_usg_mammae=false,hasil_spirometri=false,surat_pernyataan_bersedia_dirujuk=false,surat_kesediaan_menunggu_igd=false,penilaian_awal_medis_gigi_mulut=false,laporan_meso=false,pcra_icra_kelas_kewaspadaan=false,pcra_icra_matriks_kelas_kewaspadaan=false,pcra_icra_pengkajian_risiko_infeksi=false;
     
     public static void setData(String user, String pass) {
         try {        
@@ -1552,6 +1552,10 @@ public final class akses {
                         akses.surat_pernyataan_bersedia_dirujuk=true;
                         akses.surat_kesediaan_menunggu_igd=true;
                         akses.penilaian_awal_medis_gigi_mulut=true;
+                        akses.laporan_meso=true;
+                        akses.pcra_icra_kelas_kewaspadaan=true;
+                        akses.pcra_icra_matriks_kelas_kewaspadaan=true;
+                        akses.pcra_icra_pengkajian_risiko_infeksi=true;
                     }else if(rs2.getRow()>=1){
                         rs2.beforeFirst();
                         rs2.next();
@@ -2818,6 +2822,10 @@ public final class akses {
                         akses.surat_pernyataan_bersedia_dirujuk=rs2.getBoolean("surat_pernyataan_bersedia_dirujuk");
                         akses.surat_kesediaan_menunggu_igd=rs2.getBoolean("surat_kesediaan_menunggu_igd");
                         akses.penilaian_awal_medis_gigi_mulut=rs2.getBoolean("penilaian_awal_medis_gigi_mulut");
+                        akses.laporan_meso=rs2.getBoolean("laporan_meso");
+                        akses.pcra_icra_kelas_kewaspadaan=rs2.getBoolean("pcra_icra_kelas_kewaspadaan");
+                        akses.pcra_icra_matriks_kelas_kewaspadaan=rs2.getBoolean("pcra_icra_matriks_kelas_kewaspadaan");
+                        akses.pcra_icra_pengkajian_risiko_infeksi=rs2.getBoolean("pcra_icra_pengkajian_risiko_infeksi");
                     }else if((rs.getRow()==0)&&(rs2.getRow()==0)){
                         setLogOut();
                     }
@@ -4107,6 +4115,10 @@ public final class akses {
         akses.surat_pernyataan_bersedia_dirujuk=false;
         akses.surat_kesediaan_menunggu_igd=false;
         akses.penilaian_awal_medis_gigi_mulut=false;
+        akses.laporan_meso=false;
+        akses.pcra_icra_kelas_kewaspadaan=false;
+        akses.pcra_icra_matriks_kelas_kewaspadaan=false;
+        akses.pcra_icra_pengkajian_risiko_infeksi=false;
     }
     
     public static int getjml1() {return akses.jml1;}    
@@ -5411,4 +5423,8 @@ public final class akses {
     public static boolean getsurat_pernyataan_bersedia_dirujuk(){return akses.surat_pernyataan_bersedia_dirujuk;}
     public static boolean getsurat_kesediaan_menunggu_igd(){return akses.surat_kesediaan_menunggu_igd;}
     public static boolean getpenilaian_awal_medis_gigi_mulut(){return akses.penilaian_awal_medis_gigi_mulut;}
+    public static boolean getlaporan_meso(){return akses.laporan_meso;}
+    public static boolean getpcra_icra_kelas_kewaspadaan(){return akses.pcra_icra_kelas_kewaspadaan;}
+    public static boolean getpcra_icra_matriks_kelas_kewaspadaan(){return akses.pcra_icra_matriks_kelas_kewaspadaan;}
+    public static boolean getpcra_icra_pengkajian_risiko_infeksi(){return akses.pcra_icra_pengkajian_risiko_infeksi;}
 }   

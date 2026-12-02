@@ -805,8 +805,11 @@ public final class SatuSehatKirimSpecimenLabPK extends javax.swing.JDialog {
         try{
             String belumterkirim = "";
             if (ChkBelumTerkirim.isSelected() == true) {
-                belumterkirim = " NOT EXISTS (SELECT 1 FROM satu_sehat_specimen_lab " +
-                                "WHERE satu_sehat_specimen_lab.noorder = permintaan_lab.noorder) AND " +
+                // [juli] 26 Nov 2026: cocokkan per item (noorder + id_template + kd_jenis_prw = PK tabel), bukan per order.
+                belumterkirim = " NOT EXISTS (SELECT 1 FROM satu_sehat_specimen_lab x " +
+                                "WHERE x.noorder = permintaan_detail_permintaan_lab.noorder " +
+                                "AND x.id_template = permintaan_detail_permintaan_lab.id_template " +
+                                "AND x.kd_jenis_prw = permintaan_detail_permintaan_lab.kd_jenis_prw) AND " +
                                 "permintaan_lab.tgl_sampel IS NOT NULL AND permintaan_lab.tgl_sampel <> '' " +
                                 "AND permintaan_lab.jam_sampel IS NOT NULL AND permintaan_lab.jam_sampel <> '00:00:00' AND ";
             } else {

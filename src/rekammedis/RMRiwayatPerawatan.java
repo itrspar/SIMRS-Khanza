@@ -173,6 +173,7 @@ public final class RMRiwayatPerawatan extends javax.swing.JDialog {
 		LoadHTMLWearable.setEditorKit(kit);
         pasangPort20261117(kit); // [juli] port upstream 17 Nov 2026
         pasangPort20261120(); // [juli] port upstream 20 Nov 2026
+        pasangPort20261127(); // [juli] port upstream 27 Nov 2026 (Laporan MESO)
         StyleSheet styleSheet = kit.getStyleSheet();
         styleSheet.addRule(".isi td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-bottom: 1px solid #e2e7dd;background: #ffffff;color:#323232;}.isi a{text-decoration:none;color:#8b9b95;padding:0 0 0 0px;font-family: Tahoma;font-size: 8.5px;border: white;}");
         Document doc = kit.createDefaultDocument();
@@ -3679,6 +3680,7 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
             chkIntervensiNyeriNonFarmakologi.setSelected(true);
             chkChecklistKriteriaMasukIsolasi.setSelected(true);
             chkChecklistKriteriaKeluarIsolasi.setSelected(true);
+            chkLaporanMESO.setSelected(true); // [juli] port upstream 27 Nov 2026
         }else{
             chkTriase.setSelected(false);
             chkAsuhanKeperawatanRalan.setSelected(false);
@@ -3917,6 +3919,7 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
             chkIntervensiNyeriNonFarmakologi.setSelected(false);
             chkChecklistKriteriaMasukIsolasi.setSelected(false);
             chkChecklistKriteriaKeluarIsolasi.setSelected(false);
+            chkLaporanMESO.setSelected(false); // [juli] port upstream 27 Nov 2026
         }
     }//GEN-LAST:event_chkSemuaItemStateChanged
 
@@ -5545,6 +5548,7 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
                     //menampilkan konseling farmasi
                     menampilkanPelayananInformasiObat(rs.getString("no_rawat"));
                     //menampilkan konseling farmasi
+                    menampilkanLaporanMESO(rs.getString("no_rawat"));
                     menampilkanTransferAntarRuang(rs.getString("no_rawat"));
                     //menampilkan pengkajian restrain
                     menampilkanPengkajianRestrain(rs.getString("no_rawat"));
@@ -30566,6 +30570,143 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
         chkAsuhanMedisRalanGigi.setPreferredSize(new java.awt.Dimension(245, 22));
         FormMenu.add(chkAsuhanMedisRalanGigi,FormMenu.getComponentZOrder(chkAsuhanMedisRalanUrologi)+1);
         FormMenu.setPreferredSize(new java.awt.Dimension(FormMenu.getPreferredSize().width,FormMenu.getPreferredSize().height+24));
+    }
+
+    // [juli] port upstream 27 Nov 2026 (Laporan MESO): checkbox dibuat runtime, initComponents/form tak disentuh
+    private widget.CekBox chkLaporanMESO;
+    private void pasangPort20261127(){
+        chkLaporanMESO = new widget.CekBox();
+        chkLaporanMESO.setSelected(true);
+        chkLaporanMESO.setText("Laporan MESO");
+        chkLaporanMESO.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        chkLaporanMESO.setName("chkLaporanMESO");
+        chkLaporanMESO.setPreferredSize(new java.awt.Dimension(245, 22));
+        FormMenu.add(chkLaporanMESO,FormMenu.getComponentZOrder(chkPelayananInformasiObat)+1);
+        FormMenu.setPreferredSize(new java.awt.Dimension(FormMenu.getPreferredSize().width,FormMenu.getPreferredSize().height+24));
+    }
+
+    // [juli] port upstream 27 Nov 2026: disalin apa adanya dari upstream
+    private void menampilkanLaporanMESO(String norawat) {
+        try {
+            if(chkLaporanMESO.isSelected()==true){
+                try {
+                    rs2=koneksi.prepareStatement(
+                        "select laporan_meso.no_laporan,laporan_meso.tanggal,laporan_meso.nip,petugas.nama,laporan_meso.tgl_mula_eso,laporan_meso.manifestasi_eso,"+
+                        "laporan_meso.kesudahan_eso,laporan_meso.tgl_kesudahan_eso,laporan_meso.skor_naranjo,laporan_meso.kategori_naranjo from laporan_meso "+
+                        "inner join petugas on laporan_meso.nip=petugas.nip where laporan_meso.no_rawat='"+norawat+"' "+
+                        "order by laporan_meso.tanggal,laporan_meso.no_laporan"
+                    ).executeQuery();
+                    if(rs2.next()){
+                        htmlContent.append(
+                          "<tr class='isi'>").append( 
+                            "<td valign='top' width='2%'></td>").append(        
+                            "<td valign='top' width='18%'>Laporan Monitoring Efek Samping Obat</td>").append(
+                            "<td valign='top' width='1%' align='center'>:</td>").append(
+                            "<td valign='top' width='79%'>").append(
+                              "<table width='100%' border='0' align='center' cellpadding='3px' cellspacing='0' class='tbl_form'>"
+                        );
+                        do{
+                            htmlContent.append(
+                                 "<tr>").append(
+                                    "<td valign='top'>").append(
+                                       "YANG MELAPORKAN").append(  
+                                       "<table width='100%' border='0' align='center' cellpadding='3px' cellspacing='0px' class='tbl_form'>").append(
+                                          "<tr>").append(
+                                              "<td width='30%' border='0'>Tanggal : ").append(rs2.getString("tanggal")).append("</td>").append(
+                                              "<td width='40%' border='0'>Pelapor : ").append(rs2.getString("nip")).append(" ").append(rs2.getString("nama")).append("</td>").append(
+                                              "<td width='30%' border='0'>No.Laporan : ").append(rs2.getString("no_laporan")).append("</td>").append(
+                                          "</tr>").append(
+                                       "</table>").append(
+                                    "</td>").append(
+                                 "</tr>").append(
+                                 "<tr>").append(
+                                    "<td valign='top'>").append(
+                                       "I. EFEK SAMPING OBAT").append(  
+                                       "<table width='100%' border='0' align='center' cellpadding='3px' cellspacing='0px' class='tbl_form'>").append(
+                                          "<tr>").append(
+                                              "<td width='33%' border='0'>Tgl.Mula Terjadi : ").append(rs2.getString("tgl_mula_eso")).append("</td>").append(
+                                              "<td width='33%' border='0'>Tgl.Kesudahan ESO : ").append(rs2.getString("tgl_kesudahan_eso")).append("</td>").append(
+                                              "<td width='34%' border='0'>Kesudahan ESO : ").append(rs2.getString("kesudahan_eso")).append("</td>").append(
+                                          "</tr>").append(
+                                          "<tr>").append(
+                                              "<td colspan='3' border='0'>Manifestasi ESO : ").append(rs2.getString("manifestasi_eso").replaceAll("(\r\n|\r|\n|\n\r)","<br>")).append("</td>").append(
+                                          "</tr>").append(
+                                       "</table>").append(
+                                    "</td>").append(
+                                 "</tr>").append(
+                                 "<tr>").append(
+                                    "<td valign='top'>").append(
+                                       "II. OBAT").append(  
+                                       "<table width='100%' border='0' align='center' cellpadding='3px' cellspacing='0px' class='tbl_form'>").append(
+                                          "<tr>").append(
+                                              "<td valign='top' width='4%' bgcolor='#FFFAF8' align='center'>No.</td>").append(
+                                              "<td valign='top' width='26%' bgcolor='#FFFAF8' align='center'>Nama Obat</td>").append(
+                                              "<td valign='top' width='11%' bgcolor='#FFFAF8' align='center'>Bentuk Sediaan</td>").append(
+                                              "<td valign='top' width='9%' bgcolor='#FFFAF8' align='center'>Dicurigai</td>").append(
+                                              "<td valign='top' width='8%' bgcolor='#FFFAF8' align='center'>Cara</td>").append(
+                                              "<td valign='top' width='10%' bgcolor='#FFFAF8' align='center'>Dosis/Waktu</td>").append(
+                                              "<td valign='top' width='9%' bgcolor='#FFFAF8' align='center'>Tgl.Mulai</td>").append(
+                                              "<td valign='top' width='9%' bgcolor='#FFFAF8' align='center'>Tgl.Akhir</td>").append(
+                                              "<td valign='top' width='14%' bgcolor='#FFFAF8' align='center'>Indikasi</td>").append(
+                                          "</tr>"
+                            );
+                            rs3=koneksi.prepareStatement(
+                                    "select laporan_meso_obat.nama_obat,laporan_meso_obat.bentuk_sediaan,laporan_meso_obat.obat_dicurigai,laporan_meso_obat.cara,"+
+                                    "laporan_meso_obat.dosis_waktu,laporan_meso_obat.tgl_mulai,laporan_meso_obat.tgl_akhir,laporan_meso_obat.indikasi "+
+                                    "from laporan_meso_obat where laporan_meso_obat.no_laporan='"+rs2.getString("no_laporan")+"' order by laporan_meso_obat.nama_obat").executeQuery();
+                            w=1;
+                            while(rs3.next()){
+                                htmlContent.append(
+                                          "<tr>").append(
+                                              "<td valign='top' align='center'>").append(w).append("</td>").append(
+                                              "<td valign='top'>").append(rs3.getString("nama_obat")).append("</td>").append(
+                                              "<td valign='top' align='center'>").append(rs3.getString("bentuk_sediaan")).append("</td>").append(
+                                              "<td valign='top' align='center'>").append(rs3.getString("obat_dicurigai")).append("</td>").append(
+                                              "<td valign='top' align='center'>").append(rs3.getString("cara")).append("</td>").append(
+                                              "<td valign='top' align='center'>").append(rs3.getString("dosis_waktu")).append("</td>").append(
+                                              "<td valign='top' align='center'>").append(rs3.getString("tgl_mulai")).append("</td>").append(
+                                              "<td valign='top' align='center'>").append(rs3.getString("tgl_akhir")).append("</td>").append(
+                                              "<td valign='top'>").append(rs3.getString("indikasi")).append("</td>").append(
+                                          "</tr>"
+                                );
+                                w++;
+                            }
+                            htmlContent.append(
+                                       "</table>").append(
+                                    "</td>").append(
+                                 "</tr>").append(
+                                 "<tr>").append(
+                                    "<td valign='top'>").append(
+                                       "III. INTERPRETASI NARANJO").append(  
+                                       "<table width='100%' border='0' align='center' cellpadding='3px' cellspacing='0px' class='tbl_form'>").append(
+                                          "<tr>").append(
+                                              "<td width='30%' border='0'>Total Skor : ").append(rs2.getString("skor_naranjo")).append("</td>").append(
+                                              "<td width='70%' border='0'>Kategori : ").append(rs2.getString("kategori_naranjo")).append("</td>").append(
+                                          "</tr>").append(
+                                       "</table>").append(
+                                    "</td>").append(
+                                 "</tr>"
+                            ); 
+                        }while(rs2.next());
+                        htmlContent.append(
+                              "</table>").append(
+                            "</td>").append(
+                          "</tr>");
+                    }
+                } catch (Exception e) {
+                    System.out.println("Notifikasi : "+e);
+                } finally{
+                    if(rs3!=null){
+                        rs3.close();
+                    }
+                    if(rs2!=null){
+                        rs2.close();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notif Laporan MESO : "+e);
+        }
     }
 
     private void menampilkanAsuhanMedisRawatJalanGigi(String norawat) {

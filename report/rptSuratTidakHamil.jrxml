@@ -19,6 +19,7 @@
 	<parameter name="propinsirs" class="java.lang.String"/>
 	<parameter name="finger" class="java.lang.String"/>
 	<parameter name="emailrs" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[pasien.tgl_lahir]]>
 	</queryString>
@@ -102,13 +103,13 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="81" y="27" width="274" height="26" uuid="b89807f5-e1a7-400d-ad81-af56767e7419"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="409" y="31" width="137" height="19" uuid="3310afc4-b081-4688-81fe-e4cb884c9a17"/>
 				<textElement textAlignment="Left">

@@ -895,7 +895,8 @@ Jml & Sisa = MODEL FREKUENSI (24 Nov, menggantikan hitungan stok apotek; tanpa u
 Aturan jam: jam harus termasuk shift aktif (15:20 di Pagi ditolak); jam milik kolom lain dipindah ke kolomnya (08:30 dari kolom 09 -> kolom 08); kolom tujuan terisi -> ditolak. Shift bawaan menurut jam komputer: 07-13 Pagi, 14-20 Sore, 21-23 Malam hari ini, **00:00-06:59 Malam tanggal KEMARIN** (lembar malam = satu tanggal, kolom 21..06; dikonfirmasi user 24 Nov 2026).
 Uji: `tools/uji_lembar_jadwal_obat/` (UjiLembarJadwalObat 32/32, UjiLembarSkenario 119/119 (S16 rute baku, kelengkapan & Copy ke CPPT; S15 petugas pelaksana; S14 model frekuensi & tidak diberikan; S13 centang HA; jam berjalan; S12 verifikasi dobel cek; S11 tombol Cetak -> laporan terbuka, tangkapan `tools/laporan/lembar_cetak_laporan.png`): 13 kasus jam, menit 07:05, pindah kolom, Malam lewat tengah malam, Sore Jumat 11-20, ambil resep, salin, pindah shift belum disimpan, form lama membaca). Jalankan dari root repo dengan JDK 25 + classpath proyek (argumen 1 UjiLembarSkenario = folder tangkapan, mis. tools/laporan; tanpa argumen tertulis ke root repo); memakai DB `setting/database.xml` (LOKAL) dan menghapus data uji (nm_unit 'UJI LEMBAR'). Tangkapan `tools/laporan/lembar_jadwal_obat_pagi.png` / `_malam.png`.
 Rilis: `rilis_20261125` (Nextcloud 25 Nov siang) memuat LembarJadwalObat versi 10:36. Semua perubahan sesudahnya ada di `rilis_20261125b` (25 Nov 18:31, `ant jar` inkremental, hanya LembarJadwalObat yang berubah; khanza.jar 82329821 byte, lib 99 = sama dengan rilis_20261125, tanpa SQL, tanpa report). Sudah DISALIN ke Nextcloud: Aplikasi_baru.bat RILIS=rilis_20261125b, RILIS_LAMA=rilis_20261125; cadangan bat lama `E:\development khanza\cadangan_produksi_sebelum_20261124\Aplikasi_baru_sebelum_20261125b.bat`.
-Belum: uji klik nyata di aplikasi penuh + uji perawat.
+Obat & petugas UNIT LAIN (27 Nov, tanpa ubah DB): pasien IGD -> rawat inap memakai no_rawat sama; lembar memuat obat per no_rawat+tanggal+shift (semua unit), tapi petugas pelaksana dulu hanya per nm_unit -> jam berisi obat IGD tampil "isi" di rawat inap dan perawat rawat inap terdorong mengisi namanya untuk pemberian IGD. Sekarang: tim = timUnit(nm_unit) (rawat inap mengirim "kd_kamar nm_bangsal", mis. "B.7 Anggrek Kelas 1" -> bangsal "ANGGREK KELAS 1"; IGD/poli apa adanya), sehingga pindah bed satu bangsal tetap satu tim; baris obat tim lain (dariUnitLain) berlabel "[IGD] nama", latar abu, hanya dibaca (sel, klik jam, Del, hapus, HA, dobel cek -> info "Dicatat oleh unit ..."), tidak dinilai kelengkapan (chip abu "N obat dari unit lain (hanya dilihat)"), tidak menghalangi Ambil Resep/Salin obat yang sama; adaObatDiJam hanya obat tim sendiri -> petugas tim lain tidak diminta/diisi otomatis; petugas pelaksana unit lain dimuat (pelaksanaUnitLain) & tampil di baris petugas (abu miring) + tooltip/menu "Unit lain: Nama (IGD)"; jam yang sudah ada petugas catatan tim sama (bed lama) tidak minta "isi"; Sisa tetap menghitung pemberian semua unit; Copy ke CPPT: "- [IGD] obat ..., jam 21:00 (petugas IGD)". Data lama: nama perawat rawat inap yang dulu terisi di jam yang hanya berisi obat IGD dikosongkan ("-") saat lembar itu disimpan lagi. Perbaikan ikut: simpan pelaksana_pemberian_obat baru memakai detik kosong mundur dari now() (PK waktu_simpan+no_rawat bentrok bila IGD & rawat inap menyimpan pasien sama di detik yang sama; dulu now()). Produksi (Okt-Nov, agregat read-only): 266 dari 564 no_rawat punya 2 unit, 60 shift berisi 2 unit. Tangkapan `tools/laporan/lembar_obat_igd_di_ranap.png` (nama disamarkan, data uji dihapus). Uji S17 (20 kasus) -> UjiLembarSkenario 139/139, UjiLembarJadwalObat 32/32 (kompil terhadap rilis_20261126/khanza.jar karena build/classes sedang tidak lengkap).
+Belum: uji klik nyata di aplikasi penuh + uji perawat; perubahan unit lain belum masuk jar rilis.
 
 ## Setup User: cari/sorot kolom hak akses (24 Nov 2026)
 
@@ -924,3 +925,125 @@ Optimasi RMRiwayatPenunjang:
 - `DlgCariPasien` dibuat saat tombol Cari Pasien diklik (dulu setiap dialog dibuka). Statement radiologi lokal & ditutup.
 Portabel (25 Nov, untuk dibagikan ke RS lain): Orthanc lewat `HttpURLConnection` (bukan `getRestDenganTimeout` juli), `widget.TextBox()`+`setColumns`, `OrthancDICOM.setJudul` 5 parameter, method mati `generateDicomSectionOld` dibuang. Blok PENGATURAN di atas kelas: `PATH_VIEWER_DICOM` (juli = `/custom-viewer/...`), `TIMEOUT_ORTHANC_MS`, `PAKAI_ORTHANC`. Paket: `paket_share/RiwayatLabRadiologi_20261125(.zip)` (sumber identik kecuali path viewer resmi `/web-viewer/app/viewer.html?series=`, ikon, potongan tombol untuk konstruktor DlgRawatInap/Jalan, `PETUNJUK_PENERAPAN.md`); terkompilasi bersih terhadap upstream fad1e0f8 termasuk DlgRawatInap/DlgRawatJalan yang ditempeli potongan tombol. Bila modul diubah lagi, buat ulang paket.
 Uji (DB lokal sikgitfeb, read-only): lab lama vs baru 24 no_rawat -> 18 identik, 6 isi sama (hanya urutan parameter `urut` seri), 0 beda; 16 pasien jumlah kunjungan lab = harapan SQL, 73 ms total; PACS tak terjangkau -> 15,5 dtk sekali, 1 peringatan, kunjungan tetap tampil. Belum: uji di aplikasi penuh dengan PACS hidup, rilis belum dibangun.
+
+## Kirim Service Request Radiologi: filter "Belum Terkirim" per tindakan + mapping 18 tindakan (26 Nov 2026)
+
+| File | Perubahan |
+|---|---|
+| `src/bridging/SatuSehatKirimServiceRequestRadiologi.java` | `// [juli]` 4 subquery `NOT EXISTS` filter "Belum Terkirim" (`tampilori()` + radiologi/USG Kandungan/USG Gynecologi di jalur tampil gabungan) kini cocok `noorder` **dan** `kd_jenis_prw`. Dulu hanya `noorder` -> begitu 1 tindakan dalam order terkirim, tindakan lain di order yang sama hilang dari daftar (24 order 2026 tertahan). Service SatuSehat sudah benar (LEFT JOIN per kd_jenis_prw), tidak diubah. |
+| `mapping_radiologi_belum_2026.sql` (baru, root) | INSERT IGNORE 18 mapping LOINC (kode+display dari `cache/loinc.iyem`) untuk tindakan 2026 yang belum dimapping. Sudah dijalankan di produksi. |
+
+Uji: javac JDK 25 0 error. Query produksi (read-only) daftar Belum Terkirim 2026: 37 -> 60 baris (+23 yang tadinya tersembunyi).
+Sisa penyebab belum terkirim (bukan kode ini): 136 order tanpa Encounter (Ranap Jan-Sep "Belum Bayar" di luar jendela susulan
+service tanpa-billing; poli U0045/U0043/U0020 tanpa `satu_sehat_mapping_lokasi_ralan`), 1 babygram NIK bayi tak valid.
+
+### Lanjutan: filter "Belum Terkirim" 4 menu Lab PK + mapping lab 2026 (26 Nov 2026)
+
+| File | Perubahan |
+|---|---|
+| `src/bridging/SatuSehatKirimServiceRequestLabPK.java`, `SatuSehatKirimSpecimenLabPK.java`, `SatuSehatKirimObservationLabPK.java`, `SatuSehatKirimDiagnosticReportLabPK.java` | `// [juli]` subquery `NOT EXISTS` filter "Belum Terkirim" dicocokkan per item `permintaan_detail_permintaan_lab` (noorder + id_template + kd_jenis_prw = PK keempat tabel satu_sehat_*_lab), dulu hanya noorder. DR lab memang disimpan per item (5.247 baris / 918 order). |
+| `mapping_lab_belum_2026.sql` (baru, root) | A: INSERT IGNORE 19 template (Eritrosit/Basofil hematologi dewasa, feses rutin 11, Anti HBs, malaria 2, TSH, T4 nmol/L=14921-1). B: spesimen `442166002` (= Before midday serum) di 11 Albumin/TUBEX -> `119364003`. Sudah dijalankan di produksi. |
+
+Uji: javac JDK 25 0 error (4 file). Produksi read-only 2026, item yang tadinya tersembunyi & kini tampil: ServiceRequest 1.082
+(1.013 di antaranya template yang baru dimapping), Specimen 37, Observation 3.162, DiagnosticReport 265.
+
+## Captcha login: soal hitungan dasar (26 Nov 2026)
+
+| File | Perubahan |
+|---|---|
+| `src/fungsi/CaptchaHelper.java` | Soal 5 huruf acak diganti `a+b=?` / `a-b=?` (angka 1–10, hasil tidak negatif). Tetap gambar berdistorsi (noise, garis, gelombang); simbol `+ - = ?` tegak & tebal agar tidak salah baca. Jawaban sekali pakai, kedaluwarsa 2 menit (tidak berubah). |
+| `src/simrskhanza/TampilanLogin.java` | Judul kolom "Kode keamanan (hitung hasilnya)", placeholder "Jawaban", tooltip "Ganti soal". |
+
+frmUtama tidak diubah (API `generateCaptcha/cekCaptcha/resetCaptchaInput` tetap). Tanpa migrasi SQL.
+Uji: 500 soal acak, semua jawaban benar diterima, 0 hasil negatif, jawaban salah ditolak, soal hangus setelah dicek.
+
+## Program PRB: perbarui SRB lama bila "Program PRB Yang Sama" (26 Nov 2026)
+
+| File | Perubahan |
+|---|---|
+| `src/bridging/BPJSProgramPRB.java` | `// [juli]` Bila Insert PRB ditolak "Peserta Sudah Mendapatkan Program PRB Yang Sama": cari No.SRB lama (dulu di `bridging_srb_bpjs`+`bridging_sep` per no_kartu+kodeprogram, bila tidak ada → VClaim `GET /prb/tglMulai/../tglAkhir/..` per 30 hari mundur s.d. 12 bulan, saring no kartu+program), tanya petugas, lalu `PUT /PRB/Update` dengan **No.SRB lama + SEP sekarang** + DPJP/keterangan/saran/obat di form. Sukses → simpan ke `bridging_srb_bpjs` & `_obat` atas SEP sekarang (1 transaksi, ganti bila sudah ada), baris dipilih agar langsung Ganti / klik kanan Surat SRB. Baris SEP lama di SIMRS dibiarkan (riwayat). Method baru: `jsonPRB`, `perbaruiSRBLama`, `cariSRBLokal`, `cariSRBVClaim`, `simpanLokalSRB`, `pilihBarisSRB`. |
+| (sama) | JSON Insert & Ganti kini disusun `ObjectMapper` (dulu sambung string → kutip/ganti baris di alamat/keterangan/saran merusak JSON). `jmlObat` di Ganti kini bilangan bulat (`SetAngka2`), dulu "5.0". |
+
+Tanpa migrasi SQL, `.form` tidak diubah. SRB buatan RS lain tidak bisa ditemukan (VClaim hanya mengembalikan SRB milik RS ini).
+Uji: javac JDK 25 0 error. Belum diuji ke BPJS/DB.
+
+## Port upstream 27 Nov 2026 (fad1e0f8a -> 134782bdd: Medis Gigi lanjutan, Laporan MESO, Pengkajian PCRA)
+
+Diambil dari klon lokal `E:\githubkhanza\git\SIMRS-Khanza` (`git fetch <klon> master:refs/remotes/upstream/master`).
+`tools/sinkron-upstream.php --terapkan`: 38 file (9 BARU, 14 AMAN, 15 OTOMATIS); cadangan `tools/laporan/cadangan-20261127-075028/`.
+16 file KONFLIK digabung manual (versi juli sebelum gabung: `tools/laporan/cadangan-konflik-20261127/`, EOL dinormalkan LF);
+3 `cache/*.iyem` dilewati (data uji upstream). SQL: `update_port_upstream_20261127.sql` (cek no.21).
+
+| File | Keputusan |
+|---|---|
+| `RMLaporanMESO`, `cachekamarinap`, `cachekasirralan`, report MESO & PCRA (BARU) | diambil utuh |
+| `cacherawatinap`, `cacherawatjalan` (AMAN) | upstream: kini menyimpan petugas; daftar pasien pindah ke `cachekamarinap`/`cachekasirralan` |
+| `keuangan/Jurnal.java` (AMAN) | perbaikan nyata: debet/kredit dibandingkan `getDouble` (dulu `getInt` membulatkan) |
+| `PCRAICRAPengkajianRisikoPraKonstruksi` (AMAN) | dirombak upstream; FK tabel anak jadi ON DELETE CASCADE (SQL) |
+| `RMPenilaianAwalKeperawatanRalan` (OTOMATIS) | simpan 85 nilai + masalah/rencana 3 nilai -> butuh kolom SQL dulu (insert posisional) |
+| `RMRiwayatPerawatan.java` | `chkLaporanMESO` dibuat runtime di `pasangPort20261127()` (sesudah Pelayanan Informasi Obat), bukan di initComponents (64KB); `menampilkanLaporanMESO` disalin; `.form` tidak diubah |
+| `DlgKamarInap`, `DlgIGD`, `DlgKasirRalan`, `DlgReg` | menu "Laporan MESO" dibuat di `pasangMenuPort20261117()` lalu `MnRMFarmasi.add` (baris upstream yang menambah menu sebelum dibuat dibuang: NPE); alur Kamar Inap juli (validasi permintaan_ranap + diagnosa awal) DIPERTAHANKAN; DlgReg/DlgKasirRalan + field `riwayat`/`kamarinap` (jendela tunggal upstream); cache daftar -> `cachekamarinap`/`cachekasirralan` |
+| `DlgRawatInap`, `DlgRawatJalan`, `frmUtama` | deklarasi juli + `BtnLaporanMESO`/`btnLaporanMESO`; logout frmUtama reset `cachekasirralan`/`cachekamarinap` |
+| `DlgCariPermintaanLab/Radiologi` | tombol "Riwayat Perawatan" upstream masuk; kustom juli (Isi Data DROC, MWL) tetap |
+| `RMPenilaianAwalKeperawatanIGD.java` | kustom juli tetap; **simpan Masalah/Rencana Keperawatan IGD kini 3 nilai** (`?,?,''`). Versi juli lama menyimpan 2 nilai ke tabel yang sudah 3 kolom (migrasi no.10) -> ERROR 1136, masalah/rencana tidak tersimpan diam-diam. Cek produksi: `tools/cek_masalah_keperawatan_igd.sql` |
+| `akses.java`, `DlgUser` (indeks 1262), `DlgUpdateUser` | hak akses `laporan_meso` "[M]Laporan Monitoring Efek Samping Obat" |
+
+## Nama PT di kop report jadi parameter `namapt` (27 Nov 2026)
+Mitigasi ganti nama PT: teks statis `PT KALIMANTAN MEDIKA NUSANTARA` diganti `textField` `$P{namapt}`
+(`isStretchWithOverflow`, `isBlankWhenNull`) + deklarasi `<parameter name="namapt">`. Nilai dari `setting.nama_pt`
+(isian "Nama PT" di Setting Aplikasi, kolom custom juli yang sudah ada di produksi). Tanpa SQL baru.
+
+| File | Keputusan |
+|---|---|
+| `fungsi/validasi.java` `isiNamaPT(Map)` | [juli] baru: isi `namapt` otomatis bila pemanggil belum mengirim; dipasang di semua `fillReport` validasi (MyReport*, MyReportqry*, PDF/Upload, reportSmc) |
+| `fungsi/validasi2.java`, `rekammedis/GenerateBerkasKlaim.java` | `fillReport(..., validasi.isiNamaPT(param), ...)` `// [juli]` |
+| `report/*.jrxml` + `.jasper` (181) | 171 identik produksi + `rptResepPulangTelaah`; 7 yang juli lebih baru (InapPemeriksaan, PenolakanAnjuranMedis2, SuratRujukan, QSofaScore, KeteranganSehat2, KeperawatanRanap, LembarKeluarMasuk3) dikonversi dari versi juli; `rptObatPasien` (custom produksi jauh lebih lengkap) & `SuratJaminanPelayanan3` (tak ada di juli) diambil dari produksi |
+| 10 `rptFormulirSkrining*` + `rptSuratPulangAtasPermintaanSendiri2` | juli sudah versi baru tanpa teks PT / sudah namapt -> tidak diubah |
+| `paket_produksi_20261127_namapt\` | 191 report berbasis versi PRODUKSI (hanya 7 baris berubah per file) + cadangan asli; lihat BACA_DULU.txt |
+
+Alat: `tools/report_namapt/` (KonversiNamaPT, KompilJasper = JDK 25 + `JRJdk13Compiler` karena jdt gagal di Java 25, UjiIsi).
+Jar lama tanpa `isiNamaPT` -> kop PT kosong pada report yang belum dikirimi `namapt` oleh form-nya: pasang report BERSAMA jar baru.
+
+## Partograf Java (Uji) - tampilan baru (28 Nov 2026)
+Form uji `RMPartografWeb` (menu "Partograf Java (Uji)" di Kamar Inap / tombol di Rawat Inap) dirombak tampilannya.
+Tanpa SQL baru; tabel & aturan data tetap (tabel web `partograf_*`, `PanelParameterWeb.Spec`, `PartografWebDao`).
+
+| File | Keputusan |
+|---|---|
+| `rekammedis/PanelObservasiCepat.java` (BARU) | isian SATU jam untuk banyak parameter: kartu per parameter (Janin / Kemajuan / Ibu / Obat & Catatan), tombol kode (U/J/M/D/K, molase, protein/aseton urine), tanda nilai tidak lazim, nilai terakhir + pengingat jadwal (DJJ/nadi/kontraksi 30', suhu 2 j, VT & urine 4 j), satu Simpan (Ctrl+S); edit = muat semua parameter jam itu, kosongkan kartu = hapus parameter (konfirmasi + peringatan titik awal) |
+| `rekammedis/RMPartografWeb.java` | kepala: pasien + ringkasan (mulai/lama berjalan, pembukaan terakhir, status garis waspada/bertindak, DJJ terakhir, pengingat terlambat), timer 1 menit; tab Observasi = isian kiri + grafik & riwayat kanan (klik = sorot, klik 2x = edit, Hapus Jam Ini); tab Waktu Mulai; tab Catatan Persalinan (tetap) |
+| `rekammedis/PanelParameterWeb.java` | tidak diubah; kini hanya sumber definisi parameter (11 sub-tab lama tidak dipakai lagi) |
+| `rekammedis/PanelCatatanPersalinanWeb.java` | (28 Nov, lanjutan) Lembar 2 diperbarui: combo Ya/Tidak & pilihan singkat jadi tombol pilih (klik lagi = kosong; nilai lama di luar daftar tetap tampil), judul sub-tab berhitungan kelengkapan "(isi/total)" hijau bila lengkap (isian lanjutan bersyarat tidak dihitung; Kala IV = 6 baris + isian akhir), judul bagian berpita, contoh isian (placeholder), saran pertanyaan 9 dari grafik Lembar 1 + tombol "Pakai jawaban ini", tanda "belum disimpan" + konfirmasi saat Muat Ulang/Keluar, Ctrl+S, Kala IV: saran pukul berikut (+15'/+30') & garis kuning TD/nadi/suhu tidak lazim. Format nilai tersimpan TIDAK berubah (sama dengan lembar2.php) |
+| (30 Nov) uji data sampel di DB dev | 3 kasus sintetis + skrip `tools/sampel_partograf_produksi.sql` (SELECT saja, tanpa identitas). Bug diperbaiki: (1) `PanelObservasiCepat.nilaiForm` mengganti koma jadi titik di SEMUA isian -> catatan/obat ikut berubah ("DJJ turun, posisi" -> "DJJ turun. posisi"); kini hanya isian angka. (2) Edit jam: kartu yang tidak diubah tidak divalidasi/ditulis ulang (nilai lama "5,5"/format web tak memblokir simpan). (3) Lembar 2: centang bernilai di luar daftar (mis. pendamping "Bidan", "Perawat") HILANG saat disimpan -> kini tampil sebagai centang tambahan. (4) `PartografWebDao.kala4` urut jam_ke+id (bukan jam) & `simpanKala4` tanggal +1 bila jam mundur (lewat tengah malam). (5) Kepala form: pengingat di baris kedua (dulu terpotong), status "Lengkap - sempat lewat WASPADA/BERTINDAK". (6) Kelengkapan tab: isian opsional (masalah/hasil, rujukan saat Tidak Dirujuk) hanya dihitung bila diisi. (7) Tombol Muat Ulang ganda di Lembar 2 dibuang. |
+| (30 Nov) uji sampel produksi (3 kasus, nilai klinis saja) | Pola produksi: web menyimpan `penurunan_kepala`=0 pada baris tanpa periksa dalam (grafik sudah mengabaikannya), oksitosin angka, Kala IV teks bebas huruf kecil ("tepat pusat", "baik", "kosong", "dbn"), 1 kasus Kala IV lewat tengah malam (fix urutan terbukti perlu). Ditambah: riwayat "Jam ke-" = "sblm VT" untuk baris sebelum periksa dalam pertama (dulu tampil 1,0 menumpuk); chip "Cek data: pembukaan turun X -> Y" bila pembukaan mengecil (ditemukan 1 kasus nyata, kemungkinan salah tanggal). Uji: muat-simpan tanpa ubah 0 masalah (6 kasus), simpan ulang 65 kolom identik. |
+| (30 Nov) Kala IV pilihan cepat | Tombol kecil di bawah TFU (tepat pusat / 1 / 2 jari bawah pusat), kontraksi (baik/keras/lembek), kandung kemih (kosong/penuh), perdarahan (dbn/sedikit/banyak) - huruf kecil seperti data web; tombol "Salin TFU s/d Perdarahan dari baris terakhir"; tabel Kala IV: TD/nadi/suhu tidak lazim merah tebal; isian masalah/tindakan Kala IV 2 baris agar 6 baris tabel muat. |
+| (30 Nov) temuan peragaan di aplikasi (layar 1366x768) | Tab Kala IV: tabel terjepit sampai hanya judul kolom (isian+tombol cepat+isian akhir memakan tinggi) -> isi Kala IV kini digulir (PanelLebar Scrollable), tabel minimal 6 baris. Tanggal persalinan bawaan catatan baru dulu = tgl registrasi (pasien ranap lama bisa jauh sebelum persalinan) -> kini hari pembukaan 10 cm di Lembar 1, lalu hari observasi terakhir, baru tgl registrasi. |
+
+## Port upstream 30 Nov 2026 (134782bdd -> 41fbf3131: "Data Tabel Alergi" + PCRA/ICRA Risiko Infeksi)
+
+`tools/sinkron-upstream.php --terapkan`: 232 file (21 BARU, 78 AMAN, 133 OTOMATIS); cadangan `tools/laporan/cadangan-20261130-120713/`.
+5 file KONFLIK digabung manual (versi juli sebelum gabung: `tools/laporan/cadangan-konflik-20261130/`). SQL: `update_port_upstream_20261130.sql` (cek no.22).
+Dicek setelah merge: penanda `[juli]` utuh, tak ada method juli hilang, tak ada baris `X.add(MnBaru)` baru di form besar (pelajaran rilis 20261130 / Kasir Ralan NPE).
+
+Isi upstream:
+- **Alergi per pasien**: tabel `alergi_pasien` (no_rkm_medis, alergi varchar(80)); ~34 form pengkajian mengisi isian Alergi dari tabel itu saat dibuka dan menyimpannya (`Sequel.menyimpan2`) saat simpan. Batas input alergi jadi 80 karakter; 25 kolom alergi/riwayat_alergi di tabel pengkajian dilebarkan ke varchar(80).
+- **PCRA/ICRA**: 3 form baru (Kelas Kewaspadaan, Matriks Kelas Kewaspadaan, Pengkajian Risiko Infeksi) + 3 pencarian + report `rptFormulirPCRAICRAPengkajianRisikoInfeksi`; 6 tabel; 3 hak akses `[R]...ICRA`; menu di frmUtama.
+- `htmlContent=null` (bebaskan memori) di beberapa laporan.
+
+| File | Keputusan |
+|---|---|
+| `SQL` | hanya MEMPERLEBAR kolom alergi (cek panjang saat ini lewat information_schema, tidak pernah mengecilkan/memotong; NOT NULL/DEFAULT dipertahankan) — skema upstream memakai MODIFY mentah yang bisa memotong data bila kolom produksi > 80 |
+| `DlgKunjunganRalan.java` | versi juli dipertahankan (13 kolom, kustom); 3 baris `htmlContent=null` upstream tidak dibawa |
+| `DlgRawatInap.java` | `TAlergi` batas 80 (upstream); `TGCS` tetap `getOnlyAngka(2)` (kustom juli) |
+| `frmUtama.java` | deklarasi juli + 3 tombol PCRA/ICRA |
+| `*.form` (RMPenilaianAwalMedisRalanAnak, DlgPasien) | hanya tanggal bawaan NetBeans -> upstream |
+| `akses.java`, `DlgUser` (indeks 1263-1265), `DlgUpdateUser` | 3 hak akses `pcra_icra_kelas_kewaspadaan`, `pcra_icra_matriks_kelas_kewaspadaan`, `pcra_icra_pengkajian_risiko_infeksi` |
+
+### Perbaikan 2 Des 2026: petugas user sebelumnya / kosong di Rawat Jalan & Rawat Inap
+
+Sejak port upstream 27 Nov, `cacherawatinap`/`cacherawatjalan` menyimpan petugas (Dilakukan/Petugas) saat form ditutup dan memulihkannya di `formWindowOpened`, yaitu SESUDAH `isCek()` mengisi user login. Cache tidak di-reset saat logout, jadi user B melihat petugas user A, atau kosong bila user A admin. Bug ini juga ada di upstream.
+
+| File | Perubahan `// [juli]` |
+|---|---|
+| `frmUtama.java` | import + `cacherawatjalan.reset()`/`cacherawatinap.reset()` saat Log Out dan saat Log In |
+| `DlgRawatInap.java`, `DlgRawatJalan.java` | `isiCachePetugas()`: nilai cache kosong tidak menimpa isian user login (7 pemulihan per file) |

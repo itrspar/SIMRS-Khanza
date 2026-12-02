@@ -32,6 +32,7 @@
 	<parameter name="cocain" class="java.lang.String"/>
 	<parameter name="finger" class="java.lang.String"/>
 	<parameter name="noijinpraktek" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select reg_periksa.no_rawat,dokter.nm_dokter,pasien.tgl_lahir,pasien.nm_pasien,pasien.pekerjaan,pasien.alamat
  from reg_periksa inner join pasien inner join dokter
@@ -578,13 +579,13 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="81" y="22" width="274" height="26" uuid="26c512ce-3805-4fb2-96db-00e0680427b7"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="409" y="26" width="137" height="19" uuid="7af2efe3-f1e0-4dd8-af6b-48fc6cff2f6d"/>
 				<textElement textAlignment="Left">

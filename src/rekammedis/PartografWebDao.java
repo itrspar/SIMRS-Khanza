@@ -419,7 +419,8 @@ public final class PartografWebDao {
         List<Map<String, String>> hasil = new ArrayList<>();
         try (PreparedStatement ps = k.prepareStatement(
                 "select time_format(jam,'%H:%i') as waktu,tekanan_darah,nadi,suhu,tfu,kontraksi_uterus,kandung_kemih,perdarahan " +
-                "from partograf_observasi_kala4 where no_rawat=? order by tanggal,jam,cast(jam_ke as unsigned)")) {
+                // urut jam_ke lalu id (urutan isian), bukan jam: pemantauan yang melewati tengah malam (23:50 -> 00:05) tetap berurutan
+                "from partograf_observasi_kala4 where no_rawat=? order by cast(jam_ke as unsigned),id")) {
             ps.setString(1, noRawat);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -448,13 +449,18 @@ public final class PartografWebDao {
                 ps.executeUpdate();
             }
             int n = 1;
+            java.time.LocalDate tglBaris = java.time.LocalDate.parse(tanggal);
+            String wSebelum = "";
             try (PreparedStatement ps = k.prepareStatement(
                     "insert into partograf_observasi_kala4 (no_rawat,tanggal,jam,jam_ke,tekanan_darah,nadi,suhu,tfu,kontraksi_uterus," +
                     "kandung_kemih,perdarahan,nip) values (?,?,?,?,?,?,?,?,?,?,?,?)")) {
                 for (Map<String, String> r : baris) {
                     String w = s(r.get("waktu")).trim();
+                    // [juli] jam mundur dari baris sebelumnya (mis. 23:50 -> 00:05) = sudah lewat tengah malam: tanggal +1
+                    if (w.length() >= 5 && wSebelum.length() >= 5 && w.substring(0, 5).compareTo(wSebelum.substring(0, 5)) < 0) tglBaris = tglBaris.plusDays(1);
+                    if (!w.isEmpty()) wSebelum = w;
                     ps.setString(1, noRawat);
-                    ps.setString(2, tanggal);
+                    ps.setString(2, tglBaris.toString());
                     ps.setString(3, w.isEmpty() ? jamBawaan : (w.length() == 5 ? w + ":00" : w));
                     ps.setString(4, String.valueOf(n++));
                     int c = 5;

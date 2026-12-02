@@ -21,6 +21,7 @@
 	<parameter name="emailrs" class="java.lang.String"/>
 	<parameter name="logo" class="java.io.InputStream"/>
 	<parameter name="finger" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[SELECT dp.no_rawat, rp.no_rkm_medis, rp.tgl_registrasi, rp.jam_reg, 
         psn.nm_pasien, psn.jk, psn.no_ktp, psn.no_peserta, psn.tgl_lahir, dp.tanggal,
@@ -520,13 +521,13 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
 			</textField>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="68" y="16" width="274" height="15" uuid="5843097a-4481-4efa-b502-7456f919b06c"/>
 				<textElement>
 					<font fontName="Tahoma" size="12" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="424" y="21" width="137" height="19" uuid="dc7328c1-9748-4342-bf11-fb4089fc1f77"/>
 				<textElement textAlignment="Left">

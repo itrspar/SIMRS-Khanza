@@ -23,6 +23,7 @@
 	<parameter name="finger" class="java.lang.String"/>
 	<parameter name="finger2" class="java.lang.String"/>
 	<parameter name="emailrs" class="java.lang.String"/>
+	<parameter name="namapt" class="java.lang.String"/>
 	<queryString>
 		<![CDATA[select surat_keterangan_covid.no_surat,surat_keterangan_covid.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,spesialis.nm_sps,
 surat_keterangan_covid.kd_dokter,dokter.nm_dokter,surat_keterangan_covid.nip,petugas.nama,surat_keterangan_covid.igm,pasien.tgl_lahir,
@@ -703,13 +704,13 @@ inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab]]>
 			<line>
 				<reportElement x="15" y="413" width="528" height="1" uuid="1a0dccd2-9694-4c70-acb0-ce028604df05"/>
 			</line>
-			<staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
 				<reportElement x="81" y="22" width="274" height="26" uuid="bb6a7f61-afa9-4724-bae3-3a90b70c8fd8"/>
 				<textElement>
 					<font fontName="Tahoma" size="14" isBold="true"/>
 				</textElement>
-				<text><![CDATA[PT KALIMANTAN MEDIKA NUSANTARA]]></text>
-			</staticText>
+				<textFieldExpression><![CDATA[$P{namapt}]]></textFieldExpression>
+			</textField>
 			<textField>
 				<reportElement x="409" y="26" width="137" height="19" uuid="11f0323a-f5fa-4c82-9072-31a959390079"/>
 				<textElement textAlignment="Left">

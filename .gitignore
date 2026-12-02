@@ -60,5 +60,9 @@ tools/laporan/
 # [juli] biner rilis (didistribusikan lewat Nextcloud)
 /jre25/
 /rilis_*/
+/pustaka/
 /laporan_dc*/
 /paket_produksi_*/
+
+# hasil sampel partograf produksi (data klinis) - jangan dikomit
+tools/sampel_partograf_hasil*.sql

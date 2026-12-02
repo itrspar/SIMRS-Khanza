@@ -109,14 +109,14 @@ public final class TampilanLogin {
         capsLock.setVisible(false);
         tambah(kartu, capsLock, KIRI, 258, LEBAR, 16);
 
-        tambah(kartu, judulKolom("Kode keamanan"), KIRI, 276, LEBAR, 16);
+        tambah(kartu, judulKolom("Kode keamanan (hitung hasilnya)"), KIRI, 276, LEBAR, 16); // [juli] 26 Nov: captcha soal hitungan
         lblCaptcha.setBorder(BorderFactory.createLineBorder(GARIS));
         tambah(kartu, lblCaptcha, KIRI, 294, 150, 40);
         gantiCaptcha.setText("");
-        gantiCaptcha.setToolTipText("Ganti kode");
+        gantiCaptcha.setToolTipText("Ganti soal");
         gantiCaptcha.putClientProperty("JButton.buttonType", "borderless");
         tambah(kartu, gantiCaptcha, KIRI + 154, 296, 36, 36);
-        gayaKolom(txtCaptcha, "Ketik kode", null);
+        gayaKolom(txtCaptcha, "Jawaban", null);
         txtCaptcha.setHorizontalAlignment(SwingConstants.CENTER);
         tambah(kartu, txtCaptcha, KIRI + 194, 294, LEBAR - 194, 40);
 
