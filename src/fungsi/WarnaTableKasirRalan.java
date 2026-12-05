@@ -22,6 +22,18 @@ public class WarnaTableKasirRalan extends DefaultTableCellRenderer {
     // Set data no_rawat pasien MJKN yang BELUM Check-in (untuk baris berkedip)
     private static final Set<String> belumCheckin = new HashSet<>();
 
+    // [juli] No. Rawat pasien BPJS: SEP belum terbit (kuning tua) / sudah terbit (biru muda); kolom Jenis Bayar & No.Reg.
+    private static volatile Set<String> belumSEP = java.util.Collections.emptySet();
+    private static volatile Set<String> sudahSEP = java.util.Collections.emptySet();
+
+    public static void setBelumSEP(Set<String> noRawat) {
+        belumSEP = noRawat == null ? java.util.Collections.<String>emptySet() : noRawat;
+    }
+
+    public static void setSudahSEP(Set<String> noRawat) {
+        sudahSEP = noRawat == null ? java.util.Collections.<String>emptySet() : noRawat;
+    }
+
     // Flag kedip di-toggle oleh Timer di DlgKasirRalan
     private static volatile boolean blinkOn = false;
 
@@ -90,6 +102,21 @@ public class WarnaTableKasirRalan extends DefaultTableCellRenderer {
                     c.setBackground(WarnaKhanza.KEDIP_PADAM);
                     c.setForeground(WarnaKhanza.TEKS_KEDIP_PADAM);
                     c.setFont(c.getFont().deriveFont(Font.BOLD));
+                }
+            }
+
+            // [juli] Tanda SEP BPJS pada kolom Jenis Bayar (9) dan No.Reg (14)
+            if ((column == 9 || column == 14) && !belumCheckin.contains(noRawat)) {
+                if (belumSEP.contains(noRawat)) {
+                    c.setBackground(WarnaKhanza.BELUM_SEP);
+                    c.setForeground(WarnaKhanza.TEKS_BELUM_SEP);
+                    c.setFont(c.getFont().deriveFont(Font.BOLD));
+                    berstatus = true;
+                } else if (sudahSEP.contains(noRawat)) {
+                    c.setBackground(WarnaKhanza.SUDAH_SEP);
+                    c.setForeground(WarnaKhanza.TEKS_SUDAH_SEP);
+                    c.setFont(c.getFont().deriveFont(Font.BOLD));
+                    berstatus = true;
                 }
             }
 

@@ -14,14 +14,14 @@ import java.util.Set;
  *  - Alergi            : pemeriksaan_ralan.alergi terakhir pasien (bukan kosong/"-"), cadangan alergi form pengkajian medis mana pun
  *  - Diagnosis utama   : diagnosa_pasien prioritas terkecil (Ralan), cadangan diagnosis form pengkajian medis mana pun / SOAP "A"
  *  - Diagnosis sekunder: diagnosa_pasien prioritas berikutnya (cadangan: diagnosis2 form pengkajian yang sama)
- *  - Riwayat penyakit  : RPS/RPD/RPK/RPO dari pengkajian medis (umum/spesialis/IGD/gigi), lalu keperawatan ralan, lalu diagnosa kunjungan sebelumnya
+ *  - Riwayat penyakit  : RPD/RPK/RPO per komponen (pengkajian medis, lalu keperawatan); cadangan diagnosa kunjungan lalu (tanpa kode Z, yang berulang dulu) (>=2 kali); kosong bila tak ada
  *  - Anamnesis         : SOAP "S" (pemeriksaan_ralan.keluhan), cadangan keluhan utama form pengkajian medis mana pun
  *  - Pemeriksaan fisik : TTV SOAP terakhir + SOAP "O"
  *  - Penunjang         : jenis lab (periksa_lab) + radiologi (periksa_radiologi) + hasil radiologi
  *  - Terapi            : obat diberikan (detail_pemberian_obat + aturan_pakai), cadangan resep dokter
  *  - Tindakan          : prosedur ICD-9 + tindakan dokter/perawat rawat jalan
  *  - Tindak lanjut     : Rawat Inap (kamar_inap/status Ranap) > Dirujuk (rujuk) > Kontrol Ulang (SKDP/surat kontrol) > Selesai
- *  - Keterangan        : SOAP "RTL" terakhir / tujuan rujukan / tanggal kontrol
+ *  - Keterangan        : rawat inap = ruang + tanggal; rujuk = tujuan + tanggal; kontrol = tanggal + poli
  * Panjang tiap isian dipotong sesuai kolom tabel profil_ringkas_rawat_jalan.
  */
 public final class ProfilRingkasOtomatis {
@@ -151,7 +151,13 @@ public final class ProfilRingkasOtomatis {
     }
 
     private void isiRiwayat() {
-        // 1-2) pengkajian medis lalu keperawatan kunjungan ini
+        // Riwayat = masa lalu: RPD/RPK/RPO. Tiap komponen diambil dari sumber pertama yang mengisinya
+        // (pengkajian medis dulu, lalu keperawatan). RPS tidak dipakai karena sudah masuk Anamnesis,
+        // kecuali tidak ada riwayat lain sama sekali.
+        String[] kode = {"rpd", "rpk", "rpo"};
+        String[] label = {"Riwayat penyakit dahulu: ", "Riwayat keluarga: ", "Riwayat obat: "};
+        String[] nilai = {"", "", ""};
+        String rps = "";
         List<String> sumber = new ArrayList<>(java.util.Arrays.asList(SUMBER_MEDIS));
         sumber.addAll(java.util.Arrays.asList(SUMBER_KEPERAWATAN));
         for (String tabel : sumber) {
@@ -164,15 +170,13 @@ public final class ProfilRingkasOtomatis {
                 ps.setString(1, noRawat);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
-                        List<String> r = new ArrayList<>();
-                        for (String c : new String[]{"rps", "rpd", "rpk", "rpo"}) {
-                            if (k.contains(c)) {
-                                tambah(r, c.toUpperCase() + ": ", rs.getString(c));
+                        for (int i = 0; i < kode.length; i++) {
+                            if (nilai[i].isEmpty() && k.contains(kode[i])) {
+                                nilai[i] = bersih(rs.getString(kode[i]));
                             }
                         }
-                        if (!r.isEmpty()) {
-                            riwayatPenyakit = gabung(r, "\n");
-                            return;
+                        if (rps.isEmpty() && k.contains("rps")) {
+                            rps = bersih(rs.getString("rps"));
                         }
                     }
                 }
@@ -180,16 +184,31 @@ public final class ProfilRingkasOtomatis {
                 System.out.println("Notif Profil Ringkas otomatis (riwayat " + tabel + ") : " + e);
             }
         }
-        // 3) cadangan: diagnosa kunjungan-kunjungan SEBELUMNYA (5 diagnosa berbeda terakhir)
-        String riwayatDx = gabung(daftar("select concat(diagnosa_pasien.kd_penyakit,' ',penyakit.nm_penyakit,' (',date_format(max(r.tgl_registrasi),'%d-%m-%Y'),')') "
+        List<String> r = new ArrayList<>();
+        for (int i = 0; i < kode.length; i++) {
+            tambah(r, label[i], nilai[i]);
+        }
+        if (!r.isEmpty()) {
+            riwayatPenyakit = gabung(r, "\n");
+            return;
+        }
+        // cadangan: diagnosa kunjungan SEBELUMNYA (maks 5). Kode Z (kontrol/pemeriksaan lanjutan) dibuang;
+        // hanya yang muncul >=2 kali (aktif/kronis, bukan akut sekali lewat), terbanyak dulu, lalu yang terbaru.
+        String riwayatDx = gabung(daftar("select concat(diagnosa_pasien.kd_penyakit,' ',penyakit.nm_penyakit,' (',date_format(max(r.tgl_registrasi),'%d-%m-%Y'),"
+                + "if(count(distinct r.no_rawat)>1,concat(', ',count(distinct r.no_rawat),'x'),''),')') "
                 + "from (select no_rkm_medis,tgl_registrasi from reg_periksa where no_rawat=?) x "
                 + "inner join reg_periksa r on r.no_rkm_medis=x.no_rkm_medis and r.tgl_registrasi<x.tgl_registrasi and r.stts<>'Batal' "
-                + "inner join diagnosa_pasien on diagnosa_pasien.no_rawat=r.no_rawat "
+                + "inner join diagnosa_pasien on diagnosa_pasien.no_rawat=r.no_rawat and diagnosa_pasien.kd_penyakit not like 'Z%' "
                 + "inner join penyakit on diagnosa_pasien.kd_penyakit=penyakit.kd_penyakit "
-                + "group by diagnosa_pasien.kd_penyakit,penyakit.nm_penyakit order by max(r.tgl_registrasi) desc limit 5", noRawat), "; ");
+                + "group by diagnosa_pasien.kd_penyakit,penyakit.nm_penyakit having count(distinct r.no_rawat)>=2 order by count(distinct r.no_rawat) desc,max(r.tgl_registrasi) desc limit 5", noRawat), "; ");
         if (!riwayatDx.isEmpty()) {
-            riwayatPenyakit = "Riwayat diagnosa: " + riwayatDx;
+            riwayatPenyakit = "Diagnosa kunjungan sebelumnya: " + riwayatDx;
         }
+        // bila tetap kosong, dibiarkan kosong agar DPJP mengisi sendiri (RPS sudah ada di Anamnesis)
+    }
+
+    private static String bersih(String s) {
+        return (s == null || s.trim().isEmpty() || s.trim().equals("-")) ? "" : s.trim();
     }
 
     private void isiAnamnesisFisik() {
@@ -287,33 +306,43 @@ public final class ProfilRingkasOtomatis {
     }
 
     private void isiTindakLanjut() {
-        String rtl = satu("select rtl from pemeriksaan_ralan where no_rawat=? and trim(rtl) not in ('','-') "
-                + "order by tgl_perawatan desc,jam_rawat desc limit 1", noRawat);
-        List<String> k = new ArrayList<>();
-        if (!rtl.isEmpty()) {
-            k.add("RTL: " + rtl.replaceAll("\\s+", " "));
-        }
-        if (ada("select 1 from kamar_inap where no_rawat=? limit 1") || ada("select 1 from reg_periksa where no_rawat=? and status_lanjut='Ranap'")) {
+        // Keterangan = rincian rencana tindak lanjut (bukan teks SOAP RTL, yang sering berisi obat):
+        //  Rawat Inap -> ruang + tanggal masuk; Dirujuk -> tujuan + tanggal; Kontrol -> tanggal + poli.
+        String d = satu("select concat(ifnull(bangsal.nm_bangsal,'-'),' (kamar ',kamar_inap.kd_kamar,')|',date_format(kamar_inap.tgl_masuk,'%d-%m-%Y')) "
+                + "from kamar_inap inner join kamar on kamar_inap.kd_kamar=kamar.kd_kamar left join bangsal on kamar.kd_bangsal=bangsal.kd_bangsal "
+                + "where kamar_inap.no_rawat=? order by kamar_inap.tgl_masuk,kamar_inap.jam_masuk limit 1", noRawat);
+        if (!d.isEmpty()) {
             tindakLanjut = "Rawat Inap";
-        } else if (ada("select 1 from rujuk where no_rawat=? limit 1")) {
-            tindakLanjut = "Dirujuk";
-            String ke = satu("select rujuk_ke from rujuk where no_rawat=? order by tgl_rujuk desc,jam desc limit 1", noRawat);
-            if (!ke.isEmpty()) {
-                k.add("Dirujuk ke " + ke);
-            }
-        } else {
-            String kontrol = satu("select date_format(tanggal_datang,'%d-%m-%Y') from skdp_bpjs where no_rawat=? order by tanggal_datang desc limit 1", noRawat);
-            if (kontrol.isEmpty()) {
-                kontrol = satu("select date_format(bridging_surat_kontrol_bpjs.tgl_rencana,'%d-%m-%Y') from bridging_surat_kontrol_bpjs inner join bridging_sep "
-                        + "on bridging_surat_kontrol_bpjs.no_sep=bridging_sep.no_sep where bridging_sep.no_rawat=? "
-                        + "order by bridging_surat_kontrol_bpjs.tgl_rencana desc limit 1", noRawat);
-            }
-            if (!kontrol.isEmpty()) {
-                tindakLanjut = "Kontrol Ulang";
-                k.add("Kontrol " + kontrol);
-            }
+            String[] x = d.split("[|]", 2);
+            keterangan = "Dirawat inap di ruang " + x[0] + (x.length > 1 ? " tanggal " + x[1] : "");
+            return;
         }
-        keterangan = gabung(k, "; ");
+        if (ada("select 1 from reg_periksa where no_rawat=? and status_lanjut='Ranap'")) {
+            tindakLanjut = "Rawat Inap";
+            keterangan = "Dirawat inap";
+            return;
+        }
+        d = satu("select concat(ifnull(rujuk_ke,''),'|',ifnull(date_format(tgl_rujuk,'%d-%m-%Y'),'')) from rujuk where no_rawat=? "
+                + "order by tgl_rujuk desc,jam desc limit 1", noRawat);
+        if (!d.isEmpty()) {
+            tindakLanjut = "Dirujuk";
+            String[] x = d.split("[|]", 2);
+            keterangan = "Dirujuk ke " + (x[0].isEmpty() ? "-" : x[0]) + (x.length > 1 && !x[1].isEmpty() ? " tanggal " + x[1] : "");
+            return;
+        }
+        d = satu("select concat(date_format(skdp_bpjs.tanggal_datang,'%d-%m-%Y'),'|',ifnull(poliklinik.nm_poli,'')) from skdp_bpjs "
+                + "left join poliklinik on skdp_bpjs.kd_poli=poliklinik.kd_poli where skdp_bpjs.no_rawat=? "
+                + "order by skdp_bpjs.tanggal_datang desc limit 1", noRawat);
+        if (d.isEmpty()) {
+            d = satu("select concat(date_format(bridging_surat_kontrol_bpjs.tgl_rencana,'%d-%m-%Y'),'|',ifnull(bridging_surat_kontrol_bpjs.nm_poli_bpjs,'')) "
+                    + "from bridging_surat_kontrol_bpjs inner join bridging_sep on bridging_surat_kontrol_bpjs.no_sep=bridging_sep.no_sep "
+                    + "where bridging_sep.no_rawat=? order by bridging_surat_kontrol_bpjs.tgl_rencana desc limit 1", noRawat);
+        }
+        if (!d.isEmpty() && !d.startsWith("|")) {
+            tindakLanjut = "Kontrol Ulang";
+            String[] x = d.split("[|]", 2);
+            keterangan = "Kontrol tanggal " + x[0] + (x.length > 1 && !x[1].isEmpty() ? " di " + x[1] : "");
+        }
     }
 
     // ------------------------------------------------------------------ bantu

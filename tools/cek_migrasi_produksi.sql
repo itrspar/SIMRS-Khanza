@@ -1,5 +1,5 @@
 -- Cek migrasi DB produksi SIMRS juli. HANYA SELECT: tidak mengubah apa pun.
--- Dibuat otomatis dari akses.java (1260 kolom hak akses) + daftar migrasi README bagian 5.
+-- Dibuat otomatis dari akses.java (1264 kolom hak akses) + daftar migrasi README bagian 5.
 -- Jalankan di DB produksi (pilih database-nya dulu), lalu jalankan berkas yang statusnya BELUM, urut no.
 
 -- 1) Status tiap berkas migrasi
@@ -45,7 +45,11 @@ SELECT 20 AS no, 'update_port_upstream_20261120.sql' AS berkas, IF(EXISTS(SELECT
 UNION ALL
 SELECT 21 AS no, 'update_port_upstream_20261127.sql' AS berkas, IF(EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='laporan_meso') AND EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='laporan_meso_obat') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user' AND COLUMN_NAME='laporan_meso') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='penilaian_awal_keperawatan_ralan' AND COLUMN_NAME='id_composition') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='penilaian_awal_keperawatan_ralan_masalah' AND COLUMN_NAME='id_condition_masalah') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='penilaian_awal_keperawatan_ralan_rencana' AND COLUMN_NAME='id_careplan_rencana'),'SUDAH','BELUM') AS status, 'Laporan MESO + kolom SATUSEHAT keperawatan ralan (insert posisional!) + FK PCRA cascade' AS catatan
 UNION ALL
-SELECT 22 AS no, 'update_port_upstream_20261130.sql' AS berkas, IF(EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='alergi_pasien') AND EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='pcra_icra_pengkajian_risiko_infeksi') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user' AND COLUMN_NAME='pcra_icra_pengkajian_risiko_infeksi') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='penilaian_medis_ralan' AND COLUMN_NAME='alergi' AND CHARACTER_MAXIMUM_LENGTH>=80),'SUDAH','BELUM') AS status, 'Alergi per pasien (alergi_pasien) + kolom alergi 25 tabel jadi varchar(80) + PCRA/ICRA Risiko Infeksi: 6 tabel + 3 kolom user' AS catatan
+SELECT 22 AS no, 'update_port_upstream_20261130.sql' AS berkas, IF(EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='alergi_pasien_ringkas') AND EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='pcra_icra_pengkajian_risiko_infeksi') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user' AND COLUMN_NAME='pcra_icra_pengkajian_risiko_infeksi') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='penilaian_medis_ralan' AND COLUMN_NAME='alergi' AND CHARACTER_MAXIMUM_LENGTH>=80),'SUDAH','BELUM') AS status, 'Alergi per pasien (alergi_pasien) + kolom alergi 25 tabel jadi varchar(80) + PCRA/ICRA Risiko Infeksi: 6 tabel + 3 kolom user' AS catatan
+UNION ALL
+SELECT 23 AS no, 'update_alergi_pasien_ringkas_20261202.sql' AS berkas, IF(EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='alergi_pasien_ringkas'),'SUDAH','BELUM') AS status, '[juli] tabel alergi upstream diganti nama (bentrok alergi_pasien SATUSEHAT juli), wajib sebelum rilis_20261202b' AS catatan
+UNION ALL
+SELECT 24 AS no, 'update_port_upstream_20261204.sql' AS berkas, IF(EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='pcra_icra_monitoring') AND EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='pcra_icra_evaluasi_akhir_item') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user' AND COLUMN_NAME='pcra_icra_evaluasi_akhir') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='penilaian_fisioterapi' AND COLUMN_NAME='id_composition'),'SUDAH','BELUM') AS status, 'PCRA/ICRA Monitoring + Evaluasi Akhir: 6 tabel + 4 kolom user + kolom id_* Composition RME 14 tabel, setelah no.22' AS catatan
 ORDER BY no;
 
 -- 2) Kolom hak akses yang dibaca akses.java tapi TIDAK ADA di tabel user.
@@ -697,15 +701,19 @@ UNION ALL SELECT 'pcare_mapping_tindakan_ranap' AS kolom
 UNION ALL SELECT 'pcare_pemberian_obat' AS kolom
 UNION ALL SELECT 'pcare_pemberian_tindakan' AS kolom
 UNION ALL SELECT 'pcare_peserta_kegiatan_kelompok' AS kolom
+UNION ALL SELECT 'pcra_icra_evaluasi_akhir' AS kolom
 UNION ALL SELECT 'pcra_icra_identifkasi_risiko_infeksi' AS kolom
 UNION ALL SELECT 'pcra_icra_identifkasi_risiko_kebakaran' AS kolom
 UNION ALL SELECT 'pcra_icra_identifkasi_risiko_keselamatan' AS kolom
 UNION ALL SELECT 'pcra_icra_identifkasi_risiko_utilitas' AS kolom
+UNION ALL SELECT 'pcra_icra_item_evaluasi' AS kolom
+UNION ALL SELECT 'pcra_icra_item_monitoring' AS kolom
 UNION ALL SELECT 'pcra_icra_jenis_aktivitas_proyek' AS kolom
 UNION ALL SELECT 'pcra_icra_kelas_kewaspadaan' AS kolom
 UNION ALL SELECT 'pcra_icra_kelas_risiko_pencegahan' AS kolom
 UNION ALL SELECT 'pcra_icra_lokasi_kelompok_risiko_area' AS kolom
 UNION ALL SELECT 'pcra_icra_matriks_kelas_kewaspadaan' AS kolom
+UNION ALL SELECT 'pcra_icra_monitoring' AS kolom
 UNION ALL SELECT 'pcra_icra_pengkajian_risiko_infeksi' AS kolom
 UNION ALL SELECT 'pcra_icra_pengkajian_risiko_prakonstruksi' AS kolom
 UNION ALL SELECT 'pcra_icra_persyaratan_harus_dipenuhi' AS kolom

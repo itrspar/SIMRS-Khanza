@@ -658,14 +658,30 @@ public final class SatuSehatKirimAllergyIntollerance extends javax.swing.JDialog
                     + "  petugas.nama AS petugasallergy, \n"
                     + "  alergi_pasien.category,"
                     + "  satu_sehat_allergy.id_allergy \n"
-                    + "FROM ..." // join clauses tetap sama
-                    + "where " + belumterkirim + " reg_periksa.tgl_registrasi between ? and ? ...");
+                    // [juli] 2 Des 2026: query sempat terpotong ("FROM ..." / "between ? and ? ...") -> galat sintaks; dipulihkan utuh
+                    + "FROM reg_periksa \n"
+                    + "  INNER JOIN pasien ON reg_periksa.no_rkm_medis = pasien.no_rkm_medis \n"
+                    + "  INNER JOIN pegawai ON pegawai.nik = reg_periksa.kd_dokter \n"
+                    + "  INNER JOIN poliklinik ON reg_periksa.kd_poli = poliklinik.kd_poli \n"
+                    + "  INNER JOIN satu_sehat_mapping_lokasi_ralan ON satu_sehat_mapping_lokasi_ralan.kd_poli = poliklinik.kd_poli \n"
+                    + "  INNER JOIN satu_sehat_encounter ON satu_sehat_encounter.no_rawat = reg_periksa.no_rawat \n"
+                    + "  INNER JOIN alergi_pasien ON reg_periksa.no_rawat = alergi_pasien.no_rawat \n"
+                    + "  INNER JOIN satu_sehat_ref_allergy ON alergi_pasien.allergy_code = satu_sehat_ref_allergy.kode \n"
+                    + "  LEFT JOIN satu_sehat_ref_allergy_reaction ON alergi_pasien.reactioncode = satu_sehat_ref_allergy_reaction.kode \n"
+                    + "  LEFT JOIN satu_sehat_allergy ON reg_periksa.no_rawat = satu_sehat_allergy.no_rawat \n"
+                    + "  LEFT JOIN pegawai AS petugas ON petugas.nik = alergi_pasien.nippetugas \n"
+                    + "where " + belumterkirim + " reg_periksa.tgl_registrasi between ? and ? "
+                    + (TCari.getText().equals("") ? "" : "and (reg_periksa.no_rawat like ? or reg_periksa.no_rkm_medis like ? or "
+                    + "pasien.nm_pasien like ? or pasien.no_ktp like ? or pegawai.nama like ? or poliklinik.nm_poli like ? or "
+                    + "reg_periksa.stts like ? or reg_periksa.status_lanjut like ?)")
+                    + " order by reg_periksa.tgl_registrasi,reg_periksa.jam_reg");
             try {
                 ps.setString(1, Valid.SetTgl(DTPCari1.getSelectedItem() + ""));
                 ps.setString(2, Valid.SetTgl(DTPCari2.getSelectedItem() + ""));
                 if (!TCari.getText().equals("")) {
-                    ps.setString(3, "%" + TCari.getText() + "%");
-                    // ... setString 4-10 tetap sama
+                    for (int p = 3; p <= 10; p++) { // [juli] 8 parameter cari (sebelumnya hanya 1 terisi)
+                        ps.setString(p, "%" + TCari.getText() + "%");
+                    }
                 }
                 rs = ps.executeQuery();
                 while (rs.next()) {

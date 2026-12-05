@@ -1,19 +1,19 @@
 -- Port upstream mas-elkhanza 134782bdd -> 41fbf3131 (28-29 Nov 2026, "Data Tabel Alergi"), diterapkan ke juli 30 Nov 2026:
---  * tabel alergi_pasien (alergi per pasien; terisi otomatis di ~34 form pengkajian, tersimpan saat simpan);
+--  * tabel alergi_pasien_ringkas (di upstream: alergi_pasien; alergi per pasien; terisi otomatis di ~34 form pengkajian, tersimpan saat simpan);
 --  * kolom alergi/riwayat_alergi 25 tabel pengkajian DIPERLEBAR ke varchar(80) (hanya bila saat ini < 80;
 --    kolom yang sudah >= 80 TIDAK diubah, jadi tidak pernah memotong data; NOT NULL/DEFAULT dipertahankan);
 --  * 5 tabel PCRA/ICRA Risiko Infeksi + Kelas Kewaspadaan + Matriks (3 form baru);
 --  * 3 kolom hak akses user (pcra_icra_*).
 -- WAJIB dijalankan SEBELUM jar baru dipakai: akses.java membaca kolom user.pcra_icra_* (hilang = SEMUA user gagal login),
--- form pengkajian membaca/menulis alergi_pasien, dan batas input alergi jadi 80 karakter.
+-- form pengkajian membaca/menulis alergi_pasien_ringkas, dan batas input alergi jadi 80 karakter.
 -- Aman dijalankan ulang. Tidak menghapus data. Jalankan di sikgitfeb dulu, lalu produksi (setelah backup).
 
--- TABEL BARU: alergi_pasien
-CREATE TABLE IF NOT EXISTS `alergi_pasien` (
+-- TABEL BARU: alergi_pasien_ringkas ([juli] 2 Des 2026: upstream menamainya alergi_pasien = BENTROK dengan tabel SATUSEHAT juli)
+CREATE TABLE IF NOT EXISTS `alergi_pasien_ringkas` (
   `no_rkm_medis` varchar(15) NOT NULL,
   `alergi` varchar(80) DEFAULT NULL,
   PRIMARY KEY (`no_rkm_medis`),
-  CONSTRAINT `alergi_pasien_ibfk_1` FOREIGN KEY (`no_rkm_medis`) REFERENCES `pasien` (`no_rkm_medis`) ON DELETE CASCADE ON UPDATE CASCADE
+  CONSTRAINT `alergi_pasien_ringkas_ibfk_1` FOREIGN KEY (`no_rkm_medis`) REFERENCES `pasien` (`no_rkm_medis`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 -- TABEL BARU: pcra_icra_kelas_kewaspadaan
 CREATE TABLE IF NOT EXISTS `pcra_icra_kelas_kewaspadaan` (

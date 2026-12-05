@@ -100,6 +100,7 @@ public class DlgTagihanOperasi extends javax.swing.JDialog {
              }
         };
         tbtindakan.setModel(tabMode);
+        tbtindakan.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
 
         tbtindakan.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbtindakan.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -152,6 +153,7 @@ public class DlgTagihanOperasi extends javax.swing.JDialog {
         };
 
         tbObat.setModel(tabMode2);
+        tbObat.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
         //tampil();
 
         //tbBangsal.setDefaultRenderer(Object.class, new WarnaTable(jPanel2.getBackground(),tbBangsal.getBackground()));

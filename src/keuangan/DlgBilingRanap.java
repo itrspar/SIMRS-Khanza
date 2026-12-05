@@ -258,6 +258,7 @@ public class DlgBilingRanap extends javax.swing.JDialog {
              }
         };
         tbBilling.setModel(tabModeRwJlDr);
+        tbBilling.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
 
         //tbPetugas.setDefaultRenderer(Object.class, new WarnaTable(panelJudul.getBackground(),tbPetugas.getBackground()));
         tbBilling.setPreferredScrollableViewportSize(new Dimension(800,800));
@@ -303,6 +304,7 @@ public class DlgBilingRanap extends javax.swing.JDialog {
              }
         };
         tbTambahan.setModel(tabModeTambahan);
+        tbTambahan.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
 
         tbTambahan.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbTambahan.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -331,6 +333,7 @@ public class DlgBilingRanap extends javax.swing.JDialog {
              }
         };
         tbPotongan.setModel(tabModePotongan);
+        tbPotongan.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
 
         tbPotongan.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbPotongan.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -366,6 +369,7 @@ public class DlgBilingRanap extends javax.swing.JDialog {
              }
         };
         tbUbahLama.setModel(tabModeKamIn);
+        tbUbahLama.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
 
         tbUbahLama.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbUbahLama.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -404,6 +408,7 @@ public class DlgBilingRanap extends javax.swing.JDialog {
              }
         };
         tbAkunBayar.setModel(tabModeAkunBayar);
+        tbAkunBayar.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
 
         tbAkunBayar.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbAkunBayar.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -445,6 +450,7 @@ public class DlgBilingRanap extends javax.swing.JDialog {
              }
         };
         tbAkunPiutang.setModel(tabModeAkunPiutang);
+        tbAkunPiutang.putClientProperty("terminateEditOnFocusLost",Boolean.TRUE);
 
         tbAkunPiutang.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbAkunPiutang.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -2431,13 +2437,14 @@ public class DlgBilingRanap extends javax.swing.JDialog {
                         pilih=2;
                         break;
                     case "Data Pembayaran HtH BPD Jateng":
-                        i=3;
+                        pilih=3;
                         break;
                     case "Data Pembayaran HtH BPD Papua":
                         pilih=4;
                         break;
                     case "Data Pembayaran HtH BPD Jabar":
                         pilih=5;
+                        break;
                     case "Data Pembayaran HtH Mandiri":
                         pilih=6;
                         break;

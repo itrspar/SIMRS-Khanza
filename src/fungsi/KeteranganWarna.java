@@ -94,6 +94,8 @@ public class KeteranganWarna extends JPanel {
         return new KeteranganWarna().statusLayanan()
               .item("Online belum dilayani", WarnaKhanza.ONLINE_BELUM, POLOS)
               .item("MJKN belum check-in (berkedip)", WarnaKhanza.KEDIP_NYALA, KEDIP)
+              .item("BPJS belum terbit SEP (Jenis Bayar, No.Reg)", WarnaKhanza.BELUM_SEP, POLOS)
+              .item("BPJS SEP sudah terbit", WarnaKhanza.SUDAH_SEP, POLOS)
               .item("Baris dipilih", WarnaKhanza.PILIH, PILIH);
     }
 

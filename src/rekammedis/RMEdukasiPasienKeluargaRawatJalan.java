@@ -20,7 +20,6 @@ import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.awt.event.WindowListener;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
@@ -2421,10 +2420,53 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
                         "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Aspek Keyakinan Dipertimbangkan</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Keterangan Aspek Keyakinan Dipertimbangkan</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Kesediaan Menerima Informasi</b></td>"+
-                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Topik Edukasi Penyakit Diderita</b></td>"+
-                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Topik Edukasi Rencana Tindakan/Terapi</b></td>"+
-                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Topik Edukasi Pengobatan/Prosedur Diperlukan</b></td>"+
-                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Topik Edukasi Hasil Pelayanan</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Penjelasan Penyakit</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Hasil Pemeriksaan</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Tindakan Medis</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Perkiraan Hari Rawat</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Penjelasan Komplikasi</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Medis Lain</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nama Obat</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Aturan Pakai</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Jumlah Obat</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Cara Penyimpanan</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Efek Samping</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Kontraindikasi</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Interaksi Obat dan Makanan</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Pengobatan Lain</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Farmakologi</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Non-Farmakologi</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nyeri Lain</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Fisioterapi</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Rehabilitasi Lain</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Informasi Hak dan Kewajiban</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Perawatan Luka</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Penggunaan Alat Medis</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Keamanan Lingkungan Bermain</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Penanganan Lanjutan</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Keamanan Lingkungan dirumah</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Peralatan dirumah</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Cuci Tangan</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Kesehatan Ibu dan Anak</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Keperawatan Lain</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Bimbingan Rohani</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Konseling Rohani</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Rohaniawan Lain</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Diet</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Diet Lain</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Diskusi</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Demonstrasi</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Praktek</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Observasi</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Ceramah</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Media</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Waktu</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nama PJ</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Umur</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No KTP</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>JK</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>No Telp</b></td>"+
+                        "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Hubungan</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>NIP</b></td>"+
                         "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Petugas</b></td>"+
                     "</tr>"
@@ -2452,7 +2494,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
                             "<td valign='top'>"+tbObat.getValueAt(i,17).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,18).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,19).toString()+"</td>"+
-                            "<td valign='top'>"+tbObat.getValueAt(i,20).toString()+"</td>"+ 
+                            "<td valign='top'>"+tbObat.getValueAt(i,20).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,21).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,22).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,23).toString()+"</td>"+
@@ -2466,6 +2508,49 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
                             "<td valign='top'>"+tbObat.getValueAt(i,31).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,32).toString()+"</td>"+
                             "<td valign='top'>"+tbObat.getValueAt(i,33).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,34).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,35).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,36).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,37).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,38).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,39).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,40).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,41).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,42).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,43).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,44).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,45).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,46).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,47).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,48).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,49).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,50).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,51).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,52).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,53).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,54).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,55).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,56).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,57).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,58).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,59).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,60).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,61).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,62).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,63).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,64).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,65).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,66).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,67).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,68).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,69).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,70).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,71).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,72).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,73).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,74).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,75).toString()+"</td>"+
+                            "<td valign='top'>"+tbObat.getValueAt(i,76).toString()+"</td>"+
                         "</tr>");
                 }
                 LoadHTML.setText(
@@ -2476,7 +2561,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
                     "</html>"
                 );
 
-                File g = new File("file2.css");            
+                File g = new File("file2.css");
                 BufferedWriter bg = new BufferedWriter(new FileWriter(g));
                 bg.write(
                     ".isi td{border-right: 1px solid #e2e7dd;font: 8.5px tahoma;height:12px;border-bottom: 1px solid #e2e7dd;background: #ffffff;color:#323232;}"+
@@ -2507,7 +2592,7 @@ public final class RMEdukasiPasienKeluargaRawatJalan extends javax.swing.JDialog
                             "</table>")
                 );
                 bw.close();                         
-                Desktop.getDesktop().browse(f.toURI());
+                Valid.panggilUrl2(f.toString());
 
             }catch(Exception e){
                 System.out.println("Notifikasi : "+e);

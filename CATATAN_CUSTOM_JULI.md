@@ -333,6 +333,12 @@ yang data dirinya belum lengkap. Hanya pengingat, TIDAK menghalangi pendaftaran.
   - Lanjutan: SEMUA pasien BPJS kini bertanda: kuning tua = SEP belum terbit, biru muda (`SUDAH_SEP` `#D3E8FF`,
     teks `#134F86`) = SEP sudah terbit. Kolom sama (No.Reg, Jenis Bayar). `WarnaTable1.setSudahSEP()`.
     Satu kueri sekaligus menentukan keduanya (count `bridging_sep` per no_rawat).
+- **Tanda SEP BPJS di Kasir Ralan (5 Des 2026):** meniru DlgReg. Kolom Jenis Bayar (9) dan No.Reg (14) pasien BPJS
+  kuning tua = SEP belum terbit, biru muda = sudah terbit (`WarnaKhanza.BELUM_SEP/SUDAH_SEP`). Batal dan MJKN belum
+  check-in tidak ditandai. Definisi kueri sama dengan DlgReg (`password_asuransi` + `bridging_sep`), jalan di `SwingWorker`.
+  - `DlgKasirRalan.perbaruiTandaSEPKasir()` dipanggil dari `done()` di `tampilkasir()` (1 baris `[juli]`);
+    `WarnaTableKasirRalan.setBelumSEP()/setSudahSEP()`; 2 item legenda baru di `KeteranganWarna.untukKasirRalan()`.
+  - Hanya tampil bila `AKTIFKANWARNARALAN`=yes. Tanpa migrasi SQL. Kompil 3 file OK, belum diuji di aplikasi/DB.
 - **Kueri tanda dijalankan di thread latar (7 Nov 2026):** `perbaruiTandaKelengkapanDaftar()` dan
   `perbaruiTandaBelumSEPDaftar()` mengambil cuplikan baris di thread antarmuka, menjalankan kueri di `SwingWorker`,
   lalu memasang hasil dan `repaint()` di `done()`. Counter `generasiLengkap`/`generasiSEP` membuang hasil lama bila
@@ -1047,3 +1053,62 @@ Sejak port upstream 27 Nov, `cacherawatinap`/`cacherawatjalan` menyimpan petugas
 |---|---|
 | `frmUtama.java` | import + `cacherawatjalan.reset()`/`cacherawatinap.reset()` saat Log Out dan saat Log In |
 | `DlgRawatInap.java`, `DlgRawatJalan.java` | `isiCachePetugas()`: nilai cache kosong tidak menimpa isian user login (7 pemulihan per file) |
+
+### PERHATIAN SINKRON: tabel upstream `alergi_pasien` = `alergi_pasien_ringkas` di juli (2 Des 2026)
+
+Upstream 28-29 Nov menambah tabel `alergi_pasien` (no_rkm_medis, alergi). Nama itu sudah dipakai juli untuk alergi SATUSEHAT per kunjungan (9 kolom: DlgDataAlergiPasien, RMCariAlergi, SatuSehatKirimAllergyIntollerance, query `SELECT note FROM alergi_pasien WHERE no_rawat` di DlgRawatJalan/DlgRawatInap). Akibatnya di produksi rilis_20261202 galat 1136 saat simpan pengkajian, dan rilis ditarik.
+
+- 33 file (31 RMPenilaianAwal* + DlgRawatJalan + DlgRawatInap): `left join alergi_pasien on alergi_pasien.no_rkm_medis`, `alergi_pasien.alergi`, `menyimpan2("alergi_pasien","?,?",2` diganti `alergi_pasien_ringkas`.
+- SQL: `update_alergi_pasien_ringkas_20261202.sql`; `update_port_upstream_20261130.sql` ikut dibetulkan; pemeriksa no.22/23.
+- **Setiap sinkron upstream berikutnya:** cari `alergi_pasien` di file baru/berubah dari upstream dan ganti ke `alergi_pasien_ringkas` (kecuali pola milik juli: kolom no_rawat/allergy_code/note dst.). Uji: `grep -rnE "alergi_pasien\.alergi|join alergi_pasien on|menyimpan2\(\"alergi_pasien\"," src` harus kosong.
+
+### Perbaikan 2 Des 2026: Kirim AllergyIntolerance SATUSEHAT galat sintaks SQL (BELUM dirilis, ikut rilis berikutnya)
+
+`src/bridging/SatuSehatKirimAllergyIntollerance.java` `tampil()`: query terpotong sejak sebelum 3 Nov (`"FROM ..."`, `"between ? and ? ..."`, komentar `setString 4-10 tetap sama`: sisa tempelan potongan kode) -> `SQLSyntaxErrorException ... near '...where'` setiap menu dibuka, daftar alergi selalu kosong. Dipulihkan dari salinan utuh (rsudpmpk2026), ditandai `// [juli]`. Beda dari salinan itu: reaction & petugas memakai LEFT JOIN (alergi tanpa reaksi/petugas tetap tampil). Diuji sintaks di DB dev (dengan & tanpa cari).
+- 2 Des 2026: label menu `btnKirimAllergyIntollerance` (frmUtama.java ~54383, form `SatuSehatKirimAllergyIntollerance`, tabel juli `alergi_pasien`) diganti jadi "Kirim Allergy Intollerance Custom" agar beda dari menu upstream "Kirim Allergy Intolerance Satu Sehat" (`SatuSehatKirimAllergyIntolerance`). Hanya label; nama tabel belum diubah (rencana: alergi_pasien -> alergi_pasien_custom, ditunda). BELUM dirilis.
+
+- 4 Des 2026: `webapps/index.php` = versi PRODUKSI (login tabel admin + user, versi server Okt) + 3 ikon kios (Pengajuan Cuti Perawatan, Pernyataan Bersedia Dirujuk, Menunggu IGD). Login tabel `user` adalah custom produksi: jangan ditimpa index.php upstream saat sinkron (gabung manual). `webapps/penyerahanresep/pages/{storeImage,ajax_handler}.php` = versi custom + cek sesi/validasi. Paket server: `paket_webapps_20261204\`.
+
+## Port upstream 41fbf3131 -> f1aef903e (4 Des 2026, belum rilis)
+- Ekspor massal upstream (BtnPrint: HTML/WPS/Excel/CSV/Jasper) diadopsi. Di form yang kolom tabelnya diubah juli,
+  kolom ekspor DIBANGUN ULANG mengikuti header tabel juli (bukan indeks base upstream): ApotekBPJSMapingObat, DlgJadwal,
+  AplicareKetersediaanKamar, RMDataMonitoringReaksiTranfusi (sisip Golongan Darah + Tanggal Kadaluarsa, indeks digeser),
+  DlgPetugas, DlgKamar, DlgKunjunganRalan (CSV), RMCatatanAnastesiSedasi, RMDataCatatanCekGDS, RMDataCatatanObservasiIGD,
+  RMDataResumePasien(+Ranap), RMHasilPemeriksaanUSG(+Gynecologi), RMPenilaianPreAnastesi, RMPenilaianPreInduksi,
+  RMPenilaianRisikoDekubitus, RMSignInSebelumAnastesi, RMSkriningNutrisiDewasa, RMTransferPasienAntarRuang, DlgIKBBayi,
+  DlgPasienMati, DlgRujuk, SuratButaWarna, SuratKeteranganCovid, SuratKeteranganRawatInap, SuratKeteranganSehat,
+  SuratKontrol, SuratPersetujuanUmum, SuratTidakHamil, RMPelaksanaanInformasiEdukasi, RMDataCatatanObservasiVentilator,
+  RMEdukasiPasienKeluargaRawatJalan (cetak juli 77 kolom; label kolom 28-33 lama salah, kini benar).
+  Sinkron berikutnya: ekspor form-form ini JANGAN ditimpa upstream begitu saja.
+- DlgKunjunganRalan: ekspor custom juli (3 kolom PJ/instansi) dipertahankan + ditambah "Laporan 3 (Excel)"; urutan jadi
+  HTML/WPS/Excel/CSV/Jasper.
+- DlgKunjunganRanap: method BtnPrint juli dipertahankan utuh (pilihan Jasper / HTML custom dengan tombol Print/PDF);
+  ekspor upstream TIDAK dipakai di form ini.
+- RMPerencanaanPemulangan: opsi "Form Manual PP" juli tetap ada sesudah 4 opsi upstream.
+- DlgUser (kolom dinamis juli): 4 hak akses PCRA baru ditambah manual (label, update, salin, select, getBoolean), indeks 1266-1269.
+- Migrasi: update_port_upstream_20261204.sql (6 tabel PCRA Monitoring/Evaluasi, enum keputusan, kolom id_* Composition 14 tabel,
+  4 kolom user) - no.24 di tools/cek_migrasi_produksi.sql.
+- 5 Des 2026 PemeriksaanTerakhir (src/fungsi, BARU): helper TTV terakhir ralan+ranap (1 baris/tabel, PreparedStatement, tanpa SELECT *).
+  Dipakai tombol "ambil data" di RMDataCatatanObservasiRanap, ...Kebidanan, ...PostPartum (dulu ranap saja) dan
+  RMPenilaianAwalMedisRalanMata (dulu tanpa ORDER BY = baris acak; kini terbaru). Tanpa migrasi SQL. Ditandai // [juli].
+- 5 Des 2026 SuratKeteranganSehat & SuratTidakHamil: setNoRm() mengisi BB/TB/Tensi/Nadi/Suhu otomatis dari PemeriksaanTerakhir (SwingWorker, tidak menimpa bila no rawat sudah berganti). Tanpa migrasi SQL. // [juli]
+- 5 Des 2026 Penilaian Awal (34 form RMPenilaianAwalKeperawatan*/RMPenilaianAwalMedis*): setNoRm() memanggil PemeriksaanTerakhir.isiKosong(...) = isi BB/TB/TD/Suhu/Nadi/RR/SpO2/GCS dari pemeriksaan terakhir ralan+ranap, HANYA isian kosong, thread terpisah. Dikecualikan: MedisRalanMata (sudah kotak centang), KeperawatanRanapNeonatus (Fisik*, data bayi), KeperawatanIGD & MedisRalanGigi (tak ada isian TTV). Tanpa migrasi SQL. // [juli]
+
+## Port upstream f1aef903e -> 3288c0a57 (4 Des 2026 sore "Data Tabel Alergi", diterapkan 5 Des, belum rilis)
+- 1086 file src: 514 belum diubah juli (diambil utuh dari upstream), 542 gabung bersih, 30 konflik diselesaikan manual. Tanpa perubahan skema sik.sql (tanpa migrasi SQL).
+- Isi upstream: null-guard pilihan cetak (batal dialog), ekspor tanpa kolom "P", Desktop.browse -> Valid.panggilUrl2,
+  ekspor massal meluas (toko, UTD, LabKesling, dapur, inventory, permintaan lab/radiologi, DlgRawatJalan/Inap, dll).
+- Popup juli (javax.swing.JPopupMenu/JMenuItem, tema FlatLaf) DIPERTAHANKAN; hanya komponen LoadHTML upstream yang ditambah
+  (DapurCariPengeluaran, DlgBarang, DlgCariPengeluaranApotek, DlgPemberianObat, IPSRSCariPengeluaran, DlgTemporaryPresensi,
+  DlgPemberianDiet, UTDDonor).
+- DlgRawatInap & DlgRawatJalan (tab pemeriksaan): case "Laporan 5 (Jasper)" memakai query Jasper juli (validasi dokter / data
+  pasien lengkap). DlgRawatJalan tab obstetri: case Jasper = pilihan juli Formulir/Pemeriksaan (rptJalanObstetri2/rptJalanObstetri).
+- DlgKunjunganRalan/Ranap, RMEdukasiPasienKeluargaRawatJalan, RMPerencanaanPemulangan: versi juli dipertahankan (+null-guard / panggilUrl2).
+- Kolom ekspor dibangun ulang ke header juli: SuratPersetujuanRawatInap (Keterangan Pembayaran), SuratPersetujuanPenundaanPelayanan,
+  DlgCariPermintaanRadiologi. DlgPasien/DlgReg/DlgRawatJalan: kolom juli hanya ditambah di akhir -> indeks upstream tetap benar.
+
+## Label versi rilis di menu bar (5 Des 2026, rilis_20261205b)
+- `frmUtama.pasangLabelVersi()` (baru, dipanggil di akhir `terapkanTemaUtama()`, 1 baris `[juli]`): label abu-abu
+  "Versi: rilis_XXXX" di menu bar sebelah "Tentang Program". Versi = nama folder tempat khanza.jar dijalankan
+  (dipilih Aplikasi_baru.bat); jar di luar folder `rilis_` = "khanza.jar lama"; dari NetBeans/kelas = "dev".
+  Tooltip: lokasi jar, waktu build (tanggal ubah jar), versi Java. Tanpa .form, tanpa SQL.

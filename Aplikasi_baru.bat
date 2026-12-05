@@ -1,6 +1,9 @@
 @echo off
 rem Menjalankan SIMRS versi rilis terbaru.
-rem   rilis_20261202 : port upstream 28-29 Nov (alergi_pasien, PCRA/ICRA Risiko Infeksi), perbaikan petugas user sebelumnya/kosong di Rawat Jalan/Inap; model pustaka (lib dari pustaka\lib_20261124) (2 Des 2026), jre25
+rem   rilis_20261205b: = rilis_20261205 + label "Versi: rilis_XXXX" di menu bar sebelah Tentang Program (5 Des 2026 sore), jre25
+rem   rilis_20261205 : port upstream 4 Des pagi+sore (PCRA/ICRA Monitoring + Evaluasi Akhir, ekspor massal, null-guard cetak), tanda SEP BPJS Kasir Ralan (5 Des 2026), jre25
+rem   rilis_20261202b: = rilis_20261202 + tabel alergi upstream diganti alergi_pasien_ringkas (bentrok alergi_pasien SATUSEHAT juli) (2 Des 2026), jre25
+rem   rilis_20261202 : DITARIK (galat 1136 alergi_pasien) - port upstream 28-29 Nov (alergi_pasien, PCRA/ICRA Risiko Infeksi), perbaikan petugas user sebelumnya/kosong di Rawat Jalan/Inap; model pustaka (lib dari pustaka\lib_20261124) (2 Des 2026), jre25
 rem   rilis_20261130b: perbaikan Kasir Ralan tidak bisa dibuka (NPE menu) dari 20261130 (30 Nov 2026), jre25
 rem   rilis_20261130 : port upstream 27 Nov (MESO, PCRA), report kop PT (namapt), Partograf Java baru, masalah/rencana keperawatan IGD (30 Nov 2026), jre25
 rem   rilis_20261125b: Lembar Jadwal Pemberian Obat - Jml/hr frekuensi + prn, Tidak Diberikan, petugas hanya di jam ada obat, kelengkapan isian, Copy ke CPPT (25 Nov 2026 sore), jre25
@@ -24,9 +27,9 @@ rem Shortcut harus "Run: Normal". Bila "Minimized", jendela SIMRS ikut tersembun
 rem shortcut lama diperbaiki otomatis oleh :perbaiki_shortcut.
 cd /d "%~dp0"
 
-set RILIS=rilis_20261202
+set RILIS=rilis_20261205b
 set JRE=jre25
-set RILIS_LAMA=rilis_20261130b
+set RILIS_LAMA=rilis_20261205
 set RILIS_JRE17=rilis_20261110
 
 rem Memori sama dengan Aplikasi.bat produksi (heap maks 3 GB).
