@@ -77,6 +77,7 @@ public class BPJSSuratKontrol extends javax.swing.JDialog {
     private boolean status=false;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
+    private javax.swing.JMenuItem MnDaftarAntreanJKN,MnBatalAntreanJKN; // [juli]
 
     /** Creates new form DlgPemberianInfus
      * @param parent
@@ -277,6 +278,76 @@ public class BPJSSuratKontrol extends javax.swing.JDialog {
         } catch (Exception ex) {
             JADIKANBOOKINGSURATKONTROLAPIBPJS="no";
         }
+        pasangMenuAntreanJKN(); // [juli] menu Daftar/Batal Antrean Mobile JKN
+    }
+
+    // [juli] menu klik-kanan Daftar/Batal Antrean Mobile JKN dari surat kontrol (lihat AntreanMJKNSuratKontrol)
+    private void pasangMenuAntreanJKN(){
+        MnDaftarAntreanJKN=new javax.swing.JMenuItem("Daftar Antrean Mobile JKN");
+        MnBatalAntreanJKN=new javax.swing.JMenuItem("Batal Antrean Mobile JKN");
+        javax.swing.JMenuItem[] daftar={MnDaftarAntreanJKN,MnBatalAntreanJKN};
+        String[] ikon={"/picture/category.png","/picture/stop_f2.png"};
+        for(int k=0;k<daftar.length;k++){
+            daftar[k].setBackground(new java.awt.Color(255,255,254));
+            daftar[k].setFont(new java.awt.Font("Tahoma",0,11));
+            daftar[k].setForeground(new java.awt.Color(50,50,50));
+            daftar[k].setIcon(new javax.swing.ImageIcon(getClass().getResource(ikon[k])));
+            daftar[k].setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+            daftar[k].setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+            daftar[k].setPreferredSize(new java.awt.Dimension(200,26));
+            jPopupMenu1.add(daftar[k]);
+        }
+        MnDaftarAntreanJKN.addActionListener(e->{
+            String nosurat=noSuratTerpilih();
+            if(nosurat!=null&&new AntreanMJKNSuratKontrol(this).daftar(nosurat)){
+                runBackground(() ->tampil());
+            }
+        });
+        MnBatalAntreanJKN.addActionListener(e->{
+            String nosurat=noSuratTerpilih();
+            if(nosurat==null){
+                return;
+            }
+            AntreanMJKNSuratKontrol antrean=new AntreanMJKNSuratKontrol(this);
+            if(antrean.nobookingAktif(nosurat)==null){
+                JOptionPane.showMessageDialog(null,"Surat kontrol "+nosurat+" tidak punya antrean Mobile JKN yang aktif.");
+            }else{
+                antrean.batal(nosurat);
+            }
+        });
+    }
+
+    // [juli]
+    private String noSuratTerpilih(){
+        int baris=tbObat.getSelectedRow();
+        if(baris==-1){
+            JOptionPane.showMessageDialog(null,"Maaf, silahkan pilih data Surat Kontrol terlebih dahulu...!!!!");
+            return null;
+        }
+        String nosurat=tbObat.getValueAt(baris,9).toString().trim();
+        if(nosurat.equals("")){
+            JOptionPane.showMessageDialog(null,"Data yang dipilih belum memiliki No. Surat Kontrol...!!!!");
+            return null;
+        }
+        return nosurat;
+    }
+
+    /** [juli] surat kontrol yang sudah punya antrean Mobile JKN aktif harus dibatalkan antreannya dulu sebelum diubah/dihapus. */
+    private boolean bolehUbahSurat(String nosurat,String aksi){
+        if(nosurat==null||nosurat.trim().equals("")){
+            return true;
+        }
+        AntreanMJKNSuratKontrol antrean=new AntreanMJKNSuratKontrol(this);
+        String nobooking=antrean.nobookingAktif(nosurat.trim());
+        if(nobooking==null){
+            return true;
+        }
+        if(JOptionPane.showConfirmDialog(null,"Surat kontrol "+nosurat+" sudah punya antrean Mobile JKN aktif (kode booking "+nobooking+").\n"+
+                "Antrean harus dibatalkan dulu sebelum surat kontrol "+aksi+".\n\nBatalkan antrean sekarang?",
+                "Antrean Mobile JKN",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION){
+            return false;
+        }
+        return antrean.batal(nosurat.trim());
     }
  
     /** This method is called from within the constructor to
@@ -1635,6 +1706,9 @@ public class BPJSSuratKontrol extends javax.swing.JDialog {
 
     private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnHapusActionPerformed
         if(tbObat.getSelectedRow()!= -1){
+            if(!bolehUbahSurat(NoSurat.getText(),"dihapus")){ // [juli]
+                return;
+            }
             try {
                 bodyWithDeleteRequest();
             }catch (Exception ex) {
@@ -2323,6 +2397,12 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             Valid.textKosong(KdPoli,"Poli");
         }else{
             if(tbObat.getSelectedRow()!= -1){
+                // [juli] tanggal/dokter/poli berubah padahal sudah ada antrean Mobile JKN -> batalkan antrean dulu
+                if(!Sequel.cariIsi("select concat(tgl_rencana,'|',kd_dokter_bpjs,'|',kd_poli_bpjs) from bridging_surat_kontrol_bpjs where no_surat=?",NoSurat.getText())
+                        .equals(Valid.SetTgl(TanggalKontrol.getSelectedItem()+"")+"|"+KdDokter.getText()+"|"+KdPoli.getText())
+                        &&!bolehUbahSurat(NoSurat.getText(),"diubah tanggal/dokter/polinya")){
+                    return;
+                }
                 try {
                     headers = new HttpHeaders();
                     headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
@@ -2332,7 +2412,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                     headers.add("X-Signature",api.getHmac(utc));
                     headers.add("user_key",koneksiDB.USERKEYAPIBPJS());
                     if(StatusPRB.getSelectedIndex()==0){
-                        URL = link+"/RencanaKontrol/Update";            
+                        URL = link+"/RencanaKontrol/Update";          
                         requestJson ="{" +
                                         "\"request\": {" +
                                             "\"noSuratKontrol\":\""+NoSurat.getText()+"\"," +
@@ -3087,6 +3167,8 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         BtnHapus.setEnabled(akses.getbpjs_surat_kontrol());
         BtnPrint.setEnabled(akses.getbpjs_surat_kontrol());
         BtnEdit.setEnabled(akses.getbpjs_surat_kontrol());
+        MnDaftarAntreanJKN.setEnabled(akses.getbpjs_surat_kontrol()); // [juli]
+        MnBatalAntreanJKN.setEnabled(akses.getbpjs_surat_kontrol()); // [juli]
     }
 
     public JTable getTable(){

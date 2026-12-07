@@ -368,6 +368,7 @@ public class DlgUser extends javax.swing.JDialog {
         TPass.setDocument(new batasInput((byte)50).getKata(TPass));
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
         CariKolomHakAkses.pasang(tbUser, panelGlass7, OBJECT_COLUMNS); // [juli] cari/sorot kolom hak akses
+        tbUser.getSelectionModel().addListSelectionListener(e -> { if(!e.getValueIsAdjusting()){ try { getData(); } catch (Exception ex) { } } }); // [juli] isian User/Password selalu ikut baris terpilih (panah atas/bawah)
         
     }
    

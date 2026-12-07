@@ -916,6 +916,10 @@ Kolom TIDAK dihapus dari tabel, hanya lebar 0, karena BtnEdit membaca `tbUser.ge
 Sinkron upstream: bila DlgUser diganti/di-port ulang, cukup pasang lagi baris di atas (argumen ke-3 = jumlah kolom awal bukan hak akses, di DlgUser = 4). Kolom hak akses baru dari upstream otomatis ikut bisa dicari (dibaca dari judul tabel saat runtime).
 Uji: render offscreen (DB lokal, tanpa data user) -- ketik "rawat inap" = 6 kolom tersorot & tabel bergulir ke kolomnya; "Yang cocok saja" = 1252 dari 1258 kolom hak akses tersembunyi; "icd, rawat inap" = 8 kolom; dikosongkan = semua kolom kembali. Belum: uji klik nyata di aplikasi penuh, rilis belum dibangun.
 
+## Setup User: isian User ikut baris terpilih (7 Des 2026)
+- `src/setting/DlgUser.java` satu baris `// [juli]` di konstruktor (setelah `CariKolomHakAkses.pasang`): listener seleksi `tbUser` -> `getData()`.
+- Sebab: `tbUserKeyPressed` memanggil `getData()` SEBELUM pilihan pindah (panah atas/bawah), sehingga isian User/Password milik baris sebelumnya; Ganti lalu gagal duplikat PK `id_user`. Tanpa .form, tanpa SQL. Sinkron upstream: pasang lagi baris tsb.
+
 ## Riwayat Lab dan Radiologi: ganti label + optimasi (25 Nov 2026)
 
 | File | Perubahan |
@@ -1112,3 +1116,16 @@ Upstream 28-29 Nov menambah tabel `alergi_pasien` (no_rkm_medis, alergi). Nama i
   "Versi: rilis_XXXX" di menu bar sebelah "Tentang Program". Versi = nama folder tempat khanza.jar dijalankan
   (dipilih Aplikasi_baru.bat); jar di luar folder `rilis_` = "khanza.jar lama"; dari NetBeans/kelas = "dev".
   Tooltip: lokasi jar, waktu build (tanggal ubah jar), versi Java. Tanpa .form, tanpa SQL.
+
+## Daftar Antrean Mobile JKN dari Surat Kontrol (7 Des 2026, masuk rilis_20261207)
+- `src/bridging/AntreanMJKNSuratKontrol.java` (BARU, juli): meniru WS `ambilantrean` api-bpjsfktl (reg_periksa +
+  referensi_mobilejkn_bpjs, no_reg ala `noRegPoli()`, 5 mnt/antrean), pra-cek VClaim (RencanaKontrol/noSuratKontrol),
+  lalu POST /antrean/add (gagal -> statuskirim 'Belum', dikirim service pada hari H). Batal = pola WS `batalantrean`
+  + `referensi_mobilejkn_bpjs_batal`. Hanya SEP rawat jalan, tgl rencana >= besok.
+- `BPJSSuratKontrol.java` `[juli]`: menu klik-kanan Daftar/Batal Antrean Mobile JKN (dibuat di kode, `.form` tidak
+  berubah), hak akses `bpjs_surat_kontrol`; Hapus surat & Ganti tgl/dokter/poli ditahan bila ada antrean aktif.
+- `BPJSSuratKontrolCek.java` `[juli]`: `bolehUbahAntrean()` - tombol Perbaiki Data SIMRS/BPJS yang mengubah tgl
+  rencana/dokter/poli minta antrean Mobile JKN aktif dibatalkan dulu (tgl terbit saja tidak ditahan).
+- `koneksiDB.ANTREANMOBILEJKNSURATKONTROL()` `[juli]` (default "no").
+- SQL: `migrasi_antrean_surat_kontrol_20261207.sql` (tabel log `referensi_mobilejkn_bpjs_sumber` + index nomorreferensi).
+- Rancangan: `RANCANGAN_ADD_ANTREAN_SURAT_KONTROL.md`.

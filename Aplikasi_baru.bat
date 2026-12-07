@@ -1,5 +1,7 @@
 @echo off
 rem Menjalankan SIMRS versi rilis terbaru.
+rem   rilis_20261207b: = rilis_20261207 tanpa alat Template/Kategori/Kolom baru hak akses (di-rollback), isian User/Password ikut baris terpilih di Setup User (7 Des 2026 sore), jre25
+rem   rilis_20261207 : Daftar/Batal Antrean Mobile JKN dari Surat Kontrol, alat hak akses Setup User (7 Des 2026), jre25
 rem   rilis_20261205b: = rilis_20261205 + label "Versi: rilis_XXXX" di menu bar sebelah Tentang Program (5 Des 2026 sore), jre25
 rem   rilis_20261205 : port upstream 4 Des pagi+sore (PCRA/ICRA Monitoring + Evaluasi Akhir, ekspor massal, null-guard cetak), tanda SEP BPJS Kasir Ralan (5 Des 2026), jre25
 rem   rilis_20261202b: = rilis_20261202 + tabel alergi upstream diganti alergi_pasien_ringkas (bentrok alergi_pasien SATUSEHAT juli) (2 Des 2026), jre25
@@ -27,9 +29,9 @@ rem Shortcut harus "Run: Normal". Bila "Minimized", jendela SIMRS ikut tersembun
 rem shortcut lama diperbaiki otomatis oleh :perbaiki_shortcut.
 cd /d "%~dp0"
 
-set RILIS=rilis_20261205b
+set RILIS=rilis_20261207b
 set JRE=jre25
-set RILIS_LAMA=rilis_20261205
+set RILIS_LAMA=rilis_20261207
 set RILIS_JRE17=rilis_20261110
 
 rem Memori sama dengan Aplikasi.bat produksi (heap maks 3 GB).

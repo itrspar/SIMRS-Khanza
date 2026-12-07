@@ -239,6 +239,30 @@ public final class BPJSSuratKontrolCek extends javax.swing.JDialog {
     }
 
     /**
+     * [juli] Surat yang punya antrean Mobile JKN aktif tidak boleh berubah tanggal/dokter/poli
+     * sebelum antreannya dibatalkan (lihat AntreanMJKNSuratKontrol).
+     * @return true bila tidak ada antrean aktif lagi
+     */
+    private boolean bolehUbahAntrean(){
+        AntreanMJKNSuratKontrol antrean=new AntreanMJKNSuratKontrol(this);
+        String nobooking=antrean.nobookingAktif(noSurat);
+        if(nobooking==null){
+            return true;
+        }
+        if(javax.swing.JOptionPane.showConfirmDialog(this,
+                "Surat kontrol "+noSurat+" sudah punya antrean Mobile JKN aktif (kode booking "+nobooking+").\n"+
+                "Antrean harus dibatalkan dulu sebelum tanggal/dokter/poli surat kontrol diubah.\n\nBatalkan antrean sekarang?",
+                "Antrean Mobile JKN",javax.swing.JOptionPane.YES_NO_OPTION)!=javax.swing.JOptionPane.YES_OPTION){
+            return false;
+        }
+        if(antrean.batal(noSurat)){
+            diubah=true; // daftar surat kontrol perlu dimuat ulang
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * Samakan data SIMRS ke BPJS. Hanya tabel bridging_surat_kontrol_bpjs yang diubah
      * (tanggal rencana, tanggal terbit, dokter, poli). No. SEP dan No. Kartu tidak diubah.
      */
@@ -282,6 +306,10 @@ public final class BPJSSuratKontrolCek extends javax.swing.JDialog {
         }
         if(kolom.isEmpty()){
             javax.swing.JOptionPane.showMessageDialog(this,"Tidak ada data yang perlu diperbaiki...!");
+            return;
+        }
+        // [juli] tanggal rencana/dokter/poli berubah -> antrean Mobile JKN surat ini harus dibatalkan dulu
+        if((kolom.contains("tgl_rencana=?")||kolom.contains("kd_dokter_bpjs=?")||kolom.contains("kd_poli_bpjs=?"))&&!bolehUbahAntrean()){
             return;
         }
         if(javax.swing.JOptionPane.showConfirmDialog(this,
@@ -341,6 +369,10 @@ public final class BPJSSuratKontrolCek extends javax.swing.JDialog {
         }
         if(!sama(kdPoli,d.path("poliTujuan").asText())){
             ringkas.append("\nPoli : ").append(n(d.path("poliTujuan").asText())).append(" ").append(n(d.path("namaPoliTujuan").asText())).append("  ->  ").append(kdPoli).append(" ").append(l(NM_POLI));
+        }
+        // [juli] tanggal rencana/dokter/poli di BPJS berubah -> antrean Mobile JKN surat ini harus dibatalkan dulu
+        if(ringkas.length()>0&&!bolehUbahAntrean()){
+            return;
         }
         if(javax.swing.JOptionPane.showConfirmDialog(this,
                 "Data di SERVER BPJS untuk surat kontrol "+noSurat+" akan diubah mengikuti SIMRS:"+ringkas+"\n\nIni mengubah data resmi di BPJS. Lanjutkan?",

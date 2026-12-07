@@ -50,6 +50,8 @@ UNION ALL
 SELECT 23 AS no, 'update_alergi_pasien_ringkas_20261202.sql' AS berkas, IF(EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='alergi_pasien_ringkas'),'SUDAH','BELUM') AS status, '[juli] tabel alergi upstream diganti nama (bentrok alergi_pasien SATUSEHAT juli), wajib sebelum rilis_20261202b' AS catatan
 UNION ALL
 SELECT 24 AS no, 'update_port_upstream_20261204.sql' AS berkas, IF(EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='pcra_icra_monitoring') AND EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='pcra_icra_evaluasi_akhir_item') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user' AND COLUMN_NAME='pcra_icra_evaluasi_akhir') AND EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='penilaian_fisioterapi' AND COLUMN_NAME='id_composition'),'SUDAH','BELUM') AS status, 'PCRA/ICRA Monitoring + Evaluasi Akhir: 6 tabel + 4 kolom user + kolom id_* Composition RME 14 tabel, setelah no.22' AS catatan
+UNION ALL
+SELECT 25 AS no, 'migrasi_antrean_surat_kontrol_20261207.sql' AS berkas, IF(EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='referensi_mobilejkn_bpjs_sumber') AND EXISTS(SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='referensi_mobilejkn_bpjs' AND INDEX_NAME='nomorreferensi'),'SUDAH','BELUM') AS status, '[juli] menu Daftar Antrean Mobile JKN dari Surat Kontrol, wajib sebelum rilis_20261207' AS catatan
 ORDER BY no;
 
 -- 2) Kolom hak akses yang dibaca akses.java tapi TIDAK ADA di tabel user.
