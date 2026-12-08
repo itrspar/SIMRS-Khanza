@@ -311,10 +311,104 @@ public class BPJSSuratKontrol extends javax.swing.JDialog {
             AntreanMJKNSuratKontrol antrean=new AntreanMJKNSuratKontrol(this);
             if(antrean.nobookingAktif(nosurat)==null){
                 JOptionPane.showMessageDialog(null,"Surat kontrol "+nosurat+" tidak punya antrean Mobile JKN yang aktif.");
-            }else{
-                antrean.batal(nosurat);
+            }else if(antrean.batal(nosurat)){
+                runBackground(() ->tampil());
             }
         });
+        pasangTandaMJKN();
+    }
+
+    // [juli] penanda baris: pasien sudah terdaftar Mobile JKN (mandiri via HP atau didaftarkan petugas)
+    // kunci = no_surat; isi = {nobooking, status, sumber, tanggalperiksa}
+    private final java.util.Map<String,String[]> antreanMJKN=new java.util.concurrent.ConcurrentHashMap<>();
+
+    private void pasangTandaMJKN(){
+        tbObat.setDefaultRenderer(Object.class,new WarnaTable(){
+            @Override
+            public java.awt.Component getTableCellRendererComponent(JTable table,Object value,boolean isSelected,boolean hasFocus,int row,int column){
+                java.awt.Component c=super.getTableCellRendererComponent(table,value,isSelected,hasFocus,row,column);
+                String[] a=null;
+                try{
+                    Object ns=table.getModel().getValueAt(table.convertRowIndexToModel(row),9);
+                    a=ns==null?null:antreanMJKN.get(ns.toString().trim());
+                }catch(Exception e){
+                    a=null;
+                }
+                if(isSelected){
+                    c.setForeground(table.getSelectionForeground());
+                }else if(a!=null){
+                    c.setBackground(fungsi.WarnaKhanza.MJKN);
+                    c.setForeground(fungsi.WarnaKhanza.TEKS_ONLINE);
+                }else{
+                    c.setForeground(table.getForeground());
+                }
+                setToolTipText(a==null?null:"<html><b>Sudah terdaftar Mobile JKN</b> ("+a[2]+")<br>Kode booking : "+a[0]+
+                        "<br>Tanggal periksa : "+a[3]+"<br>Status : "+a[1]+"</html>");
+                return c;
+            }
+        });
+        widget.Label tanda=new widget.Label();
+        tanda.setText(" Terdaftar Mobile JKN ");
+        tanda.setOpaque(true);
+        tanda.setBackground(fungsi.WarnaKhanza.MJKN);
+        tanda.setForeground(fungsi.WarnaKhanza.TEKS_ONLINE);
+        tanda.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        tanda.setPreferredSize(new Dimension(140,23));
+        tanda.setToolTipText("Baris hijau = pasien sudah punya antrean Mobile JKN (status Belum/Checkin) untuk surat kontrol / tanggal kontrolnya");
+        panelGlass10.add(tanda);
+        panelGlass10.revalidate();
+    }
+
+    /** [juli] Isi antreanMJKN untuk semua surat di tabel: cocok no. surat (nomorreferensi) atau pasien + tanggal kontrol. */
+    private void muatStatusMJKN(){
+        java.util.Map<String,String[]> hasil=new java.util.HashMap<>();
+        java.util.List<String> daftar=new java.util.ArrayList<>();
+        for(int b=0;b<tabMode.getRowCount();b++){
+            Object ns=tabMode.getValueAt(b,9);
+            if(ns!=null&&!ns.toString().trim().isEmpty()){
+                daftar.add(ns.toString().trim());
+            }
+        }
+        for(int awal=0;awal<daftar.size();awal+=300){
+            java.util.List<String> potong=daftar.subList(awal,Math.min(daftar.size(),awal+300));
+            String tanya=String.join(",",java.util.Collections.nCopies(potong.size(),"?"));
+            String dasar="select k.no_surat,r.nobooking,r.status,r.tanggalperiksa,%s from bridging_surat_kontrol_bpjs k "+
+                    "inner join bridging_sep sp on sp.no_sep=k.no_sep inner join referensi_mobilejkn_bpjs r on %s %s "+
+                    "where k.no_surat in ("+tanya+") and r.status in ('Belum','Checkin')";
+            String sumber="if(sb.nobooking is null,'mandiri via HP','didaftarkan petugas')";
+            String gabung="left join referensi_mobilejkn_bpjs_sumber sb on sb.nobooking=r.nobooking";
+            String sql=String.format(dasar,sumber,"r.nomorreferensi=k.no_surat",gabung)+" union all "+
+                       String.format(dasar,sumber,"r.norm=sp.nomr and r.tanggalperiksa=k.tgl_rencana",gabung);
+            if(!isiStatusMJKN(sql,potong,hasil)){
+                // tabel log belum ada (migrasi belum dijalankan): tetap tandai, tanpa asal pendaftaran
+                sql=String.format(dasar,"'Mobile JKN'","r.nomorreferensi=k.no_surat","")+" union all "+
+                    String.format(dasar,"'Mobile JKN'","r.norm=sp.nomr and r.tanggalperiksa=k.tgl_rencana","");
+                isiStatusMJKN(sql,potong,hasil);
+            }
+        }
+        antreanMJKN.clear();
+        antreanMJKN.putAll(hasil);
+        tbObat.repaint();
+    }
+
+    private boolean isiStatusMJKN(String sql,java.util.List<String> nosurat,java.util.Map<String,String[]> hasil){
+        try(PreparedStatement p=koneksi.prepareStatement(sql)){
+            int k=1;
+            for(int ulang=0;ulang<2;ulang++){
+                for(String ns:nosurat){
+                    p.setString(k++,ns);
+                }
+            }
+            try(ResultSet r=p.executeQuery()){
+                while(r.next()){
+                    hasil.putIfAbsent(r.getString(1),new String[]{r.getString(2),r.getString(3),r.getString(5),r.getString(4)});
+                }
+            }
+            return true;
+        }catch(Exception e){
+            System.out.println("Notif Status MJKN : "+e);
+            return false;
+        }
     }
 
     // [juli]
@@ -2985,7 +3079,8 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             }
         } catch (Exception e) {
             System.out.println("Notif : "+e);
-        } 
+        }
+        muatStatusMJKN(); // [juli] warna baris pasien yang sudah terdaftar Mobile JKN
         LCount.setText(""+tabMode.getRowCount());
     }
 

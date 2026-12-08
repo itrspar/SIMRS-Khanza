@@ -1141,6 +1141,15 @@ Upstream 28-29 Nov menambah tabel `alergi_pasien` (no_rkm_medis, alergi). Nama i
 - `koneksiDB.ANTREANMOBILEJKNSURATKONTROL()` `[juli]` (default "no").
 - SQL: `migrasi_antrean_surat_kontrol_20261207.sql` (tabel log `referensi_mobilejkn_bpjs_sumber` + index nomorreferensi).
 - Rancangan: `RANCANGAN_ADD_ANTREAN_SURAT_KONTROL.md`.
+- 8 Des 2026 (belum rilis): anti dobel antar PC - `simpan()` memakai `GET_LOCK('antrean_sk_<no_surat>',10)` dan
+  `simpanTerkunci()` mengulang cek antrean aktif + reg_periksa pasien/poli/dokter/tanggal di dalam transaksi,
+  tepat sebelum insert. Tanpa SQL. Bentrok dengan booking HP di detik yang sama tetap dijaga BPJS (no. referensi ganda).
+- 8 Des 2026 (belum rilis): `BPJSSuratKontrol` `[juli]` warna baris pasien yang sudah terdaftar Mobile JKN (mandiri via
+  HP atau didaftarkan petugas): `pasangTandaMJKN()` (renderer turunan WarnaTable, warna `WarnaKhanza.MJKN` +
+  `TEKS_ONLINE`, tooltip kode booking/asal/status, label keterangan di panelGlass10), `muatStatusMJKN()` dipanggil
+  di akhir `tampil()` (1 query per 300 surat: referensi status Belum/Checkin dengan nomorreferensi = no surat ATAU
+  norm + tanggalperiksa = tgl rencana; asal dari `referensi_mobilejkn_bpjs_sumber`, tanpa tabel itu tetap ditandai).
+  Batal Antrean kini memuat ulang daftar. Kolom tabel tidak ditambah (indeks kolom lama aman). Tanpa SQL.
 
 ## BB (berat badan) pasien di form resep (7 Des 2026, masuk rilis_20261207c)
 - Metode baru `tampilBB()` `[juli]` di `inventory/DlgPeresepanDokter`, `DlgResepObat`, `DlgPermintaanResepPulang`,

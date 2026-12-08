@@ -228,8 +228,25 @@ public final class AntreanMJKNSuratKontrol {
         return true;
     }
 
-    /** Simpan reg_periksa + referensi_mobilejkn_bpjs dalam satu transaksi. @return nobooking atau null */
+    /**
+     * Simpan dengan kunci per nomor surat (GET_LOCK, berlaku antar PC): dua petugas yang menekan
+     * Yes bersamaan untuk surat yang sama tidak membuat dua antrean. @return nobooking atau null
+     */
     private String simpan(Surat s,Pasien p,Jadwal j,String kdDokter,String nohp,String[] booking){
+        String kunci="antrean_sk_"+s.noSurat;
+        if(angka("select ifnull(get_lock(?,10),0)",kunci)!=1){
+            pesan("Surat kontrol "+s.noSurat+" sedang diproses petugas lain.\nTunggu sebentar lalu coba lagi.");
+            return null;
+        }
+        try{
+            return simpanTerkunci(s,p,j,kdDokter,nohp,booking);
+        }finally{
+            angka("select ifnull(release_lock(?),0)",kunci);
+        }
+    }
+
+    /** Simpan reg_periksa + referensi_mobilejkn_bpjs dalam satu transaksi (dipanggil di dalam kunci). @return nobooking atau null */
+    private String simpanTerkunci(Surat s,Pasien p,Jadwal j,String kdDokter,String nohp,String[] booking){
         String tgl=s.tglRencana.toString();
         String pesanGagal="";
         for(int coba=1;coba<=5;coba++){
@@ -237,6 +254,16 @@ public final class AntreanMJKNSuratKontrol {
             try{
                 autoAwal=koneksi.getAutoCommit();
                 koneksi.setAutoCommit(false);
+
+                // cek ulang tepat sebelum simpan: bisa saja sudah didaftarkan petugas lain / lewat HP
+                // selama petugas ini menunggu cek VClaim & konfirmasi
+                String[] sudah=antreanAktif(s.noSurat);
+                if(sudah!=null){
+                    throw new IllegalStateException("Antrean untuk surat kontrol ini sudah dibuat (kode booking "+sudah[0]+", status "+sudah[1]+").");
+                }
+                if(angka("select count(*) from reg_periksa where no_rkm_medis=? and kd_poli=? and kd_dokter=? and tgl_registrasi=?",p.norm,j.kdPoli,kdDokter,tgl)>0){
+                    throw new IllegalStateException("Pasien sudah terdaftar di poli dan dokter yang sama pada "+tgl+".");
+                }
 
                 String noReg=null;
                 if(booking!=null&&!n(booking[2]).isEmpty()&&

@@ -26,6 +26,8 @@ echo ===== 4. Uji FK (GAGAL foreign key = benar) =====>> "%H%"
 :lewat
 echo ===== 5. Kandidat surat kontrol (baca saja) =====>> "%H%"
 "%J%\java.exe" -Djava.awt.headless=true -cp "%CP%" Sql "%U%\5_kandidat.sql" >> "%H%" 2>&1
+echo ===== 5b. Status MJKN untuk warna baris Surat Kontrol (baca saja) =====>> "%H%"
+"%J%\java.exe" -Djava.awt.headless=true -cp "%CP%" Sql "%U%\6_status_mjkn.sql" >> "%H%" 2>&1
 echo ===== 6. Bendera setting lokal =====>> "%H%"
 findstr /c:"ANTREANMOBILEJKNSURATKONTROL" /c:"ADDANTRIANAPIMOBILEJKN" setting\database.xml >> "%H%"
 cls
