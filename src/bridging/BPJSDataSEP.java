@@ -8525,7 +8525,7 @@ public final class BPJSDataSEP extends javax.swing.JDialog {
                  })==true){
                      
                     String jenisPelayananStr = JenisPelayanan.getSelectedItem().toString().substring(0,1);
-                    String jenisPelayananEnum = jenisPelayananStr.equals("1") ? "RI" : "RJ";
+                    String jenisPelayananEnum = CacheSEP.jenisPelayanan(jenisPelayananStr, NoSKDP.getText()); // [juli] RJ Kontrol bila pakai surat kontrol
 
                     CacheSEP.saveCache(response.asText(), TNoRw.getText(), jenisPelayananEnum, KdPoli.getText(), Kelas.getSelectedItem().toString().substring(0,1));
                      

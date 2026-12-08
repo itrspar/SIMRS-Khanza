@@ -18802,8 +18802,8 @@ private void MnJadwalPemberianObatActionPerformed(java.awt.event.ActionEvent evt
     }
     
     private void loadLabelPasien() {
-        StringBuilder labelText = new StringBuilder();
-        boolean hasAlert = false;
+        String sepTampil = null;      // [juli] chip SEP
+        boolean bpjsTanpaSep = false;
 
         String noRawat = TNoRwCari.getText();
 
@@ -18819,29 +18819,18 @@ private void MnJadwalPemberianObatActionPerformed(java.awt.event.ActionEvent evt
                                 && !noSep.equals("Error membaca cache");
 
             if (sepDitemukan) {
-                labelText.append(noSep);
+                sepTampil = noSep;
             } else if (jenisBayar.toUpperCase().contains("BPJ")) {
                 // BPJS tapi SEP belum ada
-                labelText.append("BELUM ADA DATA SEP SILAHKAN KONFIRMASI KE PETUGAS SEP !!!");
-                hasAlert = true;
+                bpjsTanpaSep = true;
             }
         }
 
         // Load Status TB
         String statusTB = CacheLabelTB.getCache(TNoRMCari.getText());
-        if (!statusTB.isEmpty()) {
-            if (labelText.length() > 0) labelText.append(" | ");
-            labelText.append(statusTB);
-            hasAlert = true;
-        }
 
-        // Render label
-        Nosep.setText(labelText.toString());
-        Nosep.setForeground(hasAlert
-            ? new java.awt.Color(220, 50, 50)
-            : new java.awt.Color(0, 0, 0));
-        Nosep.setFont(new java.awt.Font("Tahoma",
-            hasAlert ? java.awt.Font.BOLD : java.awt.Font.PLAIN, 11));
+        // Render label sebagai chip berwarna // [juli]
+        widget.ChipStatus.tampilkan(Nosep, sepTampil, bpjsTanpaSep, statusTB);
     }
 
 
@@ -19756,7 +19745,7 @@ private void MnJadwalPemberianObatActionPerformed(java.awt.event.ActionEvent evt
     
     public void setCariKosong() {
         TCari.setText("");
-        Nosep.setText("");
+        widget.ChipStatus.kosongkan(Nosep); // [juli]
         if(TabRawat.getSelectedIndex()==0){
             tampilkasir();
         }else if(TabRawat.getSelectedIndex()==1){

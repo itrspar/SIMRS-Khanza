@@ -1273,6 +1273,7 @@ private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
         if(evt.getKeyCode()==KeyEvent.VK_PAGE_DOWN){
             Sequel.cariIsi("select concat(pasien.no_rkm_medis,' ',pasien.nm_pasien) from reg_periksa inner join pasien "+
                 " on reg_periksa.no_rkm_medis=pasien.no_rkm_medis where reg_periksa.no_rawat=? ",TPasien,TNoRw.getText());
+            tampilBB(); // [juli] BB pasien (tampilan)
         }else if(evt.getKeyCode()==KeyEvent.VK_DOWN){
             TCari.requestFocus();
         }else{
@@ -2178,10 +2179,32 @@ private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
         }
     }
     
-    public void setNoRm(String norwt,Date tanggal, String jam,String menit,String detik,String KodeDokter,String NamaDokter,String status) {        
+    // [juli] tampilkan berat badan terakhir pasien (pemeriksaan ralan/ranap) di info pasien
+    private void tampilBB(){
+        try {
+            String rawat=TNoRw.getText().trim();
+            if(rawat.equals("")){
+                return;
+            }
+            String qRalan="select pemeriksaan_ralan.berat from pemeriksaan_ralan where pemeriksaan_ralan.no_rawat=? and pemeriksaan_ralan.berat<>'' and pemeriksaan_ralan.berat<>'0' order by pemeriksaan_ralan.tgl_perawatan desc,pemeriksaan_ralan.jam_rawat desc limit 1";
+            String qRanap="select pemeriksaan_ranap.berat from pemeriksaan_ranap where pemeriksaan_ranap.no_rawat=? and pemeriksaan_ranap.berat<>'' and pemeriksaan_ranap.berat<>'0' order by pemeriksaan_ranap.tgl_perawatan desc,pemeriksaan_ranap.jam_rawat desc limit 1";
+            String bb=Sequel.cariIsi(status.equals("ranap")?qRanap:qRalan,rawat);
+            if(bb.equals("")){
+                bb=Sequel.cariIsi(status.equals("ranap")?qRalan:qRanap,rawat);
+            }
+            String dasar=TPasien.getText().replaceAll("\\s*\\|\\s*BB:.*$","");
+            TPasien.setText(dasar+(bb.equals("")?" | BB: belum diukur":" | BB: "+bb+" kg"));
+        } catch (Exception e) {
+            System.out.println("Notif BB : "+e);
+        }
+    }
+
+    public void setNoRm(String norwt,Date tanggal, String jam,String menit,String detik,String KodeDokter,String NamaDokter,String status) {
         TNoRw.setText(norwt);
         Sequel.cariIsi("select concat(pasien.no_rkm_medis,' ',pasien.nm_pasien,' (',pasien.umur,')') from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis where no_rawat=? ",TPasien,TNoRw.getText());
-        
+        this.status=status; // [juli] dipakai tampilBB
+        tampilBB(); // [juli] BB pasien (tampilan)
+
         DTPBeri.setDate(tanggal);
         cmbJam.setSelectedItem(jam);
         cmbMnt.setSelectedItem(menit);
@@ -2199,6 +2222,8 @@ private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
     public void setNoRm(String norwt,String KodeDokter,String NamaDokter,String Pasien,String kodepj,String status) {        
         TNoRw.setText(norwt);
         TPasien.setText(Pasien);
+        this.status=status; // [juli] dipakai tampilBB
+        tampilBB(); // [juli] BB pasien (tampilan)
         KdDokter.setText(KodeDokter);
         NmDokter.setText(NamaDokter);
         KdPj.setText(kodepj);
@@ -2213,7 +2238,9 @@ private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
         TNoRw.setText(norwt);
         Sequel.cariIsi("select concat(pasien.no_rkm_medis,' ',pasien.nm_pasien) from reg_periksa inner join pasien "+
                     " on reg_periksa.no_rkm_medis=pasien.no_rkm_medis where no_rawat=? ",TPasien,TNoRw.getText());
-        
+        this.status=status; // [juli] dipakai tampilBB
+        tampilBB(); // [juli] BB pasien (tampilan)
+
         DTPBeri.setDate(tanggal);
         KdDokter.setText(Sequel.cariIsi("select dpjp_ranap.kd_dokter from dpjp_ranap where dpjp_ranap.no_rawat=?",norwt));
         if(KdDokter.getText().equals("")){

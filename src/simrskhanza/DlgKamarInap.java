@@ -22702,8 +22702,8 @@ public class DlgKamarInap extends javax.swing.JDialog {
         TTarif.setText("0");
         TJmlHari.setText("0");
         ttlbiaya.setText("0");
-        nosep.setText("");
-        
+        widget.ChipStatus.kosongkan(nosep); // [juli]
+
         norawat.requestFocus();
     }
 
@@ -22771,8 +22771,8 @@ public class DlgKamarInap extends javax.swing.JDialog {
     }
     
     private void loadLabelPasien() {
-        StringBuilder labelText = new StringBuilder();
-        boolean hasAlert = false;
+        String sepTampil = null;      // [juli] chip SEP
+        boolean bpjsTanpaSep = false;
 
         String noRawat = TNoRwCari.getText();
 
@@ -22788,29 +22788,18 @@ public class DlgKamarInap extends javax.swing.JDialog {
                                 && !noSep.equals("Error membaca cache");
 
             if (sepDitemukan) {
-                labelText.append(noSep);
+                sepTampil = noSep;
             } else if (jenisBayar.toUpperCase().contains("BPJ")) {
                 // BPJS tapi SEP belum ada
-                labelText.append("BELUM ADA DATA SEP SILAHKAN KONFIRMASI KE PETUGAS SEP !!!");
-                hasAlert = true;
+                bpjsTanpaSep = true;
             }
         }
 
         // Load Status TB
         String statusTB = CacheLabelTB.getCache(TNoRM.getText());
-        if (!statusTB.isEmpty()) {
-            if (labelText.length() > 0) labelText.append(" | ");
-            labelText.append(statusTB);
-            hasAlert = true;
-        }
 
-        // Render label
-        nosep.setText(labelText.toString());
-        nosep.setForeground(hasAlert
-            ? new java.awt.Color(220, 50, 50)
-            : new java.awt.Color(0, 0, 0));
-        nosep.setFont(new java.awt.Font("Tahoma",
-            hasAlert ? java.awt.Font.BOLD : java.awt.Font.PLAIN, 11));
+        // Render label sebagai chip berwarna // [juli]
+        widget.ChipStatus.tampilkan(nosep, sepTampil, bpjsTanpaSep, statusTB);
     }
     
     private void isKmr() {          

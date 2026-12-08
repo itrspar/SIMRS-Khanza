@@ -19,10 +19,10 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class CacheSEP {
-    private static final String CACHE_FILE = "cache/bridging_sep.iyem";
+    // [juli] v2: label "RJ Kontrol"; cache lama (bridging_sep.iyem) tidak dipakai lagi agar tak tampil "RJ" basi
+    private static final String CACHE_FILE = "cache/bridging_sep_v2.iyem";
     private static final int MAX_CACHE_SIZE = 100; // Batasi cache agar tidak membengkak
     private static final ObjectMapper objectMapper = new ObjectMapper().configure(com.fasterxml.jackson.core.JsonParser.Feature.ALLOW_UNQUOTED_CONTROL_CHARS, true);
-    private static final sekuel Sequel = new sekuel(); // Inisialisasi objek Sequel
 
     // Simpan ke cache dengan pembatasan ukuran & mengganti data lama jika noRw sudah ada
     public static void saveCache(String noSep, String noRw, String jenisPelayanan, String kdPoli, String klsRawat) {
@@ -115,12 +115,22 @@ public class CacheSEP {
             }
 
             // Jika tidak ditemukan di cache, cari di database
-            String noSepFromDB = Sequel.cariIsi("SELECT no_sep FROM bridging_sep WHERE no_rawat='" + noRw + "'");
-            String jenisPelayanan = Sequel.cariIsi("SELECT IF(jnspelayanan='1','RI','RJ') FROM bridging_sep WHERE no_rawat='" + noRw + "'");
-            String kdPoli = Sequel.cariIsi("SELECT kdpolitujuan FROM bridging_sep WHERE no_rawat='" + noRw + "'");
-            String klsRawat = Sequel.cariIsi("SELECT klsrawat FROM bridging_sep WHERE no_rawat='" + noRw + "'");
+            // [juli] satu query berparameter; RJ dengan no. surat kontrol (noskdp) ditandai "RJ Kontrol"
+            String noSepFromDB = "", jenisPelayanan = "", kdPoli = "", klsRawat = "";
+            try (java.sql.PreparedStatement ps = koneksiDB.condb().prepareStatement(
+                    "SELECT no_sep, jnspelayanan, noskdp, kdpolitujuan, klsrawat FROM bridging_sep WHERE no_rawat=? LIMIT 1")) {
+                ps.setString(1, noRw);
+                try (java.sql.ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        noSepFromDB = rs.getString("no_sep");
+                        jenisPelayanan = jenisPelayanan(rs.getString("jnspelayanan"), rs.getString("noskdp"));
+                        kdPoli = rs.getString("kdpolitujuan");
+                        klsRawat = rs.getString("klsrawat");
+                    }
+                }
+            }
 
-            if (noSepFromDB != null && !noSepFromDB.isEmpty() && jenisPelayanan != null) {
+            if (noSepFromDB != null && !noSepFromDB.isEmpty()) {
                 // Simpan ke cache agar lebih cepat diakses nanti
                 saveCache(noSepFromDB, noRw, jenisPelayanan, kdPoli, klsRawat);
 
@@ -130,10 +140,19 @@ public class CacheSEP {
                 return noSepFromDB + " (" + jenisPelayanan + ")" + poliText + kelasText;
             }
 
-            return "Data tidak ditemukan"; 
+            return "Data tidak ditemukan";
         } catch (Exception e) {
             System.out.println("Notif get cache: " + e);
             return "Error membaca cache";
         }
+    }
+
+    // [juli] Label jenis pelayanan: "RI", "RJ", atau "RJ Kontrol" (RJ yang memakai surat kontrol/SKDP)
+    public static String jenisPelayanan(String jnsPelayanan, String noSuratKontrol) {
+        if ("1".equals(jnsPelayanan)) {
+            return "RI";
+        }
+        String skdp = noSuratKontrol == null ? "" : noSuratKontrol.trim();
+        return (skdp.isEmpty() || skdp.equals("-")) ? "RJ" : "RJ Kontrol";
     }
 }

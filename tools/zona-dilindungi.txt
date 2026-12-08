@@ -25,6 +25,7 @@ src/widget/ScrollPaneWin11.java
 src/widget/ButtonKlik.java
 src/widget/PolygonCorner.java
 src/widget/Tanggal.java
+src/widget/ChipStatus.java
 src/widget/Button.java
 src/widget/ButtonBig.java
 src/widget/CekBox.java

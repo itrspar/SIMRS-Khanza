@@ -18995,7 +18995,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         nmpnj.setText("");
         Checkin.setText("");
         Booking.setText("");
-        nosep.setText("");
+        widget.ChipStatus.kosongkan(nosep); // [juli]
         Antrian.setEditable(true); // bisa diketik manual untuk memanggil mundur nomor yang terlewat
         Checkin.setEditable(false);
         Booking.setEditable(false);
@@ -19034,37 +19034,15 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     
     // Method utama untuk load semua label informasi pasien ke SATU LABEL
     private void loadLabelPasien() {
-        StringBuilder labelText = new StringBuilder();
-        boolean hasAlert = false;
-
         // Load No. SEP
         String noSep = CacheSEP.getCache(TNoRw.getText());
-        if (!noSep.equals("Data tidak ditemukan") && !noSep.equals("Error membaca cache")) {
-            labelText.append(noSep);
-        }
+        String sepTampil = (!noSep.equals("Data tidak ditemukan") && !noSep.equals("Error membaca cache")) ? noSep : null;
 
         // Load Status TB
         String statusTB = CacheLabelTB.getCache(TNoRM.getText());
-        if (!statusTB.isEmpty()) {
-            // Jika ada SEP, tambahkan separator
-            if (labelText.length() > 0) {
-                labelText.append(" | ");
-            }
-            labelText.append(statusTB);
-            hasAlert = true; // Ada alert TB
-        }
 
-        // Set text ke label
-        nosep.setText(labelText.toString());
-
-        // Set style: Merah Bold jika ada alert, Normal jika tidak ada
-        if (hasAlert) {
-            nosep.setForeground(new java.awt.Color(255, 0, 0)); // Merah
-            nosep.setFont(new java.awt.Font("Tahoma", 1, 11)); // Bold
-        } else {
-            nosep.setForeground(new java.awt.Color(0, 0, 0)); // Hitam
-            nosep.setFont(new java.awt.Font("Tahoma", 0, 11)); // Normal
-        }
+        // Render label sebagai chip berwarna (tanpa peringatan BPJS di pendaftaran) // [juli]
+        widget.ChipStatus.tampilkan(nosep, sepTampil, false, statusTB);
     }
 
 

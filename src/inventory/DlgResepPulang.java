@@ -587,11 +587,11 @@ public final class DlgResepPulang extends javax.swing.JDialog {
                             Sequel.mengedit3("data_batch","no_batch=? and kode_brng=? and no_faktur=?","sisa=sisa+?",4,new String[]{
                                 ""+tbResep.getValueAt(i,5).toString(),tabMode.getValueAt(i,9).toString(),KdBarang.getText(),tabMode.getValueAt(i,10).toString()
                             });
-                            Trackobat.catatRiwayat(KdBarang.getText(),Valid.SetAngka(tbResep.getValueAt(i,5).toString()),0,"Resep Pulang",akses.getkode(),tbResep.getValueAt(i,11).toString(),"Hapus",tbResep.getValueAt(i,9).toString(),tbResep.getValueAt(i,10).toString(),TNoRw.getText()+" "+TPasien.getText());
+                            Trackobat.catatRiwayat(KdBarang.getText(),Valid.SetAngka(tbResep.getValueAt(i,5).toString()),0,"Resep Pulang",akses.getkode(),tbResep.getValueAt(i,11).toString(),"Hapus",tbResep.getValueAt(i,9).toString(),tbResep.getValueAt(i,10).toString(),TNoRw.getText()+" "+namaTanpaBB()); // [juli] BB hanya tampilan
                             Sequel.menyimpan("gudangbarang","'"+KdBarang.getText()+"','"+tbResep.getValueAt(i,11).toString()+"','"+tbResep.getValueAt(i,5).toString()+"','"+tbResep.getValueAt(i,9).toString()+"','"+tbResep.getValueAt(i,10).toString()+"'", 
                                          "stok=stok+'"+tbResep.getValueAt(i,5).toString()+"'","kode_brng='"+KdBarang.getText()+"' and kd_bangsal='"+tbResep.getValueAt(i,11).toString()+"' and no_batch='"+tbResep.getValueAt(i,9).toString()+"' and no_faktur='"+tbResep.getValueAt(i,10).toString()+"'");    
                         }else{
-                            Trackobat.catatRiwayat(KdBarang.getText(),Valid.SetAngka(tbResep.getValueAt(i,5).toString()),0,"Resep Pulang",akses.getkode(),tbResep.getValueAt(i,11).toString(),"Hapus","","",TNoRw.getText()+" "+TPasien.getText());
+                            Trackobat.catatRiwayat(KdBarang.getText(),Valid.SetAngka(tbResep.getValueAt(i,5).toString()),0,"Resep Pulang",akses.getkode(),tbResep.getValueAt(i,11).toString(),"Hapus","","",TNoRw.getText()+" "+namaTanpaBB()); // [juli] BB hanya tampilan
                             Sequel.menyimpan("gudangbarang","'"+KdBarang.getText()+"','"+tbResep.getValueAt(i,11).toString()+"','"+tbResep.getValueAt(i,5).toString()+"','',''", 
                                          "stok=stok+'"+tbResep.getValueAt(i,5).toString()+"'","kode_brng='"+KdBarang.getText()+"' and kd_bangsal='"+tbResep.getValueAt(i,11).toString()+"' and no_batch='' and no_faktur=''");    
                         }
@@ -1024,7 +1024,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                 @Override
                 public void windowDeactivated(WindowEvent e) {}
             });
-            inputresep.setNoRm(TNoRw.getText(),TNoRM.getText(),TPasien.getText(),"-",DTPCari1.getSelectedItem().toString(),Sequel.cariIsi("select current_time()"));
+            inputresep.setNoRm(TNoRw.getText(),TNoRM.getText(),namaTanpaBB(),"-",DTPCari1.getSelectedItem().toString(),Sequel.cariIsi("select current_time()"));
             inputresep.tampil();
             inputresep.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
             inputresep.setLocationRelativeTo(internalFrame1);
@@ -1285,12 +1285,36 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
          }
     }
    
+    // [juli] nama pasien tanpa akhiran " | BB: ..." (BB hanya untuk tampilan dokter)
+    private String namaTanpaBB(){
+        return TPasien.getText().replaceAll("\\s*\\|\\s*BB:.*$","");
+    }
+
+    // [juli] tampilkan berat badan terakhir pasien di info pasien
+    private void tampilBB(){
+        try {
+            String rawat=TNoRw.getText().trim();
+            if(rawat.equals("")){
+                return;
+            }
+            String bb=Sequel.cariIsi("select pemeriksaan_ranap.berat from pemeriksaan_ranap where pemeriksaan_ranap.no_rawat=? and pemeriksaan_ranap.berat<>'' and pemeriksaan_ranap.berat<>'0' order by pemeriksaan_ranap.tgl_perawatan desc,pemeriksaan_ranap.jam_rawat desc limit 1",rawat);
+            if(bb.equals("")){
+                bb=Sequel.cariIsi("select pemeriksaan_ralan.berat from pemeriksaan_ralan where pemeriksaan_ralan.no_rawat=? and pemeriksaan_ralan.berat<>'' and pemeriksaan_ralan.berat<>'0' order by pemeriksaan_ralan.tgl_perawatan desc,pemeriksaan_ralan.jam_rawat desc limit 1",rawat);
+            }
+            String dasar=TPasien.getText().replaceAll("\\s*\\|\\s*BB:.*$","");
+            TPasien.setText(dasar+(bb.equals("")?" | BB: belum diukur":" | BB: "+bb+" kg"));
+        } catch (Exception e) {
+            System.out.println("Notif BB : "+e);
+        }
+    }
+
     public void setNoRm(String norwt,String norm,String pasien,Date tgl1,Date tgl2) {
         TNoRw.setText(norwt);
         TNoRM.setText(norm);
         TPasien.setText(pasien);
         Sequel.cariIsi("select concat(pasien.no_rkm_medis,' ',pasien.nm_pasien) from reg_periksa inner join pasien "+
                     " on reg_periksa.no_rkm_medis=pasien.no_rkm_medis where reg_periksa.no_rawat=? ",TPasien,TNoRw.getText());
+        tampilBB(); // [juli] BB pasien (tampilan)
         TCari.setText(norwt);     
         DTPCari1.setDate(tgl1);
         DTPCari2.setDate(tgl2);   

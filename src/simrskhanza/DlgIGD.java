@@ -14751,8 +14751,8 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         THbngn.setText("");
         TAlmt.setText("");
         TStatus.setText("");
-        nosep.setText("");
-        isNumber();       
+        widget.ChipStatus.kosongkan(nosep); // [juli]
+        isNumber();
         TNoRM.requestFocus();
         kdpnj.setText("");
         nmpnj.setText("");        
@@ -14785,8 +14785,8 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     
     // Method utama untuk load semua label informasi pasien ke SATU LABEL
     private void loadLabelPasien() {
-        StringBuilder labelText = new StringBuilder();
-        boolean hasAlert = false;
+        String sepTampil = null;      // [juli] chip SEP
+        boolean bpjsTanpaSep = false;
         String noRawat = TNoRw.getText();
 
         int selectedRow = tbPetugas.getSelectedRow();
@@ -14800,26 +14800,15 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
                                 && !noSep.equals("Error membaca cache");
 
             if (sepDitemukan) {
-                labelText.append(noSep);
+                sepTampil = noSep;
             } else if (jenisBayar.toUpperCase().contains("BPJ")) {
-                labelText.append("BELUM ADA DATA SEP SILAHKAN KONFIRMASI KE PETUGAS SEP !!!");
-                hasAlert = true;
+                bpjsTanpaSep = true;
             }
         }
 
         String statusTB = CacheLabelTB.getCache(TNoRM.getText());
-        if (!statusTB.isEmpty()) {
-            if (labelText.length() > 0) labelText.append(" | ");
-            labelText.append(statusTB);
-            hasAlert = true;
-        }
 
-        nosep.setText(labelText.toString());
-        nosep.setForeground(hasAlert
-            ? new java.awt.Color(220, 50, 50)
-            : new java.awt.Color(0, 0, 0));
-        nosep.setFont(new java.awt.Font("Tahoma",
-            hasAlert ? java.awt.Font.BOLD : java.awt.Font.PLAIN, 11));
+        widget.ChipStatus.tampilkan(nosep, sepTampil, bpjsTanpaSep, statusTB); // [juli]
     }
 
     private void jam(){

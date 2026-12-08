@@ -179,7 +179,9 @@ foreach ($paths as $p) {
     if ($text && $baseb !== null) {              // simulasi gabungan tiga arah
         file_put_contents(tmpf('o.txt'), lf($ours)); file_put_contents(tmpf('b.txt'), lf($baseb)); file_put_contents(tmpf('n.txt'), lf($newb));
         exec('git merge-file -p --quiet ' . escapeshellarg(tmpf('o.txt')) . ' ' . escapeshellarg(tmpf('b.txt')) . ' ' . escapeshellarg(tmpf('n.txt')) . ' > ' . escapeshellarg(tmpf('m.txt')), $o, $rc);
-        if ($rc === 0) { $kat['OTOMATIS'][] = $p; continue; }
+        // [juli] gabungan tanpa konflik tetap dianggap KONFLIK bila penanda [juli] kita berkurang
+        // (mis. upstream menghapus/mengganti blok tempat kustom kita menempel) -> tinjau manual.
+        if ($rc === 0 && substr_count((string)file_get_contents(tmpf('m.txt')), '[juli]') >= substr_count(lf($ours), '[juli]')) { $kat['OTOMATIS'][] = $p; continue; }
     }
     $kat['KONFLIK'][] = $p;
 }

@@ -1710,6 +1710,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         if(evt.getKeyCode()==KeyEvent.VK_PAGE_DOWN){
             Sequel.cariIsi("select concat(pasien.no_rkm_medis,' ',pasien.nm_pasien) from reg_periksa inner join pasien "+
                     " on reg_periksa.no_rkm_medis=pasien.no_rkm_medis where no_rawat=? ",TPasien,TNoRw.getText());
+            tampilBB(); // [juli] BB pasien (tampilan)
         }else if(evt.getKeyCode()==KeyEvent.VK_DOWN){
             TCari.requestFocus();
         }else{
@@ -1818,7 +1819,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             param.put("propinsirs",akses.getpropinsirs());
             param.put("tanggal",Valid.SetTgl(DTPBeri.getSelectedItem()+""));
             param.put("norawat",TNoRw.getText());
-            param.put("pasien",TPasien.getText());
+            param.put("pasien",namaTanpaBB()); // [juli] BB hanya tampilan, tidak ikut cetak
             param.put("norm",TNoRm.getText());
             param.put("peresep",NmDokter.getText());
             param.put("noresep",NoResep.getText());
@@ -2239,7 +2240,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             param.put("propinsirs",akses.getpropinsirs());
             param.put("tanggal",Valid.SetTgl(DTPBeri.getSelectedItem()+""));
             param.put("norawat",TNoRw.getText());
-            param.put("pasien",TPasien.getText());
+            param.put("pasien",namaTanpaBB()); // [juli] BB hanya tampilan, tidak ikut cetak
             param.put("norm",TNoRm.getText());
             param.put("peresep",NmDokter.getText());
             param.put("noresep",NoResep.getText());
@@ -2408,7 +2409,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             param.put("propinsirs",akses.getpropinsirs());
             param.put("tanggal",Valid.SetTgl(DTPBeri.getSelectedItem()+""));
             param.put("norawat",TNoRw.getText());
-            param.put("pasien",TPasien.getText());
+            param.put("pasien",namaTanpaBB()); // [juli] BB hanya tampilan, tidak ikut cetak
             param.put("norm",TNoRm.getText());
             param.put("peresep",NmDokter.getText());
             param.put("noresep",NoResep.getText());
@@ -2592,7 +2593,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             param.put("propinsirs",akses.getpropinsirs());
             param.put("tanggal",Valid.SetTgl(DTPBeri.getSelectedItem()+""));
             param.put("norawat",TNoRw.getText());
-            param.put("pasien",TPasien.getText());
+            param.put("pasien",namaTanpaBB()); // [juli] BB hanya tampilan, tidak ikut cetak
             param.put("norm",TNoRm.getText());
             param.put("peresep",NmDokter.getText());
             if(akses.getkode().equals("Admin Utama")){
@@ -2734,7 +2735,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             param.put("propinsirs",akses.getpropinsirs());
             param.put("tanggal",DTPBeri.getSelectedItem()+"");
             param.put("norawat",TNoRw.getText());
-            param.put("pasien",TPasien.getText());
+            param.put("pasien",namaTanpaBB()); // [juli] BB hanya tampilan, tidak ikut cetak
             param.put("norm",TNoRm.getText());
             param.put("peresep",NmDokter.getText());
             param.put("noresep",NoResep.getText());
@@ -2971,7 +2972,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             param.put("propinsirs",akses.getpropinsirs());
             param.put("tanggal",DTPBeri.getSelectedItem()+"");
             param.put("norawat",TNoRw.getText());
-            param.put("pasien",TPasien.getText());
+            param.put("pasien",namaTanpaBB()); // [juli] BB hanya tampilan, tidak ikut cetak
             param.put("norm",TNoRm.getText());
             param.put("peresep",NmDokter.getText());
             param.put("noresep",NoResep.getText());
@@ -3626,6 +3627,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                 Sequel.cariIsi("select resep_obat.no_rawat from resep_obat where resep_obat.no_resep=?",TNoRw,NoResep.getText());
                 Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat=? ",TNoRm,TNoRw.getText());
                 Sequel.cariIsi("select pasien.nm_pasien from pasien where pasien.no_rkm_medis=? ",TPasien,TNoRm.getText());
+                tampilBB(); // [juli] BB pasien (tampilan)
                 Sequel.cariIsi("select resep_obat.kd_dokter from resep_obat where resep_obat.no_resep=?",KdDokter,NoResep.getText());
                 NmDokter.setText(Sequel.CariDokter(KdDokter.getText()));
                 cmbJam.setSelectedItem(tbResep.getValueAt(tbResep.getSelectedRow(),1).toString().substring(11,13));
@@ -3639,10 +3641,38 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         }
     }
    
+    // [juli] nama pasien tanpa akhiran " | BB: ..." (BB hanya untuk tampilan dokter)
+    private String namaTanpaBB(){
+        return TPasien.getText().replaceAll("\\s*\\|\\s*BB:.*$","");
+    }
+
+    // [juli] tampilkan berat badan terakhir pasien di info pasien
+    private void tampilBB(){
+        try {
+            String rawat=TNoRw.getText().trim();
+            if(rawat.equals("")){
+                return;
+            }
+            String qRalan="select pemeriksaan_ralan.berat from pemeriksaan_ralan where pemeriksaan_ralan.no_rawat=? and pemeriksaan_ralan.berat<>'' and pemeriksaan_ralan.berat<>'0' order by pemeriksaan_ralan.tgl_perawatan desc,pemeriksaan_ralan.jam_rawat desc limit 1";
+            String qRanap="select pemeriksaan_ranap.berat from pemeriksaan_ranap where pemeriksaan_ranap.no_rawat=? and pemeriksaan_ranap.berat<>'' and pemeriksaan_ranap.berat<>'0' order by pemeriksaan_ranap.tgl_perawatan desc,pemeriksaan_ranap.jam_rawat desc limit 1";
+            boolean ranap=status.equalsIgnoreCase("ranap");
+            String bb=Sequel.cariIsi(ranap?qRanap:qRalan,rawat);
+            if(bb.equals("")){
+                bb=Sequel.cariIsi(ranap?qRalan:qRanap,rawat);
+            }
+            String dasar=TPasien.getText().replaceAll("\\s*\\|\\s*BB:.*$","");
+            TPasien.setText(dasar+(bb.equals("")?" | BB: belum diukur":" | BB: "+bb+" kg"));
+        } catch (Exception e) {
+            System.out.println("Notif BB : "+e);
+        }
+    }
+
     public void setNoRm(String norwt,Date tgl1,Date tgl2,String jam,String menit,String detik,String status) {
         TNoRw.setText(norwt);
         Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat=? ",TNoRm,TNoRw.getText());
         Sequel.cariIsi("select pasien.nm_pasien from pasien where pasien.no_rkm_medis=? ",TPasien,TNoRm.getText());
+        this.status=status; // [juli] dipakai tampilBB
+        tampilBB(); // [juli] BB pasien (tampilan)
         norawat=norwt; 
         DTPBeri.setDate(tgl1);
         Valid.SetTgl2(DTPCari1,format.format(tgl1)+" 00:00:00");
@@ -3659,7 +3689,9 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         TNoRw.setText(norwt);
         Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat=? ",TNoRm,TNoRw.getText());
         Sequel.cariIsi("select pasien.nm_pasien from pasien where pasien.no_rkm_medis=? ",TPasien,TNoRm.getText());
-        norawat=norwt;       
+        this.status=status; // [juli] dipakai tampilBB
+        tampilBB(); // [juli] BB pasien (tampilan)
+        norawat=norwt;
         DTPBeri.setDate(tgl1);
         Valid.SetTgl2(DTPCari1,format.format(tgl1)+" 00:00:00");
         Valid.SetTgl2(DTPCari2,format.format(tgl2)+" 23:59:59"); 

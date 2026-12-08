@@ -355,6 +355,18 @@ yang data dirinya belum lengkap. Hanya pengingat, TIDAK menghalangi pendaftaran.
   (`DlgIGD.perbaruiTandaSEPDaftar()`, dipanggil dari `done()` di `tampil()`, counter `generasiSEP`). Definisi BPJS =
   `kd_pj` di `password_asuransi`, `stts<>'Batal'`. `WarnaTableIGD.setTandaSEP()`, legenda di `untukIGD()`.
   Label merah `loadLabelPasien()` (CacheSEP) tidak diubah. Usulan tertunda: peringatan serupa di label DlgReg.
+- **Label SEP "RJ Kontrol" (8 Des 2026):** `fungsi/CacheSEP` (juli) — SEP rawat jalan dengan `bridging_sep.noskdp`
+  terisi (bukan kosong/"-") tampil `(RJ Kontrol)`, mis. `0261R...0126 (RJ Kontrol) Poli: OBG Kelas: 3`, di label
+  `loadLabelPasien()` DlgReg/DlgKasirRalan/DlgIGD/DlgKamarInap. Helper `CacheSEP.jenisPelayanan(jns, noskdp)` juga dipakai
+  `BPJSDataSEP` saat simpan SEP (`// [juli]`). Fallback DB kini satu `PreparedStatement` (dulu 4 query sambung string).
+  File cache diganti `cache/bridging_sep_v2.iyem` agar entri lama "RJ" tak dipakai; file lama boleh dihapus manual.
+- **Label SEP/TB jadi chip berwarna (8 Des 2026):** `src/widget/ChipStatus.java` (**baru, juli**) — `Icon` yang
+  menggambar chip membulat ke label `nosep`/`Nosep` yang sudah ada (tanpa ubah `.form`): No.SEP (biru + centang),
+  jenis (RJ biru `AKSEN`, RJ Kontrol teal tua, RI `BIRU_TUA`), Poli, Kelas; peringatan "BELUM ADA SEP" merah pekat
+  (`WarnaKhanza.SUDAH`) dan "PASIEN TB" merah muda. Chip yang tak muat lebar label disembunyikan dari kanan, teks
+  lengkap di tooltip. `loadLabelPasien()` + pengosongan label di DlgKasirRalan/DlgIGD/DlgKamarInap/DlgReg memanggil
+  `ChipStatus.tampilkan()`/`kosongkan()` (`// [juli]`). DlgReg tetap tanpa peringatan BPJS. `loadLabelPasienOld()`
+  di DlgKamarInap tidak dipakai, dibiarkan.
 - **Waktu tunggu anjungan diperpanjang (9 Nov 2026):** `IDLEDETIK` 60 -> 90, `FRISTATUNGGU` 60 -> 90 (per percobaan foto),
   `FRISTASIAP` 75 -> 90 di contoh setting. Kunci baru `HASILMINDETIK` (30): layar hasil tidak ditutup otomatis lebih
   cepat dari ini (sebelumnya dikodekan 10/20/25/45 detik); `DlgKiosk.tampilHasil()` memakai `max(detik, HASILMINDETIK)`
@@ -1129,3 +1141,20 @@ Upstream 28-29 Nov menambah tabel `alergi_pasien` (no_rkm_medis, alergi). Nama i
 - `koneksiDB.ANTREANMOBILEJKNSURATKONTROL()` `[juli]` (default "no").
 - SQL: `migrasi_antrean_surat_kontrol_20261207.sql` (tabel log `referensi_mobilejkn_bpjs_sumber` + index nomorreferensi).
 - Rancangan: `RANCANGAN_ADD_ANTREAN_SURAT_KONTROL.md`.
+
+## BB (berat badan) pasien di form resep (7 Des 2026, masuk rilis_20261207c)
+- Metode baru `tampilBB()` `[juli]` di `inventory/DlgPeresepanDokter`, `DlgResepObat`, `DlgPermintaanResepPulang`,
+  `DlgResepPulang`, `simrskhanza/DlgInputResepPulang`: ambil `berat` terakhir (bukan kosong/0) dari
+  `pemeriksaan_ralan`/`pemeriksaan_ranap` (urutan sesuai status ralan/ranap, lalu yang lain), tempel ke `TPasien`
+  sebagai " | BB: xx kg" / " | BB: belum diukur". Dipanggil di `setNoRm*` dan Enter di no rawat. Tanpa SQL, tanpa `.form`.
+- BB HANYA tampilan (permintaan dokter saat meresepkan): `namaTanpaBB()` `[juli]` membuang akhiran BB untuk
+  parameter `pasien` 6 cetakan `DlgResepObat` (Lembar Pemberian Obat, Label Daftar Obat, dll.), keterangan
+  `Trackobat` di `DlgResepPulang`/`DlgInputResepPulang`, dan nama yang dioper ke `DlgInputResepPulang.setNoRm`.
+- Penanda: komentar `// [juli]` di atas `tampilBB()`/`namaTanpaBB()` dan di SETIAP baris pemanggil
+  (`tampilBB(); // [juli] ...`, `this.status=status; // [juli] ...`, `namaTanpaBB()` di cetak/Trackobat).
+- Sinkron upstream: kelima file sengaja TIDAK dimasukkan `tools/zona-dilindungi.txt` (perbaikan resep dari upstream
+  tetap ikut). Penambahan kita bersifat sisipan, jadi `git merge-file` biasanya OTOMATIS; `sinkron-upstream.php`
+  kini menurunkan OTOMATIS menjadi KONFLIK bila jumlah `[juli]` hasil gabungan < file kita (7 Des 2026).
+  Setelah sinkron/port manual: `grep -c "\[juli\]"` kelima file harus sama dengan sebelumnya; bila upstream
+  mengganti `setNoRm`, pasang lagi `this.status=status;` + `tampilBB();` dan ganti `TPasien.getText()` pada
+  `param.put("pasien",...)`/`Trackobat` dengan `namaTanpaBB()`.

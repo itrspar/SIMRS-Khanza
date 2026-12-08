@@ -851,6 +851,7 @@ private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
         if(evt.getKeyCode()==KeyEvent.VK_PAGE_DOWN){
             Sequel.cariIsi("select concat(pasien.no_rkm_medis,' ',pasien.nm_pasien) from reg_periksa inner join pasien "+
                 " on reg_periksa.no_rkm_medis=pasien.no_rkm_medis where no_rawat=? ",TPasien,TNoRw.getText());
+            tampilBB(); // [juli] BB pasien (tampilan)
         }else if(evt.getKeyCode()==KeyEvent.VK_DOWN){
             TCari.requestFocus();
         }else{
@@ -1243,10 +1244,29 @@ private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
          BtnSimpan.setEnabled(akses.getpermintaan_resep_pulang());   
     }
 
+    // [juli] tampilkan berat badan terakhir pasien di info pasien
+    private void tampilBB(){
+        try {
+            String rawat=TNoRw.getText().trim();
+            if(rawat.equals("")){
+                return;
+            }
+            String bb=Sequel.cariIsi("select pemeriksaan_ranap.berat from pemeriksaan_ranap where pemeriksaan_ranap.no_rawat=? and pemeriksaan_ranap.berat<>'' and pemeriksaan_ranap.berat<>'0' order by pemeriksaan_ranap.tgl_perawatan desc,pemeriksaan_ranap.jam_rawat desc limit 1",rawat);
+            if(bb.equals("")){
+                bb=Sequel.cariIsi("select pemeriksaan_ralan.berat from pemeriksaan_ralan where pemeriksaan_ralan.no_rawat=? and pemeriksaan_ralan.berat<>'' and pemeriksaan_ralan.berat<>'0' order by pemeriksaan_ralan.tgl_perawatan desc,pemeriksaan_ralan.jam_rawat desc limit 1",rawat);
+            }
+            String dasar=TPasien.getText().replaceAll("\\s*\\|\\s*BB:.*$","");
+            TPasien.setText(dasar+(bb.equals("")?" | BB: belum diukur":" | BB: "+bb+" kg"));
+        } catch (Exception e) {
+            System.out.println("Notif BB : "+e);
+        }
+    }
+
     public void setNoRm(String no_rawat,Date tanggal){
         TNoRw.setText(no_rawat);
         Sequel.cariIsi("select concat(pasien.no_rkm_medis,' ',pasien.nm_pasien) from reg_periksa inner join pasien "+
                     " on reg_periksa.no_rkm_medis=pasien.no_rkm_medis where reg_periksa.no_rawat=? ",TPasien,TNoRw.getText());
+        tampilBB(); // [juli] BB pasien (tampilan)
         bangsal=akses.getkdbangsal();
         DTPBeri.setDate(tanggal);
         KdDokter.setText(Sequel.cariIsi("select dpjp_ranap.kd_dokter from dpjp_ranap where dpjp_ranap.no_rawat=?",no_rawat));
