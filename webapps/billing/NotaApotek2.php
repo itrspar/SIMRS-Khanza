@@ -1,5 +1,6 @@
 <?php
  include '../conf/conf.php';
+ include 'kop_nota_juli.php'; // [juli] kop nota seperti report
 ?>
 <html>
     <head>
@@ -40,26 +41,10 @@
                 $hasil=bukaquery($_sql);
 
 
-                  $setting=  mysqli_fetch_array(bukaquery("select setting.nama_instansi,setting.alamat_instansi,setting.kabupaten,setting.propinsi,setting.kontak,setting.email,setting.logo from setting"));
                   echo "<table width='".getOne("select set_nota.notaapotek from set_nota")."'  border='0' align='left' cellpadding='0' cellspacing='0' class='tbl_form'>
                          <tr class='isi14'>
                                <td width=50% colspan=4 align=left>
-                                   <table width='100%' bgcolor='#ffffff' padding='0' align='left' border='0' class='tbl_form'>
-                                        <tr>
-                                            <td padding='0'>
-                                                <img width='60' height='60' src='data:image/jpeg;base64,". base64_encode($setting['logo']). "'/>
-                                            </td>
-                                            <td>
-                                            <center>
-                                                <font color='000000' size='3'  face='Tahoma'>".$setting["nama_instansi"]."</font><br>
-                                                <font color='000000' size='2'  face='Tahoma'>
-                                                    ".$setting["alamat_instansi"].", ".$setting["kabupaten"].", ".$setting["propinsi"]."<br/>
-                                                    ".$setting["kontak"].", E-mail : ".$setting["email"]."
-                                                </font> 
-                                            </center>
-                                            </td>
-                                        </tr>
-                                   </table>
+                                   ".kopNotaJuli()."
                                </td>
                          </tr>
                          <tr>
@@ -131,25 +116,37 @@
                                            <td width='20%' align=center><font color='000000' size='2'  face='Tahoma'>Aturan Pakai</font></td>
                                        </tr>";
                                               $ttlpesan=0;
+                                              $ttltambahan=0; // [juli] tambahan (Bea Admin) dipisah dari baris obat
                                               $i=1;
-                                              while($barispesan = mysqli_fetch_array($hasil)) { 
+                                              while($barispesan = mysqli_fetch_array($hasil)) {
                                                   $ttlpesan=$ttlpesan+$barispesan["total"];
+                                                  $ttltambahan=$ttltambahan+$barispesan["tambahan"];
                                                   echo "
                                                     <tr class='isi15'>
                                                         <td><font color='000000' size='2'  face='Tahoma'>$i</font></td>
                                                         <td><font color='000000' size='2'  face='Tahoma'>".$barispesan["jumlah"]." ".$barispesan["satuan"]."</font></td>
                                                         <td><font color='000000' size='2'  face='Tahoma'>".$barispesan["nama_brng"]."</font></td>
-                                                        <td align=right><font color='000000' size='2'  face='Tahoma'>".formatDuit2($barispesan["total"])."</font></td>
+                                                        <td align=right><font color='000000' size='2'  face='Tahoma'>".formatDuit2($barispesan["total"]-$barispesan["tambahan"])."</font></td>
                                                         <td><font color='000000' size='2'  face='Tahoma'>".$barispesan["aturan_pakai"]."</font></td>
                                                    </tr>";$i++;
-                                              }    
+                                              }
                                               $nilaippn=($ttlpesan+$ppnobat)*$ppn;
+                                              $barisadmin=""; // [juli]
+                                              if($ttltambahan>0){
+                                                  $barisadmin="<tr class='isi14'>
+                                              <td colspan=2></td>
+                                              <td align='right'><font color='000000' size='2'  face='Tahoma'>Bea Admin</font></td>
+                                              <td align='right'><font color='000000' size='2'  face='Tahoma'>".formatDuit2($ttltambahan)."</font></td>
+                                              <td></td>
+                                            </tr>";
+                                              }
                                      echo " <tr class='isi14'>
                                               <td colspan=2></td>
                                               <td align='right'><font color='000000' size='2'  face='Tahoma'>Tagihan</font></td>
-                                              <td align='right'><font color='000000' size='2'  face='Tahoma'>".formatDuit2($ttlpesan)."</font></td>
+                                              <td align='right'><font color='000000' size='2'  face='Tahoma'>".formatDuit2($ttlpesan-$ttltambahan)."</font></td>
                                               <td></td>
-                                            </tr>     
+                                            </tr>
+                                            $barisadmin
                                             <tr class='isi14'>
                                               <td colspan=2></td>
                                               <td align='right'><font color='000000' size='2'  face='Tahoma'>PPN</font></td>

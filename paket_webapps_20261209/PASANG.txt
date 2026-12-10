@@ -1,0 +1,7 @@
+Paket webapps 9 Des 2026 - Unggah berkas faktur penerimaan (tanpa webcam)
+Pasang di server (laragon = produksi), SEBELUM/BERSAMA jar baru:
+  webapps\penerimaanapotek\pages\unggah.php
+  webapps\penerimaanapotek\pages\upload\.htaccess   (blokir eksekusi PHP di folder upload)
+Jangan hapus/ganti file .jpeg lama di pages\upload.
+Uji: menu Cari Penerimaan Obat -> pilih baris No.Faktur -> Unggah -> pilih JPG/PNG/PDF -> Refresh/Buka.
+Cek: Apache memakai AllowOverride (agar .htaccess aktif); folder upload bisa ditulis PHP.

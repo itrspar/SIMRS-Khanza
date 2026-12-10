@@ -1,5 +1,8 @@
 @echo off
 rem Menjalankan SIMRS versi rilis terbaru.
+rem   rilis_20261210b: = rilis_20261210 + label isian "Bea Admin :" di panel Verifikasi Data Penjualan (10 Des 2026 siang), jre25
+rem   rilis_20261210 : = rilis_20261209 + unggah faktur penerimaan (JPG/PNG/PDF), info aturan pakai kosong, ganti depo muat ulang stok, usulan tanda L/H lab + tawaran pelaporan kritis, PPN jual bebas default 0, Bea Admin verifikasi penjualan (10 Des 2026), jre25
+rem   rilis_20261209 : = rilis_20261208b + Antrean MJKN dari Surat Kontrol pasca rawat inap + optimasi query (9 Des 2026), jre25
 rem   rilis_20261208b: = rilis_20261208 + Surat Kontrol VClaim: baris hijau pasien sudah terdaftar Mobile JKN, anti dobel antrean antar PC (8 Des 2026 sore), jre25
 rem   rilis_20261208 : = rilis_20261207c + label SEP/TB jadi chip berwarna (Registrasi, IGD, Kasir Ralan, Kamar Inap), jenis "RJ Kontrol" untuk SEP surat kontrol (8 Des 2026), jre25
 rem   rilis_20261207c: = rilis_20261207b + BB (berat badan) terakhir pasien di info pasien form resep/peresepan/resep pulang (7 Des 2026 sore), jre25
@@ -32,9 +35,9 @@ rem Shortcut harus "Run: Normal". Bila "Minimized", jendela SIMRS ikut tersembun
 rem shortcut lama diperbaiki otomatis oleh :perbaiki_shortcut.
 cd /d "%~dp0"
 
-set RILIS=rilis_20261208b
+set RILIS=rilis_20261210b
 set JRE=jre25
-set RILIS_LAMA=rilis_20261208
+set RILIS_LAMA=rilis_20261210
 set RILIS_JRE17=rilis_20261110
 
 rem Memori sama dengan Aplikasi.bat produksi (heap maks 3 GB).

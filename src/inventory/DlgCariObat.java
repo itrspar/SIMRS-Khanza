@@ -1984,12 +1984,18 @@ private void JeniskelasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:even
             lokasidepo.addWindowListener(new WindowAdapter() {
                 @Override
                 public void windowClosed(WindowEvent e) {
-                    if(lokasidepo.getTable().getSelectedRow()!= -1){                   
-                        kdgudang.setText(lokasidepo.getTable().getValueAt(lokasidepo.getTable().getSelectedRow(),0).toString());
+                    boolean depoberubah=false; // [juli]
+                    if(lokasidepo.getTable().getSelectedRow()!= -1){
+                        String depobaru=lokasidepo.getTable().getValueAt(lokasidepo.getTable().getSelectedRow(),0).toString(); // [juli]
+                        depoberubah=!depobaru.equals(kdgudang.getText()); // [juli]
+                        kdgudang.setText(depobaru);
                         nmgudang.setText(lokasidepo.getTable().getValueAt(lokasidepo.getTable().getSelectedRow(),1).toString());
-                    } 
+                    }
                     kdgudang.requestFocus();
                     lokasidepo=null;
+                    if(depoberubah){ // [juli] daftar & stok otomatis mengikuti depo baru (tanpa klik "Tampilkan Semua Stok")
+                        tampilobat();
+                    }
                 }
             }); 
 

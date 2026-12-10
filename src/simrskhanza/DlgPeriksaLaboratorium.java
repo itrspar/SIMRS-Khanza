@@ -889,12 +889,13 @@ public final class DlgPeriksaLaboratorium extends javax.swing.JDialog {
         }else if(jml==0){
             Valid.textKosong(Pemeriksaan,"Data Pemeriksaan");
         }else{
+            if(!usulkanTandaHasil()) return; // [juli] usulan tanda L/H hasil di luar rujukan; "Kembali" = batal simpan
             jmlparsial=0;
             if(aktifkanparsial.equals("yes")){
                 jmlparsial=Sequel.cariInteger("select count(set_input_parsial.kd_pj) from set_input_parsial where set_input_parsial.kd_pj=?",Penjab.getText());
             }
-            if((jmlparsial>0)&&status.equals("Ralan")){    
-                simpan(); 
+            if((jmlparsial>0)&&status.equals("Ralan")){
+                simpan();
             }else{
                 if(Sequel.cariRegistrasi(TNoRw.getText())>0){
                     JOptionPane.showMessageDialog(rootPane,"Data billing sudah terverifikasi.\nSilahkan hubungi bagian kasir/keuangan ..!!");
@@ -1310,7 +1311,7 @@ private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         StringBuilder ringkasan = new StringBuilder("<html><b>Hasil yang dilaporkan:</b><br>");
         for (int b : baris) {
             String hasilNilai = String.valueOf(tbPemeriksaan.getValueAt(b, 2)).trim();
-            String idTemplate = String.valueOf(tbPemeriksaan.getValueAt(b, 6)).trim();
+            String idTemplate = String.valueOf(tbPemeriksaan.getValueAt(b, 7)).trim(); // [juli] kolom 7 = id_template (6 = Keterangan)
             if (hasilNilai.equals("") || hasilNilai.equals("null") || idTemplate.equals("") || idTemplate.equals("null")) continue; // baris judul paket / belum ada nilai
             dipilih.add(b);
             ringkasan.append("&nbsp;&nbsp;&bull; ").append(String.valueOf(tbPemeriksaan.getValueAt(b, 1)).trim()).append(": <b>")
@@ -1329,9 +1330,9 @@ private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         int tersimpan = 0;
         for (int b : dipilih) {
             if (bridging.PelaporanKritisLab.simpan(noorder == null ? "" : noorder, TNoRw.getText(),
-                    String.valueOf(tbPemeriksaan.getValueAt(b, 6)), "", String.valueOf(tbPemeriksaan.getValueAt(b, 1)).trim(),
+                    String.valueOf(tbPemeriksaan.getValueAt(b, 7)), "", String.valueOf(tbPemeriksaan.getValueAt(b, 1)).trim(), // [juli] 7 = id_template
                     String.valueOf(tbPemeriksaan.getValueAt(b, 2)).trim(), String.valueOf(tbPemeriksaan.getValueAt(b, 3)),
-                    String.valueOf(tbPemeriksaan.getValueAt(b, 5)), waktuHasil,
+                    String.valueOf(tbPemeriksaan.getValueAt(b, 6)), waktuHasil, // [juli] flag = Keterangan (kolom 6), bukan Metode
                     isian, petugas)) {
                 tersimpan++;
             }
@@ -1339,6 +1340,86 @@ private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         JOptionPane.showMessageDialog(null, tersimpan + " dari " + dipilih.size() + " pelaporan nilai kritis tercatat"
             + (isian.tunda ? " sebagai MENYUSUL -- klik \"Nilai Kritis\" lagi nanti untuk melengkapinya." : "."));
     }
+
+    // [juli] ===== Usulan tanda L/H & tawaran pelaporan nilai kritis setelah Simpan (lihat PenandaHasilLab) =====
+    private String teksSel(int baris, int kolom) {
+        Object o = tbPemeriksaan.getValueAt(baris, kolom);
+        return o == null ? "" : o.toString().trim();
+    }
+
+    /**
+     * Sebelum simpan: hasil di luar nilai rujukan yang Keterangannya masih kosong ditawarkan ditandai L/H
+     * (petugas boleh mengganti jadi T). Mengembalikan false bila petugas memilih "Kembali" (simpan dibatalkan).
+     */
+    private boolean usulkanTandaHasil() {
+        if (tbPemeriksaan.isEditing()) tbPemeriksaan.getCellEditor().stopCellEditing();
+        java.util.List<PenandaHasilLab.Usulan> daftar = PenandaHasilLab.daftarBaru();
+        for (int b = 0; b < tbPemeriksaan.getRowCount(); b++) {
+            if (!"true".equals(teksSel(b, 0))) continue;
+            String hasilNilai = teksSel(b, 2);
+            if (teksSel(b, 7).equals("") || hasilNilai.equals("") || !teksSel(b, 6).equals("")) continue; // judul paket / kosong / sudah ditandai
+            String tanda = PenandaHasilLab.usulkan(hasilNilai, teksSel(b, 4));
+            if (tanda != null) {
+                daftar.add(new PenandaHasilLab.Usulan(b, teksSel(b, 1), hasilNilai, teksSel(b, 3), teksSel(b, 4), tanda));
+            }
+        }
+        if (daftar.isEmpty()) return true;
+        int jawab = PenandaHasilLab.tampilkan(this, daftar);
+        if (jawab == PenandaHasilLab.BATAL) return false;
+        if (jawab == PenandaHasilLab.TANDAI) {
+            for (PenandaHasilLab.Usulan u : daftar) {
+                if (!u.tanda.equals("")) tbPemeriksaan.setValueAt(u.tanda, u.baris, 6);
+            }
+        }
+        return true;
+    }
+
+    /** Salinan baris bertanda T sebelum form direset: {no_rawat, id_template, nama, nilai, satuan, flag}. */
+    private java.util.List<String[]> ambilBarisKritis() {
+        java.util.List<String[]> hasil = new java.util.ArrayList<String[]>();
+        for (int b = 0; b < tbPemeriksaan.getRowCount(); b++) {
+            if (!"true".equals(teksSel(b, 0)) || teksSel(b, 7).equals("") || teksSel(b, 2).equals("")) continue;
+            if (!teksSel(b, 6).equalsIgnoreCase(PenandaHasilLab.KRITIS)) continue;
+            hasil.add(new String[]{TNoRw.getText(), teksSel(b, 7), teksSel(b, 1), teksSel(b, 2), teksSel(b, 3), teksSel(b, 6)});
+        }
+        return hasil;
+    }
+
+    /** Setelah tersimpan: hasil bertanda T yang belum punya catatan pelaporan -> minta dicatat (boleh "Lapor Nanti"). */
+    private void tawarkanPelaporanKritis(java.util.List<String[]> kritis, String noorderSimpan, String waktuHasil) {
+        if (kritis == null || kritis.isEmpty()) return;
+        java.util.List<String[]> belum = new java.util.ArrayList<String[]>();
+        for (String[] k : kritis) {
+            if (!bridging.PelaporanKritisLab.adaCatatanManual(k[0], k[1], k[3])) belum.add(k);
+        }
+        if (belum.isEmpty()) return;
+        StringBuilder ringkasan = new StringBuilder("<html><b>Hasil KRITIS yang baru disimpan:</b><br>");
+        for (String[] k : belum) {
+            ringkasan.append("&nbsp;&nbsp;&bull; ").append(k[2]).append(": <b>").append(k[3]).append(" ").append(k[4]).append("</b><br>");
+        }
+        ringkasan.append("</html>");
+        bridging.PelaporanKritisLab.Isian isian;
+        while (true) {
+            isian = bridging.PelaporanKritisLab.mintaIsian(ringkasan.toString(), true);
+            if (isian != null) break;
+            int lewati = JOptionPane.showConfirmDialog(null,
+                "Pelaporan nilai kritis belum dicatat (INM pelaporan hasil kritis).\n"
+                + "Bila belum sempat melapor, pilih \"Lapor Nanti\" di form pelaporan.\n\nLewati tanpa mencatat?",
+                "Pelaporan Nilai Kritis", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (lewati == JOptionPane.YES_OPTION) return;
+        }
+        String petugas = bridging.PelaporanKritisLab.namaPetugasLogin(akses.getkode());
+        int tersimpan = 0;
+        for (String[] k : belum) {
+            if (bridging.PelaporanKritisLab.simpan(noorderSimpan == null ? "" : noorderSimpan, k[0], k[1], "", k[2],
+                    k[3], k[4], k[5], waktuHasil, isian, petugas)) {
+                tersimpan++;
+            }
+        }
+        JOptionPane.showMessageDialog(null, tersimpan + " dari " + belum.size() + " pelaporan nilai kritis tercatat"
+            + (isian.tunda ? " sebagai MENYUSUL -- lengkapi lewat tombol \"Nilai Kritis\" atau Riwayat Kritis." : "."));
+    }
+    // [juli] ===== akhir usulan tanda / pelaporan kritis =====
 
     private void BtnNotaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnNotaKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
@@ -3257,7 +3338,10 @@ private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
 
     private void simpanlab() {
         ChkJln.setSelected(false);
-        try {                    
+        java.util.List<String[]> kritisTersimpan = null; // [juli] baris bertanda T, ditawarkan pelaporannya setelah commit
+        String noorderTersimpan = noorder;                // [juli] isReset() mengosongkan form
+        String waktuHasilTersimpan = Valid.SetTgl(Tanggal.getSelectedItem()+"")+" "+CmbJam.getSelectedItem()+":"+CmbMenit.getSelectedItem()+":"+CmbDetik.getSelectedItem(); // [juli]
+        try {
             ttljmdokter=0;ttljmpetugas=0;ttlkso=0;ttlpendapatan=0;ttlbhp=0;ttljasasarana=0;ttljmperujuk=0;ttlmenejemen=0;
             Sequel.AutoComitFalse();
             sukses=true;
@@ -3495,12 +3579,14 @@ private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             if(sukses==true){
                 Sequel.Commit();
                 JOptionPane.showMessageDialog(null,"Proses simpan selesai...!");
+                kritisTersimpan=ambilBarisKritis(); // [juli] sebelum form direset
                 isReset();
             }else{
                 JOptionPane.showMessageDialog(null,"Terjadi kesalahan saat pemrosesan data, transaksi dibatalkan.\nPeriksa kembali data sebelum melanjutkan menyimpan..!!");
                 Sequel.RollBack();
             }
-            Sequel.AutoComitTrue();  
+            Sequel.AutoComitTrue();
+            tawarkanPelaporanKritis(kritisTersimpan,noorderTersimpan,waktuHasilTersimpan); // [juli] di luar transaksi hasil lab
         } catch (Exception e) {
             System.out.println(e);
         }    

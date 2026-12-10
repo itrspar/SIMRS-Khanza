@@ -24,7 +24,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
 /**
- * [juli] Daftar antrean Mobile JKN dari Surat Kontrol VClaim (fase 1: rawat jalan).
+ * [juli] Daftar antrean Mobile JKN dari Surat Kontrol VClaim (rawat jalan; kontrol pasca rawat inap sejak 9 Des 2026).
  *
  * Meniru persis WS ambilantrean (api-bpjsfktl/index.php): membuat reg_periksa (stts 'Belum')
  * + referensi_mobilejkn_bpjs (no_rawat terisi), lalu POST /antrean/add. Setelah tersimpan,
@@ -88,8 +88,10 @@ public final class AntreanMJKNSuratKontrol {
             pesan("Data surat kontrol "+noSurat+" atau SEP asalnya tidak ditemukan di SIMRS.");
             return false;
         }
-        if(!"2".equals(s.jnsPelayanan)){
-            pesan("Saat ini fitur hanya untuk surat kontrol dari SEP rawat jalan.");
+        // 2 = SEP rawat jalan, 1 = SEP rawat inap (kontrol pasca rawat inap, 9 Des 2026)
+        boolean pascaRanap="1".equals(s.jnsPelayanan);
+        if(!"2".equals(s.jnsPelayanan)&&!pascaRanap){
+            pesan("Jenis pelayanan SEP asal surat kontrol ini tidak dikenali ("+n(s.jnsPelayanan)+").");
             return false;
         }
         LocalDate hariIni=hariIniDB();
@@ -113,9 +115,16 @@ public final class AntreanMJKNSuratKontrol {
         }
 
         // bukti pasien pengguna Mobile JKN: kunjungan asal surat ini daftar lewat MJKN & sudah check-in
-        boolean buktiMJKN=!n(s.noRawatAsal).isEmpty()&&
+        // Kontrol pasca rawat inap: kunjungan asal (ranap) tidak lewat MJKN, jadi bukti = riwayat check-in MJKN
+        // pasien dalam 1 tahun terakhir. Rawat jalan: kunjungan asal MJKN, bila tidak ada pakai riwayat yang sama.
+        boolean buktiMJKN=!pascaRanap&&!n(s.noRawatAsal).isEmpty()&&
                 angka("select count(*) from referensi_mobilejkn_bpjs where no_rawat=? and status='Checkin'",s.noRawatAsal)>0;
-        if(!buktiMJKN&&!tanya("Kunjungan asal surat kontrol ini BUKAN pendaftaran Mobile JKN.\n"+
+        if(!buktiMJKN){
+            buktiMJKN=angka("select count(*) from referensi_mobilejkn_bpjs where norm=? and status='Checkin' "+
+                    "and tanggalperiksa>=date_sub(curdate(),interval 1 year)",s.norm)>0;
+        }
+        if(!buktiMJKN&&!tanya((pascaRanap?"Kontrol pasca rawat inap: pasien BELUM PERNAH check-in Mobile JKN dalam 1 tahun terakhir.\n":
+                "Kunjungan asal surat kontrol ini BUKAN pendaftaran Mobile JKN dan pasien belum pernah check-in Mobile JKN\ndalam 1 tahun terakhir.\n")+
                 "Pastikan pasien memiliki aplikasi Mobile JKN.\n\nLanjutkan pendaftaran antrean?")){
             return false;
         }
@@ -191,7 +200,7 @@ public final class AntreanMJKNSuratKontrol {
         }else{
             booking=null;
         }
-        int terisi=angka("select count(no_rawat) from reg_periksa where kd_poli=? and kd_dokter=? and tgl_registrasi=?",j.kdPoli,kdDokter,tgl);
+        int terisi=angka("select count(no_rawat) from reg_periksa where no_rawat like ? and kd_poli=? and kd_dokter=? and tgl_registrasi=?",awalanRawat(tgl),j.kdPoli,kdDokter,tgl);
         if(terisi>=j.kuota){
             pesan("Kuota "+j.nmPoli+" pada "+tgl+" sudah penuh ("+terisi+"/"+j.kuota+").");
             return false;
@@ -209,6 +218,7 @@ public final class AntreanMJKNSuratKontrol {
         }
 
         if(!tanya("Daftarkan antrean Mobile JKN?\n\n"+
+                "Jenis       : "+(pascaRanap?"Kontrol pasca rawat inap":"Kontrol rawat jalan")+"\n"+
                 "Pasien      : "+s.nama+" ("+p.norm+")\n"+
                 "Tanggal     : "+tgl+" ("+hari+")\n"+
                 "Poli        : "+j.nmPoli+"\n"+
@@ -267,7 +277,7 @@ public final class AntreanMJKNSuratKontrol {
 
                 String noReg=null;
                 if(booking!=null&&!n(booking[2]).isEmpty()&&
-                        angka("select count(*) from reg_periksa where kd_poli=? and kd_dokter=? and tgl_registrasi=? and no_reg=?",j.kdPoli,kdDokter,tgl,booking[2])==0){
+                        angka("select count(*) from reg_periksa where no_rawat like ? and kd_poli=? and kd_dokter=? and tgl_registrasi=? and no_reg=?",awalanRawat(tgl),j.kdPoli,kdDokter,tgl,booking[2])==0){
                     noReg=booking[2];
                 }
                 if(noReg==null){
@@ -275,10 +285,10 @@ public final class AntreanMJKNSuratKontrol {
                 }
                 int angkaAntrean=Integer.parseInt(noReg);
                 String noRawat=tgl.replace("-","/")+"/"+String.format("%06d",
-                        angka("select ifnull(max(convert(right(no_rawat,6),signed)),0)+1 from reg_periksa where tgl_registrasi=?",tgl));
+                        angka("select ifnull(max(convert(right(no_rawat,6),signed)),0)+1 from reg_periksa where no_rawat like ?",awalanRawat(tgl)));
                 String nobooking=tgl.replace("-","")+String.format("%06d",
-                        angka("select ifnull(max(convert(right(nobooking,6),signed)),0)+1 from referensi_mobilejkn_bpjs where tanggalperiksa=?",tgl));
-                int terisi=angka("select count(no_rawat) from reg_periksa where kd_poli=? and kd_dokter=? and tgl_registrasi=?",j.kdPoli,kdDokter,tgl);
+                        angka("select ifnull(max(convert(right(nobooking,6),signed)),0)+1 from referensi_mobilejkn_bpjs where nobooking like ?",tgl.replace("-","")+"%"));
+                int terisi=angka("select count(no_rawat) from reg_periksa where no_rawat like ? and kd_poli=? and kd_dokter=? and tgl_registrasi=?",awalanRawat(tgl),j.kdPoli,kdDokter,tgl);
                 if(terisi>=j.kuota){
                     throw new IllegalStateException("Kuota sudah penuh ("+terisi+"/"+j.kuota+")");
                 }
@@ -330,7 +340,7 @@ public final class AntreanMJKNSuratKontrol {
     /** sama dengan noRegPoli() di api-bpjsfktl/conf.php */
     private String noRegPoli(String kdPoli,String kdDokter,String tgl){
         int dariBooking=angka("select ifnull(max(convert(no_reg,signed)),0)+1 from booking_registrasi where kd_poli=? and kd_dokter=? and tanggal_periksa=?",kdPoli,kdDokter,tgl);
-        int dariReg=angka("select ifnull(max(convert(no_reg,signed)),0)+1 from reg_periksa where kd_poli=? and kd_dokter=? and tgl_registrasi=?",kdPoli,kdDokter,tgl);
+        int dariReg=angka("select ifnull(max(convert(no_reg,signed)),0)+1 from reg_periksa where no_rawat like ? and kd_poli=? and kd_dokter=? and tgl_registrasi=?",awalanRawat(tgl),kdPoli,kdDokter,tgl);
         return String.format("%03d",Math.max(dariBooking,dariReg));
     }
 
@@ -467,6 +477,9 @@ public final class AntreanMJKNSuratKontrol {
             }
         }
         StringBuilder beda=new StringBuilder();
+        if("1".equals(d.path("jnsKontrol").asText())){
+            beda.append("- Nomor ini SPRI (Surat Perintah Rawat Inap), bukan surat kontrol.\n");
+        }
         bandingkan(beda,"Tgl. Rencana Kontrol",s.tglRencana.toString(),d.path("tglRencanaKontrol").asText());
         bandingkan(beda,"Kode Dokter",s.kdDokterBpjs,d.path("kodeDokter").asText());
         bandingkan(beda,"Kode Poli",s.kdPoliBpjs,d.path("poliTujuan").asText());
@@ -631,6 +644,11 @@ public final class AntreanMJKNSuratKontrol {
         }catch(Exception e){
             return LocalDate.now(WIB);
         }
+    }
+
+    /** Awalan no_rawat (yyyy/MM/dd/) agar MariaDB membaca lewat PK, bukan memindai seluruh reg_periksa (tgl_registrasi tak ber-index). */
+    private static String awalanRawat(String tgl){
+        return tgl.replace("-","/")+"/%";
     }
 
     private static String namaHari(LocalDate tgl){

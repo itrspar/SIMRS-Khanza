@@ -1150,6 +1150,13 @@ Upstream 28-29 Nov menambah tabel `alergi_pasien` (no_rkm_medis, alergi). Nama i
   di akhir `tampil()` (1 query per 300 surat: referensi status Belum/Checkin dengan nomorreferensi = no surat ATAU
   norm + tanggalperiksa = tgl rencana; asal dari `referensi_mobilejkn_bpjs_sumber`, tanpa tabel itu tetap ditandai).
   Batal Antrean kini memuat ulang daftar. Kolom tabel tidak ditambah (indeks kolom lama aman). Tanpa SQL.
+- 9 Des 2026 (belum rilis): `AntreanMJKNSuratKontrol` menerima juga **kontrol pasca rawat inap** (SEP jnspelayanan 1).
+  Bukti MJKN: rawat jalan = kunjungan asal Checkin MJKN, lalu (keduanya) riwayat Checkin MJKN pasien 1 tahun terakhir;
+  tidak ada = konfirmasi petugas. Cek VClaim menolak nomor SPRI (`jnsKontrol`=1). Konfirmasi menampilkan jenis kontrol.
+- 9 Des 2026 (belum rilis): optimasi query `AntreanMJKNSuratKontrol` (reg_periksa tak punya index tgl_registrasi):
+  max no_rawat = `no_rawat like 'yyyy/MM/dd/%'` (PK range), max nobooking = `nobooking like 'yyyyMMdd%'`, kuota &
+  no_reg = awalan no_rawat + tgl_registrasi (`awalanRawat()`). Cek dobel per pasien tetap via index no_rkm_medis (tanpa
+  awalan, agar registrasi yang tgl-nya beda dari awalan no_rawat tetap tertangkap). Hasil lama = baru di dev (8 tanggal).
 
 ## BB (berat badan) pasien di form resep (7 Des 2026, masuk rilis_20261207c)
 - Metode baru `tampilBB()` `[juli]` di `inventory/DlgPeresepanDokter`, `DlgResepObat`, `DlgPermintaanResepPulang`,
@@ -1167,3 +1174,65 @@ Upstream 28-29 Nov menambah tabel `alergi_pasien` (no_rkm_medis, alergi). Nama i
   Setelah sinkron/port manual: `grep -c "\[juli\]"` kelima file harus sama dengan sebelumnya; bila upstream
   mengganti `setNoRm`, pasang lagi `this.status=status;` + `tampilBB();` dan ganti `TPasien.getText()` pada
   `param.put("pasien",...)`/`Trackobat` dengan `namaTanpaBB()`.
+
+## Unggah berkas faktur penerimaan tanpa webcam (9 Des 2026)
+- `inventory/DlgCariPemesanan` (.java + .form): tombol `btnUnggahPhoto` (Unggah: JFileChooser JPG/PNG/PDF maks 5 MB,
+  POST JSON ke `penerimaanapotek/pages/unggah.php` via `java.net.http`, header username/password hybrid) dan
+  `btnBukaPhoto` (Buka berkas di aplikasi bawaan); `panggilPhoto()` menampilkan teks untuk berkas `.pdf`. Semua `// [juli]`.
+- Server: `webapps/penerimaanapotek/pages/unggah.php` (auth header, jenis dari magic bytes, nama = no.faktur bersih,
+  prepared statement, cek faktur ada di `pemesanan`) + `pages/upload/.htaccess` (tanpa eksekusi PHP). Paket: `paket_webapps_20261209/`.
+- Tanpa SQL; `bukti_pemesanan.photo` tetap path relatif (data lama aman). Tombol Ambil (webcam) tidak diubah.
+
+## Cari Penjualan: pesan bila aturan pakai kosong (9 Des 2026)
+- `inventory/DlgCariPenjualan`: `infoAturanPakaiKosong(nota)` `[juli]` dipanggil di akhir `ppResepObat/1/2ActionPerformed`
+  (Cetak Aturan Pakai Model 1/2/3). Bila `detailjual` dan `obat_racikan_jual` tak punya `aturan_pakai` terisi, tampil pesan
+  (sebelumnya diam). Tanpa SQL, tanpa `.form`.
+
+## Data Obat (resep ralan): ganti depo otomatis muat ulang stok (9 Des 2026)
+- `inventory/DlgCariObat` `BtnGudangActionPerformed` -> `windowClosed` `[juli]`: bila kode depo berubah, panggil `tampilobat()`
+  (cache `beriobatralan.iyem` dibangun ulang untuk depo baru: hanya barang `stok>0` di depo itu). Sebelumnya stok baru
+  tampil setelah klik kanan "Tampilkan Semua Stok". Tanpa SQL/.form. `DlgCariObat2` dan form lain belum disentuh.
+- `inventory/DlgCariObat2` (Data Obat ranap/IGD) `[juli]`: sama seperti `DlgCariObat`; ganti depo -> `tampil()` memuat ulang daftar & stok,
+  KECUALI sudah ada jumlah terisi (tombol depo di form ini tidak diblokir; daftar dibiarkan, pakai "Tampilkan Semua Stok").
+  `DlgInputResepPulang` sudah otomatis dari sananya; `DlgCariObat3` (retur pasien) dan `ApotekBPJSInputResepObat` tidak diubah (daftar tak bergantung depo).
+
+## Periksa Lab: usulan tanda L/H otomatis + tawaran pelaporan nilai kritis (10 Des 2026, Tahap 1, belum rilis)
+- Baru: `simrskhanza/PenandaHasilLab.java` -- `usulkan(hasil, rujukan)` -> "L"/"H"/null (parser konservatif: rentang
+  `a - b`/`s/d`/`~`, `<`/`<=`/`>`/`>=`, koma desimal; format lain & hasil non-angka dilewati; angka gaya ribuan hanya
+  dibandingkan bila hasil & rujukan sama gayanya) + dialog centang (tanda bisa diganti L/H/T). Uji parser 46/46.
+- `simrskhanza/DlgPeriksaLaboratorium` `[juli]` (tanpa `.form`):
+  - `BtnSimpanActionPerformed`: setelah validasi, `usulkanTandaHasil()` -- baris dicentang, hasil terisi, Keterangan kosong,
+    di luar rujukan -> dialog "Tandai & Lanjut Simpan / Simpan Tanpa Tanda / Kembali" (Kembali = batal simpan).
+  - `simpanlab()`: baris bertanda T disalin (`ambilBarisKritis`) sebelum `isReset()`; setelah `AutoComitTrue()`
+    `tawarkanPelaporanKritis()` membuka form pelaporan (`PelaporanKritisLab.mintaIsian`, boleh Lapor Nanti) untuk T yang
+    belum punya catatan; di luar transaksi hasil lab.
+  - PERBAIKAN bug tombol "Nilai Kritis": kolom tabel bergeser satu (kolom 5 = Metode) -> id_template dibaca dari kolom 6
+    (Keterangan) dan flag dari kolom 5 (Metode); baris dengan Keterangan kosong ditolak "belum punya nilai". Kini 7 / 6.
+- `bridging/PelaporanKritisLab`: `adaCatatanManual(no_rawat, id_template, nilai)` (anti dobel dengan tombol Nilai Kritis).
+- Tanpa SQL migrasi. Cek cakupan format rujukan: `tools/cek_format_nilai_rujukan_lab.sql` (SELECT saja).
+- Belum: Tahap 2 = master batas kritis per pemeriksaan (usul T otomatis, perlu tabel baru); jalur Ganti hasil di
+  `DlgCariPeriksaLab` belum diberi usulan; hasil GeuLIS tidak lewat jalur ini (flag dari LIS).
+
+## Penjualan Obat Bebas: default PPN Obat 0 (10 Des 2026, belum rilis)
+- `inventory/DlgPenjualan` `[juli]` (+ `.form`): isian `PersenppnObat` saat form dibuka "11" -> "0"; setelah Simpan juga
+  selalu "0" (asli: "11" bila `set_nota.tampilkan_ppnobat_ralan`=Yes). Alasan: RS tidak memungut PPN jual bebas dan
+  petugas sering lupa mengosongkan; setting `tampilkan_ppnobat_ralan` tak bisa dipakai (hanya dibaca setelah simpan,
+  dan ikut mengatur PPN di nota ralan). PPN tetap bisa diketik manual. Tanpa SQL migrasi.
+- Nota yang terlanjur tersimpan dengan PPN: hapus (Data Penjualan > klik kanan > Hapus Penjualan; Sudah Dibayar hanya
+  Admin Utama) lalu input ulang.
+
+## Data Penjualan: Bea Admin di panel Verifikasi + baris Bea Admin di nota (10 Des 2026, belum rilis)
+- `inventory/DlgCariPenjualan` `[juli]` (+ `.form`): panel Verifikasi (`WindowGantiCaraBayar`, kini 630x110) diberi isian
+  `BeaAdmin` (angka, default 0) di bawah Akun Bayar. `BtnSimpan4ActionPerformed` (nota Belum Dibayar saja):
+  konfirmasi "tidak dapat diedit kembali" (Tidak = batal), lalu dalam transaksi verifikasi
+  `update detailjual set tambahan+=, total+= ... order by kode_brng limit 1` (detailjual tak punya PK) dan
+  `ttljual += beaadmin` -> jurnal (masuk akun Penjualan Obat), `tagihan_sadewa`, laporan keuangan & hapus/batal ikut
+  karena semuanya memakai `sum(detailjual.total)`. Tanpa SQL migrasi; tidak ada akun jurnal terpisah.
+- `webapps/billing/NotaApotek2.php` `[juli]` (nota verifikasi & Cetak Ulang Nota): baris obat = total - tambahan, baris
+  "Bea Admin" = jumlah `detailjual.tambahan` (hanya bila > 0), Tagihan = obat saja; Total Bayar tetap.
+  Catatan: kolom Tmb yang diisi manual di Input Penjualan juga terbaca sebagai "Bea Admin" di nota ini.
+  `NotaApotek.php` (nota saat input, sebelum verifikasi) tidak diubah. Pasang ke webapps server (laragon) bersama jar.
+- (10 Des, lanjutan) Kop nota apotek mengikuti kop report: file baru `webapps/billing/kop_nota_juli.php`
+  (`kopNotaJuli()`: logo + `setting.nama_pt` besar di kiri, garis, identitas RS di kanan; teks di-escape).
+  Dipakai `NotaApotek.php` dan `NotaApotek2.php` `[juli]` (query setting lama dihapus). Butuh kolom `setting.nama_pt`
+  (sudah ada di dev & produksi sejak paket namapt 27 Nov). Ketiga file dipasang bersama ke webapps server.

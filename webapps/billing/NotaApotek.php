@@ -1,5 +1,6 @@
 <?php
  include '../conf/conf.php';
+ include 'kop_nota_juli.php'; // [juli] kop nota seperti report
 ?>
 <html>
     <head>
@@ -29,26 +30,10 @@
             $hasil=bukaquery($_sql);
 
             if(mysqli_num_rows($hasil)!=0) { 
-              $setting=  mysqli_fetch_array(bukaquery("select setting.nama_instansi,setting.alamat_instansi,setting.kabupaten,setting.propinsi,setting.kontak,setting.email,setting.logo from setting"));
               echo "<table width='".getOne("select set_nota.notaapotek from set_nota")."'  border='0' align='left' cellpadding='0' cellspacing='0' class='tbl_form'>
                      <tr class='isi14'>
                            <td width=50% colspan=4 align=left>
-                               <table width='100%' bgcolor='#ffffff' padding='0' align='left' border='0' class='tbl_form'>
-                                    <tr>
-                                        <td padding='0'>
-                                            <img width='60' height='60' src='data:image/jpeg;base64,". base64_encode($setting['logo']). "'/>
-                                        </td>
-                                        <td>
-                                        <center>
-                                            <font color='000000' size='3'  face='Tahoma'>".$setting["nama_instansi"]."</font><br>
-                                            <font color='000000' size='2'  face='Tahoma'>
-                                                ".$setting["alamat_instansi"].", ".$setting["kabupaten"].", ".$setting["propinsi"]."<br/>
-                                                ".$setting["kontak"].", E-mail : ".$setting["email"]."
-                                            </font> 
-                                        </center>
-                                        </td>
-                                    </tr>
-                               </table>
+                               ".kopNotaJuli()."
                            </td>
                      </tr>
                      <tr>

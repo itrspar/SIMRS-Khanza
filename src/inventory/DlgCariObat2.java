@@ -1852,12 +1852,27 @@ private void ChkJlnActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:
             lokasidepo.addWindowListener(new WindowAdapter() {
                 @Override
                 public void windowClosed(WindowEvent e) {
-                    if(lokasidepo.getTable().getSelectedRow()!= -1){                   
-                        kdgudang.setText(lokasidepo.getTable().getValueAt(lokasidepo.getTable().getSelectedRow(),0).toString());
+                    boolean depoberubah=false; // [juli]
+                    if(lokasidepo.getTable().getSelectedRow()!= -1){
+                        String depobaru=lokasidepo.getTable().getValueAt(lokasidepo.getTable().getSelectedRow(),0).toString(); // [juli]
+                        depoberubah=!depobaru.equals(kdgudang.getText()); // [juli]
+                        kdgudang.setText(depobaru);
                         nmgudang.setText(lokasidepo.getTable().getValueAt(lokasidepo.getTable().getSelectedRow(),1).toString());
-                    } 
+                    }
                     kdgudang.requestFocus();
                     lokasidepo=null;
+                    if(depoberubah){ // [juli] muat ulang daftar & stok sesuai depo baru, kecuali sudah ada jumlah terisi
+                        boolean adajumlah=false;
+                        for(int r=0;r<tbObat.getRowCount();r++){
+                            if(Valid.SetAngka(tbObat.getValueAt(r,1).toString())>0){
+                                adajumlah=true;
+                                break;
+                            }
+                        }
+                        if(!adajumlah){
+                            tampil();
+                        }
+                    }
                 }
             }); 
 

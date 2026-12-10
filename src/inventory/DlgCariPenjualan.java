@@ -125,6 +125,7 @@ public class DlgCariPenjualan extends javax.swing.JDialog {
 
         NoNota.setDocument(new batasInput((byte)25).getKata(NoNota));
         kdmem.setDocument(new batasInput((byte)15).getKata(kdmem));
+        BeaAdmin.setDocument(new batasInput((byte)12).getOnlyAngka(BeaAdmin)); // [juli]
         nmmem.setDocument(new batasInput((byte)70).getKata(nmmem));
         kdptg.setDocument(new batasInput((byte)25).getKata(kdptg));
         kdbar.setDocument(new batasInput((byte)15).getKata(kdbar));
@@ -171,6 +172,8 @@ public class DlgCariPenjualan extends javax.swing.JDialog {
         jLabel10 = new widget.Label();
         AkunBayar = new widget.ComboBox();
         BtnAll1 = new widget.Button();
+        LabelBeaAdmin = new widget.Label(); // [juli]
+        BeaAdmin = new widget.TextBox(); // [juli]
         internalFrame1 = new widget.InternalFrame();
         jPanel1 = new javax.swing.JPanel();
         panelisi4 = new widget.panelisi();
@@ -368,6 +371,16 @@ public class DlgCariPenjualan extends javax.swing.JDialog {
         });
         internalFrame5.add(BtnAll1);
         BtnAll1.setBounds(360, 32, 27, 23);
+
+        LabelBeaAdmin.setText("Bea Admin :"); // [juli]
+        LabelBeaAdmin.setName("LabelBeaAdmin"); // NOI18N
+        internalFrame5.add(LabelBeaAdmin);
+        LabelBeaAdmin.setBounds(0, 62, 80, 23);
+
+        BeaAdmin.setText("0"); // [juli]
+        BeaAdmin.setName("BeaAdmin"); // NOI18N
+        internalFrame5.add(BeaAdmin);
+        BeaAdmin.setBounds(84, 62, 120, 23);
 
         WindowGantiCaraBayar.getContentPane().add(internalFrame5, java.awt.BorderLayout.CENTER);
 
@@ -1716,7 +1729,8 @@ private void ppHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
             if(tbDokter.getValueAt(tbDokter.getSelectedRow(),0).toString().trim().equals("")){
                 Valid.textKosong(TCari,"No.Nota");
             }else{
-                WindowGantiCaraBayar.setSize(630,80);
+                BeaAdmin.setText("0"); // [juli] isian Bea Admin, panel ditinggikan (asli 630x80)
+                WindowGantiCaraBayar.setSize(630,110);
                 WindowGantiCaraBayar.setLocationRelativeTo(internalFrame1);
                 WindowGantiCaraBayar.setAlwaysOnTop(false);
                 WindowGantiCaraBayar.setVisible(true); 
@@ -1776,9 +1790,18 @@ private void ppHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
                         "where obat_racikan_jual.nota_jual='"+tbDokter.getValueAt(tbDokter.getSelectedRow(),0).toString().trim()+"' and obat_racikan_jual.aturan_pakai<>''",param);
                 }                
                 this.setCursor(Cursor.getDefaultCursor());
+                infoAturanPakaiKosong(tbDokter.getValueAt(tbDokter.getSelectedRow(),0).toString().trim()); // [juli]
             }
         }
     }//GEN-LAST:event_ppResepObatActionPerformed
+
+    // [juli] Cetak aturan pakai hanya memproses baris yang aturan_pakai-nya terisi; beri tahu bila semuanya kosong
+    private void infoAturanPakaiKosong(String nota) {
+        if(Sequel.cariInteger("select count(*) from detailjual where detailjual.nota_jual=? and detailjual.aturan_pakai<>''",nota)==0
+                &&Sequel.cariInteger("select count(*) from obat_racikan_jual where obat_racikan_jual.nota_jual=? and obat_racikan_jual.aturan_pakai<>''",nota)==0){
+            JOptionPane.showMessageDialog(null,"Aturan pakai belum diisi pada nota "+nota+", jadi tidak ada yang bisa dicetak...!!");
+        }
+    }
 
     private void ppResepObat1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppResepObat1ActionPerformed
         if(tabMode.getRowCount()==0){
@@ -1826,6 +1849,7 @@ private void ppHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
                 }  
                              
                 this.setCursor(Cursor.getDefaultCursor());
+                infoAturanPakaiKosong(tbDokter.getValueAt(tbDokter.getSelectedRow(),0).toString().trim()); // [juli]
             }
         }
     }//GEN-LAST:event_ppResepObat1ActionPerformed
@@ -1874,6 +1898,7 @@ private void ppHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
                 } 
                              
                 this.setCursor(Cursor.getDefaultCursor());
+                infoAturanPakaiKosong(tbDokter.getValueAt(tbDokter.getSelectedRow(),0).toString().trim()); // [juli]
             }
         }
     }//GEN-LAST:event_ppResepObat2ActionPerformed
@@ -1896,6 +1921,21 @@ private void ppHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
                       if(rs.getString("status").equals("Sudah Dibayar")){
                           JOptionPane.showMessageDialog(rootPane,"Maaf transaksi penjualan sudah diverifikasi..!!");
                       }else{
+                         // [juli] Bea Admin diketik kasir; disimpan ke detailjual.tambahan satu baris sehingga jurnal, laporan & nota ikut
+                         double beaadmin=0;
+                         try {
+                             beaadmin=Double.parseDouble("0"+BeaAdmin.getText().replaceAll("[^0-9]",""));
+                         } catch (Exception e) {
+                             beaadmin=0;
+                         }
+                         if(JOptionPane.showConfirmDialog(rootPane,
+                                 "Verifikasi nota "+rs.getString("nota_jual")+"\n"+
+                                 "Akun Bayar : "+AkunBayar.getSelectedItem()+"\n"+
+                                 "Bea Admin  : Rp "+String.format(java.util.Locale.of("id","ID"),"%,.0f",beaadmin)+"\n\n"+
+                                 "Setelah disimpan, data verifikasi (akun bayar & bea admin) TIDAK DAPAT DIEDIT KEMBALI.\n"+
+                                 "Lanjutkan simpan?","Konfirmasi Verifikasi",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE)!=JOptionPane.YES_OPTION){
+                             return;
+                         }
                          kdrek="";
                          ttljual=rs.getDouble("ongkir")+rs.getDouble("ppn")+Sequel.cariIsiAngka("select sum(detailjual.total) from detailjual where detailjual.nota_jual=?",tbDokter.getValueAt(tbDokter.getSelectedRow(),0).toString().trim());
                          
@@ -1925,6 +1965,24 @@ private void ppHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
                          
                          Sequel.AutoComitFalse();
                          sukses=true;
+
+                         if(beaadmin>0){ // [juli] tambahkan Bea Admin ke satu baris detailjual (tabel tanpa primary key)
+                             try (java.sql.PreparedStatement psadmin=koneksi.prepareStatement(
+                                     "update detailjual set detailjual.tambahan=ifnull(detailjual.tambahan,0)+?,detailjual.total=ifnull(detailjual.total,0)+? "+
+                                     "where detailjual.nota_jual=? order by detailjual.kode_brng limit 1")) {
+                                 psadmin.setDouble(1,beaadmin);
+                                 psadmin.setDouble(2,beaadmin);
+                                 psadmin.setString(3,rs.getString("nota_jual"));
+                                 if(psadmin.executeUpdate()==1){
+                                     ttljual=ttljual+beaadmin;
+                                 }else{
+                                     sukses=false;
+                                 }
+                             } catch (Exception e) {
+                                 sukses=false;
+                                 System.out.println("Notifikasi Bea Admin : "+e);
+                             }
+                         }
 
                          psdetailjual=koneksi.prepareStatement(
                              "select detailjual.kode_brng,detailjual.jumlah,detailjual.no_batch,detailjual.no_faktur from detailjual where detailjual.nota_jual=? ");
@@ -2034,6 +2092,7 @@ private void ppHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private widget.ComboBox AkunBayar;
+    private widget.TextBox BeaAdmin;
     private widget.Button BtnAll;
     private widget.Button BtnAll1;
     private widget.Button BtnCari;
@@ -2057,6 +2116,7 @@ private void ppHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
     private widget.Button btnSatuan;
     private widget.InternalFrame internalFrame1;
     private widget.InternalFrame internalFrame5;
+    private widget.Label LabelBeaAdmin;
     private widget.Label jLabel10;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPopupMenu jPopupMenu1;

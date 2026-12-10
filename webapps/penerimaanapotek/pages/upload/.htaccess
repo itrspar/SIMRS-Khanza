@@ -1,0 +1,5 @@
+# Folder berkas faktur: tidak boleh ada eksekusi PHP & tidak boleh daftar isi
+Options -Indexes
+<FilesMatch "\.(php[0-9]?|phtml|phar|pht|shtml)$">
+    Require all denied
+</FilesMatch>

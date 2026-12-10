@@ -216,6 +216,8 @@ public class DlgCariPemesanan extends javax.swing.JDialog {
         FormPhoto = new widget.PanelBiasa();
         FormPass2 = new widget.PanelBiasa();
         btnAmbilPhoto = new widget.Button();
+        btnUnggahPhoto = new widget.Button(); // [juli]
+        btnBukaPhoto = new widget.Button(); // [juli]
         BtnRefreshPhoto = new widget.Button();
         Scroll4 = new widget.ScrollPane();
         LoadHTML = new widget.editorpane();
@@ -745,6 +747,29 @@ public class DlgCariPemesanan extends javax.swing.JDialog {
             }
         });
         FormPass2.add(btnAmbilPhoto);
+
+        btnUnggahPhoto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/plus_16.png"))); // NOI18N
+        btnUnggahPhoto.setText("Unggah");
+        btnUnggahPhoto.setToolTipText("Unggah file JPG/PNG/PDF faktur (tanpa webcam)");
+        btnUnggahPhoto.setName("btnUnggahPhoto"); // NOI18N
+        btnUnggahPhoto.setPreferredSize(new java.awt.Dimension(100, 30));
+        btnUnggahPhoto.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnUnggahPhotoActionPerformed(evt);
+            }
+        });
+        FormPass2.add(btnUnggahPhoto);
+
+        btnBukaPhoto.setText("Buka");
+        btnBukaPhoto.setToolTipText("Buka berkas faktur (gambar/PDF) di aplikasi bawaan");
+        btnBukaPhoto.setName("btnBukaPhoto"); // NOI18N
+        btnBukaPhoto.setPreferredSize(new java.awt.Dimension(100, 30));
+        btnBukaPhoto.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBukaPhotoActionPerformed(evt);
+            }
+        });
+        FormPass2.add(btnBukaPhoto);
 
         BtnRefreshPhoto.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/refresh.png"))); // NOI18N
         BtnRefreshPhoto.setMnemonic('U');
@@ -1752,6 +1777,72 @@ private void ppHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
         panggilPhoto();
     }//GEN-LAST:event_BtnRefreshPhotoActionPerformed
 
+    // [juli] Unggah berkas faktur (JPG/PNG/PDF) tanpa webcam -> penerimaanapotek/pages/unggah.php
+    private void btnUnggahPhotoActionPerformed(java.awt.event.ActionEvent evt) {
+        final String nofaktur=tbDokter.getSelectedRow()==-1?"":tbDokter.getValueAt(tbDokter.getSelectedRow(),0).toString().trim();
+        if(nofaktur.equals("")){
+            JOptionPane.showMessageDialog(rootPane,"Silahkan pilih baris No.Faktur terlebih dahulu..!!");
+            return;
+        }
+        javax.swing.JFileChooser fc=new javax.swing.JFileChooser();
+        fc.setDialogTitle("Pilih berkas faktur (JPG/PNG/PDF, maks. 5 MB)");
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Gambar JPG/PNG atau PDF","jpg","jpeg","png","pdf"));
+        if(fc.showOpenDialog(rootPane)!=javax.swing.JFileChooser.APPROVE_OPTION){
+            return;
+        }
+        final File berkas=fc.getSelectedFile();
+        if(berkas.length()>5L*1024*1024){
+            JOptionPane.showMessageDialog(rootPane,"Ukuran berkas maksimal 5 MB..!!");
+            return;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        btnUnggahPhoto.setEnabled(false);
+        new Thread(() -> {
+            String pesan;
+            try {
+                byte[] isi=java.nio.file.Files.readAllBytes(berkas.toPath());
+                String json="{\"nofaktur\":\""+nofaktur.replace("\\","\\\\").replace("\"","\\\"")+"\",\"file\":\""+java.util.Base64.getEncoder().encodeToString(isi)+"\"}";
+                java.net.http.HttpRequest req=java.net.http.HttpRequest.newBuilder(
+                        java.net.URI.create("http://"+koneksiDB.HOSTHYBRIDWEB()+":"+koneksiDB.PORTWEB()+"/"+koneksiDB.HYBRIDWEB()+"/penerimaanapotek/pages/unggah.php"))
+                    .header("Content-Type","application/json")
+                    .header("username",koneksiDB.USERHYBRIDWEB())
+                    .header("password",koneksiDB.PASHYBRIDWEB())
+                    .timeout(java.time.Duration.ofSeconds(60))
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(json)).build();
+                java.net.http.HttpResponse<String> res=java.net.http.HttpClient.newHttpClient().send(req,java.net.http.HttpResponse.BodyHandlers.ofString());
+                java.util.regex.Matcher m=java.util.regex.Pattern.compile("\"message\"\\s*:\\s*\"([^\"]*)\"").matcher(res.body());
+                pesan=m.find()?m.group(1):"Respon server tidak dikenali (periksa unggah.php sudah terpasang di server)";
+            } catch (Exception e) {
+                pesan="Gagal mengunggah : "+e.getMessage();
+            }
+            final String hasil=pesan;
+            SwingUtilities.invokeLater(() -> {
+                this.setCursor(Cursor.getDefaultCursor());
+                btnUnggahPhoto.setEnabled(true);
+                JOptionPane.showMessageDialog(rootPane,hasil);
+                panggilPhoto();
+            });
+        }).start();
+    }
+
+    // [juli] Buka berkas faktur (gambar/PDF) di aplikasi bawaan
+    private void btnBukaPhotoActionPerformed(java.awt.event.ActionEvent evt) {
+        if(tbDokter.getSelectedRow()==-1||tbDokter.getValueAt(tbDokter.getSelectedRow(),0).toString().trim().equals("")){
+            JOptionPane.showMessageDialog(rootPane,"Silahkan pilih baris No.Faktur terlebih dahulu..!!");
+            return;
+        }
+        String photo=Sequel.cariIsi("select bukti_pemesanan.photo from bukti_pemesanan where bukti_pemesanan.no_faktur=?",tbDokter.getValueAt(tbDokter.getSelectedRow(),0).toString());
+        if(photo.equals("")||photo.equals("-")){
+            JOptionPane.showMessageDialog(rootPane,"Berkas faktur masih kosong..!!");
+            return;
+        }
+        try {
+            Desktop.getDesktop().browse(new java.net.URI("http://"+koneksiDB.HOSTHYBRIDWEB()+":"+koneksiDB.PORTWEB()+"/"+koneksiDB.HYBRIDWEB()+"/penerimaanapotek/"+photo));
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(rootPane,"Gagal membuka berkas : "+e.getMessage());
+        }
+    }
+
     private void tbDokterMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tbDokterMouseClicked
         if(tbDokter.getSelectedRow()!= -1){  
             if(tbDokter.getValueAt(tbDokter.getSelectedRow(),10).toString().trim().equals("")){
@@ -1849,6 +1940,8 @@ private void ppHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
     private widget.Tanggal TglFaktur1;
     private widget.Tanggal TglFaktur2;
     private widget.Button btnAmbilPhoto;
+    private widget.Button btnUnggahPhoto; // [juli]
+    private widget.Button btnBukaPhoto; // [juli]
     private widget.Button btnBarang;
     private widget.Button btnIF;
     private widget.Button btnPetugas;
@@ -2269,6 +2362,8 @@ private void ppHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
                     if(rs.next()){
                         if(rs.getString("photo").equals("")||rs.getString("photo").equals("-")){
                             LoadHTML.setText("<html><body><center><br><br><font face='tahoma' size='2' color='#434343'>Kosong</font></center></body></html>");
+                        }else if(rs.getString("photo").toLowerCase().endsWith(".pdf")){ // [juli] berkas PDF tidak bisa dirender panel HTML
+                            LoadHTML.setText("<html><body><center><br><br><font face='tahoma' size='3' color='#434343'><b>Dokumen PDF terlampir</b></font><br><font face='tahoma' size='2' color='#434343'>Klik tombol <b>Buka</b> untuk melihatnya.</font></center></body></html>");
                         }else{
                             LoadHTML.setText("<html><body><center><img src='http://"+koneksiDB.HOSTHYBRIDWEB()+":"+koneksiDB.PORTWEB()+"/"+koneksiDB.HYBRIDWEB()+"/penerimaanapotek/"+rs.getString("photo")+"' alt='photo' width='"+(internalFrame1.getWidth()-330)+"' height='"+(internalFrame1.getHeight()-315)+"'/></center></body></html>");
                         }  

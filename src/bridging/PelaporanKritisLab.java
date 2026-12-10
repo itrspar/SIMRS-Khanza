@@ -754,6 +754,28 @@ public class PelaporanKritisLab {
         }
     }
 
+    /**
+     * Apakah hasil input MANUAL ini (no_rawat + id_template + nilai, tanpa result_id_lis) sudah punya
+     * catatan pelaporan -- supaya tawaran setelah Simpan tidak mendobel yang sudah dicatat lewat tombol Nilai Kritis.
+     */
+    public static boolean adaCatatanManual(String noRawat, String idTemplate, String nilai) {
+        Connection koneksi = koneksiDB.condb();
+        pastikanTabel(koneksi);
+        try (PreparedStatement ps = koneksi.prepareStatement(
+                "select 1 from pelaporan_nilai_kritis_lab where no_rawat=? and id_template=? and nilai=? "
+                + "and (result_id_lis is null or result_id_lis='') limit 1")) {
+            ps.setString(1, noRawat);
+            ps.setString(2, idTemplate);
+            ps.setString(3, nilai);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (Exception e) {
+            System.out.println("Notif cek catatan pelaporan manual : " + e);
+            return false; // gagal cek -> tetap tawarkan; petugas bisa memilih Batal
+        }
+    }
+
     /** Nama petugas dari akun yang login (tabel petugas, nip = kode login); fallback ke kode itu sendiri. */
     public static String namaPetugasLogin(String kodeLogin) {
         if (kodeLogin == null || kodeLogin.trim().equals("")) return "";
