@@ -25491,6 +25491,41 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
      * Aplikasi_baru.bat); jar di luar folder rilis_ = "khanza.jar lama"; dari NetBeans = "dev".
      * Tooltip: lokasi jar, waktu build jar, versi Java.
      */
+    /**
+     * [juli] Tombol menu "Daftar Kerja Klaim iDRG" (form klaim baru bridging.klaim): dibuat di kode, bukan di
+     * initComponents, agar form raksasa ini tidak perlu diregenerate. Hak akses ikut inacbg_klaim_baru_manual2.
+     */
+    private widget.ButtonBig btnKlaimDaftarKerja;
+
+    private widget.ButtonBig btnKlaimDaftarKerja() {
+        if (btnKlaimDaftarKerja == null) {
+            btnKlaimDaftarKerja = new widget.ButtonBig();
+            try {
+                btnKlaimDaftarKerja.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/4757453_checklist_document_file_list_paper_icon.png")));
+            } catch (Exception e) {
+                // ikon tidak wajib
+            }
+            btnKlaimDaftarKerja.setText("Daftar Kerja Klaim iDRG");
+            btnKlaimDaftarKerja.setIconTextGap(0);
+            btnKlaimDaftarKerja.setName("btnKlaimDaftarKerja");
+            btnKlaimDaftarKerja.setPreferredSize(new java.awt.Dimension(200, 90));
+            btnKlaimDaftarKerja.addActionListener(evt -> {
+                isTutup();
+                DlgHome.dispose();
+                this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+                try {
+                    bridging.klaim.KlaimDaftarKerja dk = new bridging.klaim.KlaimDaftarKerja(null, false);
+                    dk.aturUkuran(PanelUtama);
+                    dk.setVisible(true);
+                    dk.tampil();
+                } finally {
+                    this.setCursor(Cursor.getDefaultCursor());
+                }
+            });
+        }
+        return btnKlaimDaftarKerja;
+    }
+
     private void pasangLabelVersi() {
         String versi = "dev", lokasi = "-", waktu = "-";
         try {
@@ -29708,7 +29743,9 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             if(akses.getinacbg_klaim_baru_manual2()==true){
                 Panelmenu.add(btnInaCBGKlaimBaruManual2);
                 jmlmenu++;
-            } 
+                Panelmenu.add(btnKlaimDaftarKerja()); // [juli] daftar kerja form klaim baru
+                jmlmenu++; // [juli]
+            }
 
             if(akses.getinhealth_referensi_jenpel_ruang_rawat()==true){
                 Panelmenu.add(btnReferensiKamarInhealth);
@@ -36200,7 +36237,9 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         if(akses.getinacbg_klaim_baru_manual2()==true){
             Panelmenu.add(btnInaCBGKlaimBaruManual2);
             jmlmenu++;
-        } 
+            Panelmenu.add(btnKlaimDaftarKerja()); // [juli] daftar kerja form klaim baru
+            jmlmenu++; // [juli]
+        }
 
         if(akses.getinhealth_referensi_jenpel_ruang_rawat()==true){
             Panelmenu.add(btnReferensiKamarInhealth);
@@ -43791,7 +43830,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             if(btnInaCBGKlaimBaruManual2.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
                 Panelmenu.add(btnInaCBGKlaimBaruManual2);
                 jmlmenu++;
-            }                
+            }
+            if(btnKlaimDaftarKerja().getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){ // [juli]
+                Panelmenu.add(btnKlaimDaftarKerja()); // [juli]
+                jmlmenu++; // [juli]
+            }
         } 
 
         if(akses.getinhealth_referensi_jenpel_ruang_rawat()==true){

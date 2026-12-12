@@ -88,7 +88,8 @@ public class INACBGDataIDRG extends javax.swing.JDialog {
     
     private String[] kode,nama,kode2,panjang,acc,asterisk,validcode;
     private boolean[] pilih;
-    
+    private String sitbSepTervalidasi = ""; // [juli] SEP yang nomor SITB-nya sudah divalidasi di sesi ini
+
     JTextField[] kd_diag;
     JTextField[] kd_diag2;
     JTextField[] nm_diag;
@@ -6338,10 +6339,12 @@ public class INACBGDataIDRG extends javax.swing.JDialog {
                     JOptionPane.showMessageDialog(null, "PASIEN INI MEMILIKI : " + pesanTipe);
                 }
                 }else{
-                    JOptionPane.showMessageDialog(null,"RESPON : "+code.getString("message"));
+                    if (!tanganiGalatSITB(code.optString("message", ""))) { // [juli]
+                        JOptionPane.showMessageDialog(null,"RESPON : "+code.getString("message"));
+                    }
                 }
                 } else {
-                    System.out.println("response : "+response); 
+                    System.out.println("response : "+response);
                     System.err.println("\n The 'data' field is missing in the response.");
                 }
                            
@@ -6947,6 +6950,18 @@ public class INACBGDataIDRG extends javax.swing.JDialog {
 
     private void validasi_tbActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_validasi_tbActionPerformed
         // TODO add your handling code here:
+        // [juli] SEP harus sudah terdaftar di E-Klaim (dibuat oleh tombol Grouper iDRG / new_claim)
+        if (Tsep.getText().trim().equals("")) {
+            JOptionPane.showMessageDialog(null,"Nomor SEP kosong, validasi SITB tidak dapat dilakukan..!!");
+            return;
+        }
+        if (Sequel.cariInteger("select count(no_sep) from inacbg_klaim_baru where no_sep='"+Tsep.getText().trim()+"' ") == 0) {
+            JOptionPane.showMessageDialog(rootPane,
+                "Data SEP "+Tsep.getText().trim()+" belum dikirim ke E-Klaim.\n"
+              + "Tekan tombol Grouper iDRG terlebih dahulu (mengirim data klaim),\n"
+              + "setelah itu baru nomor SITB dapat divalidasi.","Data SEP belum tersedia",JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         int reply = JOptionPane.showConfirmDialog(rootPane,"YAKIN VALIDASI SITB PASIEN "+TPasien.getText()+" ?","Konfirmasi",JOptionPane.YES_NO_OPTION);
         if (reply == JOptionPane.YES_OPTION) {
             if (pasien_tb.getText().trim().equals("")) {
@@ -6959,7 +6974,7 @@ public class INACBGDataIDRG extends javax.swing.JDialog {
                                        + " \"method\": \"sitb_validate\"\n"
                                        + "},\n"
                                        + " \"data\": {\n"
-                                       + " \"nomor_sep\": \""+Tsep.getText()+"\",\n"
+                                       + " \"nomor_sep\": \""+Tsep.getText().trim()+"\",\n"
                                        + " \"nomor_register_sitb\": \"" + pasien_tb.getText().trim() + "\"\n"
                                        + " }\n"
                                        + "}";
@@ -6978,8 +6993,21 @@ public class INACBGDataIDRG extends javax.swing.JDialog {
                             if(res.getString("status").equals("VALID")){
                                 JOptionPane.showMessageDialog(null,"RESPON : STATUS PASIEN "+TPasien.getText().trim()+" ( "+res.getString("status")+" )");
                                 Sequel.menyimpan("inacbg_validasi_tb","'"+TNoRM.getText()+"','"+pasien_tb.getText().trim()+"'");
+                                sitbSepTervalidasi = Tsep.getText().trim(); // [juli]
                             }else{
                                 JOptionPane.showMessageDialog(null,"RESPON : "+res.getString("detail"));
+                            }
+                        } else if ("E2004".equals(code.optString("error_no"))) {
+                            // [juli] data lokal mengira klaim sudah ada, padahal E-Klaim tidak menemukannya
+                            int ulang = JOptionPane.showConfirmDialog(rootPane,
+                                "SEP "+Tsep.getText().trim()+" tidak ditemukan di E-Klaim (E2004).\n"
+                              + "Data lokal mencatat klaim sudah dikirim, tetapi server tidak memilikinya\n"
+                              + "(klaim dihapus / server E-Klaim berbeda).\n\n"
+                              + "Hapus catatan lokal agar tombol Grouper iDRG mengirim ulang klaim?",
+                                "SEP tidak ditemukan",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE);
+                            if (ulang == JOptionPane.YES_OPTION) {
+                                Sequel.meghapus("inacbg_klaim_baru","no_sep",Tsep.getText().trim());
+                                JOptionPane.showMessageDialog(rootPane,"Catatan lokal dihapus. Tekan Grouper iDRG lalu validasi SITB lagi.");
                             }
                         } else {
                             JOptionPane.showMessageDialog(null,"RESPON : "+code.getString("message"));
@@ -7022,7 +7050,7 @@ public class INACBGDataIDRG extends javax.swing.JDialog {
                                        + " \"method\": \"sitb_invalidate\"\n"
                                        + "},\n"
                                        + " \"data\": {\n"
-                                       + " \"nomor_sep\": \""+Tsep.getText()+"\"\n"
+                                       + " \"nomor_sep\": \""+Tsep.getText().trim()+"\"\n"
                                        + " }\n"
                                        + "}";
 
@@ -7031,7 +7059,7 @@ public class INACBGDataIDRG extends javax.swing.JDialog {
                     System.out.println("request JSON : "+requestJson);
 
                     JSONObject response = inacbg.request(request);
-                    System.out.println("response data klaim : "+response); 
+                    System.out.println("response data klaim : "+response);
 
                     if(response.has("metadata")){
                         JSONObject code = response.getJSONObject("metadata");
@@ -7039,6 +7067,7 @@ public class INACBGDataIDRG extends javax.swing.JDialog {
                         if(code.getInt("code")==200){
                             JOptionPane.showMessageDialog(null,"RESPON : "+code.getString("message"));
                             Sequel.meghapus("inacbg_validasi_tb","no_rkm_medis", TNoRM.getText());
+                            sitbSepTervalidasi = ""; // [juli]
                         } else {
                            JOptionPane.showMessageDialog(null,"RESPON : "+res.getString("message")); 
                         }
@@ -7703,6 +7732,7 @@ public class INACBGDataIDRG extends javax.swing.JDialog {
             tombolinacbg();
             // [juli] klaim sudah ada di E-Klaim -> segarkan status Encounter SatuSehat (background)
             new Thread(() -> satusehatEncounterSet()).start();
+            ingatkanValidasiSITB(); // [juli]
         }
     }//GEN-LAST:event_BtnGrouperIDRGActionPerformed
 
@@ -8040,8 +8070,9 @@ public class INACBGDataIDRG extends javax.swing.JDialog {
                 grouper1();
             }
         }
-        
+
         tombolinacbg();
+        ingatkanValidasiSITB(); // [juli]
     }//GEN-LAST:event_BtnGrouperINAActionPerformed
 
     private void BtnGrouperINAKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnGrouperINAKeyPressed
@@ -11819,6 +11850,71 @@ private void hitungLamaRawat() {
         }
     }
     
+    // [juli] true bila ada kode diagnosa TB (A15-A19) pada isian diagnosa iDRG maupun INACBG
+    private boolean adaDiagnosaTB() {
+        for (JTextField[] daftar : new JTextField[][]{kd_diag, kd_diag2}) {
+            for (JTextField t : daftar) {
+                if (t.getText().trim().toUpperCase().matches("A1[5-9].*")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean pesanSITBSudahTampil = false; // [juli] hindari dua dialog berturut-turut pada satu grouping
+
+    // [juli] E-Klaim menolak grouping/final pasien TB tanpa validasi SITB (E2066:
+    // "Pasien dengan TB belum ada validasi SITB"). Ganti dialog galat mentah dengan petunjuk langkah.
+    // Mengembalikan true bila pesan itu memang galat SITB dan sudah ditangani.
+    private boolean tanganiGalatSITB(String pesan) {
+        if (pesan == null || !pesan.toLowerCase().contains("validasi sitb")) {
+            return false;
+        }
+        pesanSITBSudahTampil = true;
+        check_tb.setSelected(true); // munculkan kolom nomor SITB + tombol Validasi
+        boolean terisi = !pasien_tb.getText().trim().equals("");
+        JOptionPane.showMessageDialog(rootPane,
+            "Pasien TB wajib divalidasi nomor SITB-nya (E-Klaim: \"" + pesan.trim() + "\").\n\n"
+          + "Data klaim SEP ini sudah terkirim, jadi validasi sekarang bisa dilakukan:\n"
+          + "1. " + (terisi ? "Nomor SITB sudah terisi.\n" : "Isi nomor register SITB pada kolom yang muncul.\n")
+          + "2. Tekan tombol Validasi.\n"
+          + "3. Tekan Grouper lagi.",
+            "Validasi SITB diperlukan",JOptionPane.INFORMATION_MESSAGE);
+        pasien_tb.requestFocusInWindow();
+        return true;
+    }
+
+    // [juli] Dipanggil sesudah grouping: ingatkan validasi nomor SITB bila ada diagnosa TB.
+    // E-Klaim menolak final (E2066) untuk pasien TB yang belum divalidasi SITB-nya.
+    private void ingatkanValidasiSITB() {
+        if (pesanSITBSudahTampil) { // petunjuk sudah ditampilkan oleh tanganiGalatSITB pada grouping ini
+            pesanSITBSudahTampil = false;
+            return;
+        }
+        if (!adaDiagnosaTB()) {
+            return;
+        }
+        String sep = Tsep.getText().trim();
+        if (sep.equals("") || sep.equals(sitbSepTervalidasi)) {
+            return;
+        }
+        // klaim harus sudah terdaftar di E-Klaim (grouping berhasil mengirim data) agar validasi bisa dilakukan
+        if (Sequel.cariInteger("select count(no_sep) from inacbg_klaim_baru where no_sep='"+sep+"' ") == 0) {
+            return;
+        }
+        check_tb.setSelected(true); // memunculkan kolom nomor SITB + tombol Validasi
+        boolean terisi = !pasien_tb.getText().trim().equals("");
+        JOptionPane.showMessageDialog(rootPane,
+            "Terdapat diagnosa TB (A15-A19).\n"
+          + (terisi
+              ? "Nomor SITB sudah terisi. Tekan tombol Validasi sebelum Final.\n"
+              : "Isi nomor register SITB, lalu tekan tombol Validasi sebelum Final.\n")
+          + "Tanpa validasi SITB, Final akan ditolak E-Klaim (E2066).",
+            "Validasi SITB diperlukan",JOptionPane.INFORMATION_MESSAGE);
+        pasien_tb.requestFocusInWindow();
+    }
+
    // Method untuk cek data TB pasien
     private void checkDataTB() {
         try {
@@ -12642,7 +12738,9 @@ private void hitungLamaRawat() {
 
                         finalklaimIDRG.setVisible(true);
                     } else {
-                        JOptionPane.showMessageDialog(null, "RESPON : " + code.optString("message", "Terjadi kesalahan tanpa keterangan"));
+                        if (!tanganiGalatSITB(code.optString("message", ""))) { // [juli]
+                            JOptionPane.showMessageDialog(null, "RESPON : " + code.optString("message", "Terjadi kesalahan tanpa keterangan"));
+                        }
                     }
                 } else {
                     System.out.println("response : " + response);

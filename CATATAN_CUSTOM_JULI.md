@@ -1236,3 +1236,182 @@ Upstream 28-29 Nov menambah tabel `alergi_pasien` (no_rkm_medis, alergi). Nama i
   (`kopNotaJuli()`: logo + `setting.nama_pt` besar di kiri, garis, identitas RS di kanan; teks di-escape).
   Dipakai `NotaApotek.php` dan `NotaApotek2.php` `[juli]` (query setting lama dihapus). Butuh kolom `setting.nama_pt`
   (sudah ada di dev & produksi sejak paket namapt 27 Nov). Ketiga file dipasang bersama ke webapps server.
+
+## Klaim iDRG/INACBG: validasi SITB + inti form klaim baru Tahap A (10 Des 2026, belum rilis)
+- `src/bridging/INACBGDataIDRG.java` `[juli]`: Validasi SITB ditolak bila SEP belum dikirim ke E-Klaim
+  (belum ada `inacbg_klaim_baru`) dengan petunjuk "Grouper iDRG dulu"; galat E2004 menawarkan hapus catatan lokal
+  SEP itu; pengingat SITB sebelum Grouping iDRG/INACBG untuk diagnosa A15–A19; galat E2066 saat grouping
+  diterjemahkan jadi petunjuk SITB. Tanpa SQL migrasi.
+- Paket baru `src/bridging/klaim/` (Tahap A rancangan `RANCANGAN_FORM_KLAIM_IDRG.md`, belum dipakai menu mana pun):
+  `KlaimData`, `KlaimJson`, `KlaimLayanan`, `KlaimRepo`, `KlaimStatus`, `KlaimGalat`, `KlaimSetting`.
+  Sintaks Java 8 (bisa dibagi ke RS lain), PreparedStatement, JSON lewat org.json. Tabel baru (§8) belum dibuat;
+  kode otomatis melewati arsip/log/setting bila tabel belum ada. Diuji 49/49 (JSON identik form lama di 13
+  skenario) + status 6/6 SEP di sikgitfeb (baca-saja).
+- Tahap B (10 Des 2026): `KlaimMuat` (port `setDiagnosa` + helper: tarif billing/`tarif_data`, cara masuk, status
+  pulang, tensi, APGAR, kehamilan, ICU/ventilator, TB, naik kelas dari SEP), `KlaimKode` (daftar pilihan),
+  `KlaimIDRG` (form kode-saja: header + chip status, langkah 1–4, ringkasan kanan, Panel Respons, Langkah 1 Data
+  klaim + saklar Otomatis/Aktif/Nonaktif per bagian, kunci hanya-baca setelah iDRG final, tombol "Buka form lama").
+  `KlaimRepo` + `simpanTarif`/`bacaTambahan`/`simpanTambahan`/`ringkasanGrouping`. Beda disengaja dari form lama:
+  klsrawat tak dikenal → kelas 3 + peringatan (lama AssertionError); DPJP ranap tanpa ", " di akhir; onset kontraksi
+  wajib dipilih (lama kirim "-"); ventilator kosong = tgl masuk; naik kelas & eksekutif terdeteksi dari SEP.
+  Belum didaftarkan di menu.
+- Tahap C (10 Des 2026): Langkah 2–4. Baru: `KlaimKoding` (model koding: utama, urutan, multiplicity, aturan
+  VALIDCODE/ACCPDX), `KlaimAlur` (alur tanpa GUI: grouping/top-up/final/edit ulang iDRG, SITB, import, grouping
+  INACBG + special CMG, final INACBG + sinkron diagnosa SIMRS, final/edit klaim, kirim, cetak, cek status, encounter),
+  `KlaimPanelKoding` (cari master `icd_idrg`/`icd_inacbg` + daftar terpilih). `KlaimRepo` + simpan/baca koding,
+  hasil grouping, final, SITB, sinkron diagnosa; `KlaimSetting` + `sinkron_diagnosa_simrs` (bawaan 1 = perilaku lama).
+  `KlaimGalat.tandaTidakValidInacbg`: CBG "GAGAL JANTUNG/GINJAL" sah (kata "gagal" hanya untuk iDRG, sama form lama).
+  Beda disengaja: koding iDRG tersimpan sebagai draf saat grouping; Edit ulang INACBG tidak menghapus koding;
+  special CMG lewat tombol "Terapkan"; hasil import: kode IM tak berlaku dilewati + peringatan; cetak membuka PDF
+  sementara. Uji (pengirim E-Klaim tiruan, transaksi rollback di sikgitfeb) 47/47. Belum menu, belum uji E-Klaim nyata.
+- Tahap D (10 Des 2026): `migrasi_klaim_idrg_baru_20261210.sql` (root) — 6 tabel baru `idrg_klaim_tambahan`,
+  `idrg_klaim_persalinan`, `inacbg_validasi_sitb`, `idrg_klaim_log`, `idrg_klaim_arsip`, `idrg_klaim_setting` + 12 kunci
+  bawaan (INSERT IGNORE). Hanya CREATE IF NOT EXISTS, tanpa ALTER/DROP tabel lama, aman diulang. Tabel ber-FK ke
+  `bridging_sep` latin1; arsip & log utf8mb4 (tidak di-join). Sudah dijalankan di sikgitfeb (2x, idempoten);
+  **produksi belum**. Uji ulang dengan tabel terpasang: alur 54/54, JSON 49/49, KlaimMuat 16/16, sisa data uji 0.
+- Tahap E (10 Des 2026): menu "IDRG" lewat satu pintu `bridging.klaim.KlaimPembuka.buka(...)` — `DlgKasirRalan.java:14941`
+  dan `DlgKamarInap.java:12602` (`// [juli]`, menggantikan 5 baris `new INACBGDataIDRG`). Pilihan form dari
+  `idrg_klaim_setting.form_baru_aktif`: 0 = lama (bawaan / migrasi belum jalan / galat), 1 = baru, 2 = tanya tiap buka.
+  Cek coder & SEP di pemanggil tidak diubah. Form baru: ukuran baku Khanza `aturUkuran(internalFrame1)` (selebar
+  panel pemanggil, min 1000x560); tombol aksi pindah ke bar bawah dan mengikuti langkah (kiri) + Muat ulang/Respons/
+  Form lama/Keluar (kanan); baris SITB+hasil iDRG dan CMG dipadatkan; baris peringatan kosong disembunyikan.
+- Saran koding iDRG (10 Des 2026): `KlaimSaran` + `KlaimRepo.turunanIcd`; tabel kiri panel koding Langkah 2 menampilkan
+  saran saat kotak cari kosong (tombol "Saran"), kolom Sumber: Dx/Px dokter, Resume rajal/ranap, Riwayat klaim
+  12 bulan (diagnosa). Kode tidak ada/tidak berlaku di ICD-10/9 IM (mis. K01.1, A09, O80, A00) diganti usulan kode
+  turunan yang berlaku. Hanya saran — tidak ada yang ditambahkan otomatis selain isian awal lama dari SIMRS. Uji 28/28.
+- Cari kode langsung saat mengetik (10 Des 2026): `KlaimPanelKoding` jeda 300 ms, min 2 karakter, fokus tetap di
+  kotak cari, tanpa auto-tambah (Enter tetap: pindah ke hasil / hasil tunggal langsung ditambah). `KlaimRepo.cariIcd`:
+  kode cocok awalan di atas; kode tanpa titik dikenali (I110 → I11.0, 8872 → 88.72). Deskripsi master berbahasa
+  Inggris (icd_idrg, penyakit, icd9) — cari nama pakai istilah Inggris.
+- Tombol "Sinkron E-Klaim" (dulu "Cek status di E-Klaim", hanya di Langkah 4 yang terkunci sampai INACBG final)
+  dipindah ke bar kanan bawah: tampil di semua langkah bila klaim sudah terdaftar di E-Klaim (11 Des 2026).
+- Panel ringkasan kanan diperkaya (11 Des 2026): cost weight iDRG (arsip respons grouper terakhir), top-up iDRG
+  (`idrg_topup`), rincian tarif INACBG = dasar + special CMG (`inacbg_grouping_stage2`), tambahan naik kelas
+  (final: `inacbg_selisihbayar`, belum final: `add_payment_amt` arsip grouping). `KlaimRepo.bacaTopup`,
+  `responsGrouperTerakhir` (butuh `idrg_klaim_arsip`; tanpa migrasi cost weight tidak tampil). Panel kini bisa digulir.
+- Langkah 1 "Bagian khusus" dirapikan (11 Des 2026): kolom label rata kanan sejajar combo saklar, ICU/ventilator,
+  APGAR (kepala kolom A-P-G-A-R), persalinan, naik kelas dipecah per baris.
+- Penanganan galat E-Klaim (11 Des 2026): `KlaimLayanan.galatPanggil` menggolongkan KONEKSI/TIMEOUT/KUNCI/HTTP/RESPON
+  (+ arti & saran di `KlaimGalat`); batas tunggu 90 dtk lewat turunan `ApiINACBG` di `pengirimEklaim` (ApiINACBG
+  bawaan TIDAK diubah, form lama tetap tanpa batas); pesan gagal menyebut langkah ("Gagal saat: …"); `aksi()` menolak
+  klik ganda selama permintaan berjalan. Uji tiruan 189/189 (data lokal tak berubah bila gagal di tengah alur).
+- Tombol "Riwayat Perawatan" di bar kanan bawah form klaim (11 Des 2026): `RMRiwayatPerawatan` non-modal satu
+  jendela (pola DlgKasirRalan), hak akses `resume_pasien`, ikut ditutup saat form klaim ditutup.
+- Rangkuman & Analisa Koding Tahap 1 (11 Des 2026, tanpa migrasi): `KlaimRangkuman` (rangkuman CPPT/resume/tindakan/
+  operasi/lab abnormal/radiologi/obat/kamar + analisa kategori Koding/Dokumen/Mutu; aturan Mutu/Dokumen dari
+  `referensi_akreditasi/RINGKASAN_AKREDITASI.md`: MRMIK, PAP 1.2, PAB, INM 4/8, PROGNAS TB, reaksi transfusi),
+  `KlaimDialogRangkuman` (jendela non-modal kanan, tombol "Rangkuman & Analisa" di bar Langkah 2/3, hak `resume_pasien`).
+  Saran prosedur bertambah: aturan kata kunci nama tindakan → ICD-9-CM (±40 aturan) + riwayat koding RS (tindakan sama,
+  1 tahun, ≥2 kunjungan & ≥50%) lewat `KlaimSaran.saran(..., KlaimData)`. Hanya saran; uji 79/79 (sikgitfeb, rollback).
+  Tahap 2 (belum): tabel mapping tindakan → ICD-9 dikelola koder (butuh migrasi).
+- Koding iDRG dari SJP (11 Des 2026, tanpa migrasi): sumber utama = `data_sjp` (Surat Jaminan Pelayanan, diisi dokter
+  dengan kode IDRG; sama dengan centang "Ambil data IDRG" form lama). `KlaimRepo.kodingSjp` / `kodingAwal` (SJP bila
+  terisi untuk sisi itu, selain itu `diagnosa_pasien`/`prosedur_pasien`); isian awal Langkah 2 dan tombol panel
+  "Ambil dari SJP" (dulu "Ambil dari SIMRS") memakainya; Saran menampilkan sumber "SJP (utama)"/"SJP" paling atas.
+- Tombol "Ambil kode dokter" (bar Langkah 2): menambahkan sekaligus kode SJP + diagnosa/prosedur dokter + resume yang
+  berlaku di iDRG (utama SJP/dokter jadi utama bila daftar kosong); kode tak berlaku dilaporkan, penggantinya di Saran.
+- Tombol "Proses cepat" (bar Langkah 2/3): `KlaimAlur.prosesCepat` = Simpan data & Grouping iDRG → Final iDRG → Import →
+  Grouping INACBG; TIDAK PERNAH final INACBG/final klaim/kirim. Berhenti pada pilihan top-up (dialog lalu lanjut
+  otomatis tanpa grouping ulang), hasil tidak valid, TB tanpa SITB valid, import kosong, atau galat. Konfirmasi awal
+  memuat peringatan penting Rangkuman & Analisa. Uji tiruan 31/31 (sikgitfeb, rollback).
+- Daftar Kerja Klaim iDRG (`KlaimDaftarKerja`, baru): kunjungan ber-SEP per tanggal SEP/pulang, saring rawat/status/
+  cari, kolom SJP, status klaim berwarna (S0–S5, tidak valid, terkirim dari `idrg_klaim_log`/arsip), catatan analisa
+  (di latar). Klik ganda/Enter buka form klaim; setelah ditutup baris diperbarui & pindah ke berikutnya. Hanya baca.
+  Menu: `frmUtama` tombol "Daftar Kerja Klaim iDRG" dibuat di kode (`btnKlaimDaftarKerja()`, bukan initComponents),
+  ditambahkan di 3 blok `inacbg_klaim_baru_manual2` (kategori, semua menu, pencarian) — baris bertanda `// [juli]`.
+- 11 Des 2026 (belum rilis): notifikasi "Encounter SatuSehat belum ada" dimatikan SEMENTARA (`KlaimAlur.finalIdrg` melewati
+  `PESAN_TANPA_ENCOUNTER`; konfirmasi Final klaim tanpa baris Perhatian). Status di panel form tetap tampil.
+- 11 Des 2026 (belum rilis): Daftar Kerja — kirim online dari daftar (hanya user ber-NIK coder):
+  - **Kirim terpilih**: baris boleh dipilih banyak (Ctrl/Shift, Ctrl+A); hanya status "Klaim final · belum terkirim"
+    yang dikirim via `send_claim_individual` satu per satu, berhenti bila KONEKSI/TIMEOUT/KUNCI/HTTP; ringkasan gagal.
+  - **Kirim kolektif**: `send_claim` (manual WS 5.10.7 no. 22; `KlaimJson.sendClaim`, `KlaimAlur.kirimKolektif`), pilih
+    rentang (maks 31 hari), jenis rawat 1/2/3, dasar tanggal pulang/grouping; konfirmasi bahwa SEMUA klaim final di
+    E-Klaim pada rentang itu ikut terkirim. Tabel hasil per SEP (kemkes/bpjs sent/unsent).
+  - Jejak: `idrg_klaim_log` aksi "Kirim online" rincian "OK" (SEP kemkes=sent / individual sukses) → status terkirim
+    di daftar; ringkasan kolektif aksi "Kirim kolektif" (no_sep kosong). Request/response tetap di `idrg_klaim_arsip`.
+    Tanpa SQL baru. Uji pengirim tiruan 10/10 di sikgitfeb (rollback).
+- 11 Des 2026 (belum rilis): tanda koneksi server E-Klaim `KlaimIndikatorServer` (baru) di bar bawah Daftar Kerja (kiri) dan
+  form klaim (sebelum Riwayat): bulatan hijau/merah/abu + teks, cek soket TCP host:port `WSEKLAIM` lewat
+  `ApiINACBG.isServerReachable()` (tanpa kirim data/kunci) tiap 30 dtk selama form terbuka; klik = periksa ulang.
+- Tabel Cari/Saran panel koding (11 Des 2026): lebar kolom mengikuti teks terpanjang dan muncul scroll ke samping bila
+  lebih lebar dari panel (`KlaimPanelKoding.lebarIkutIsi`); tooltip sel tetap menampilkan teks utuh.
+- Kolom saran "Sumber" diganti "Alasan disarankan" berbahasa awam (`KlaimSaran.labelMudah`/`penjelasan`): mis.
+  "Pengganti K01.1 (tidak berlaku di iDRG) ← diagnosa utama dokter" (baris oranye), "SJP dokter (diagnosa utama)",
+  "pernah diklaim 3x (1 tahun terakhir)"; tooltip berisi penjelasan lengkap. Kode keterangan internal tidak berubah.
+- Daftar Kerja: Kirim terpilih memakai kolom centang "Kirim" di depan baris (bukan Ctrl/Shift + klik). Centang hanya
+  muncul/bisa diklik untuk "Klaim final · belum terkirim"; kotak "Centang semua yang siap kirim"; tombol menampilkan
+  jumlah ("Kirim terpilih (n)"). Klik ganda pada kolom centang tidak membuka form. Uji 10/10 (tanpa mengirim).
+- Tarif klaim dari billing (11 Des 2026, dimulai Gemini, dilengkapi Claude): `KlaimMuat.analisaTarifBilling` memetakan
+  SEMUA baris `billing` ke 18 komponen E-Klaim (form lama hanya menghitung item bertag (PNB)/(KSL)/..., padahal di RS kita
+  tak ada tarif bertag → tindakan dokter/perawat tidak terhitung). Urutan: tag eksplisit → status (Operasi/Laborat/
+  Radiologi/Obat/Kamar/Registrasi/Service/Administrasi; Ttl*/Potongan/selisih diabaikan) → kata kunci: rehab, tenaga ahli,
+  darah, penunjang (EKG/Echo…), sewa alat, oksigen=BMHP, prosedur jelas, keperawatan (rawat luka/aff hecting/oleh perawat),
+  konsultasi (konsul/visite/periksa); sisa tindakan dokter = non bedah, sisa paramedis = keperawatan. Obat berakhiran
+  "(ALKES HABIS PAKAI)" = BMHP, "(ALKES NON HABIS PAKAI)"/lensa/stent/implan = Alkes. Dipakai otomatis bila `tarif_data`
+  kosong + tombol "Analisa dari Billing" (konfirmasi bila isian sudah ada). Uji 38/38 kasus + 18/18 kunjungan sikgitfeb.
+- Generate Berkas Klaim dari klaim baru: `KlaimPembuka.bukaBerkasKlaim()` membuka `rekammedis.GenerateBerkasKlaim`
+  (tidak diubah; sama dengan menu klik kanan Kasir/Kamar Inap, hak simpan tetap dari isCek()). Dipakai oleh tombol
+  "Berkas Klaim" + Lainnya > "Generate Berkas Klaim" di form klaim, dan menu klik kanan baris Daftar Kerja
+  (Buka klaim / Generate Berkas Klaim). Tanpa migrasi.
+- Daftar Kerja: tanda pasien meninggal seperti Kasir Ralan (`WarnaKhanza.tandaiMeninggal`: abu-abu + tebal, tooltip sumber),
+  hitungan "Meninggal n" di ringkasan. Sumber: reg_periksa.stts='Meninggal', kamar_inap.stts_pulang='Meninggal', atau
+  pasien_mati.tanggal di rentang kunjungan (tgl SEP s.d. tgl pulang; ralan tanpa tgl pulang = hari SEP). Tanpa migrasi.
+- Daftar Kerja: kolom "Tgl Masuk" (reg_periksa.tgl_registrasi = tgl_masuk yang dikirim ke E-Klaim) sebelum Tgl SEP, dan
+  pilihan filter "Tanggal masuk" (urut tgl+jam registrasi). Indeks kolom tabel bergeser +1. Tanpa migrasi.
+- Analisa dari Billing interaktif: tombol di Langkah 1 kini membuka `KlaimDialogBilling` (modal): daftar item billing satu
+  kunjungan, tiap item diarahkan otomatis ke 1 dari 18 komponen tarif (`KlaimMuat.klasifikasiItemBilling`, tidak diubah) dan
+  bisa diganti lewat combo "Masuk ke komponen" atau diabaikan. Oranye = perkiraan kata kunci, biru = diubah petugas; panel
+  kanan membandingkan hasil dengan isian form. Isian tarif baru terisi setelah "Terapkan ke Tarif" (tersimpan setelah
+  Simpan data klaim). Pilihan koreksi belum disimpan (tidak ada tabel baru). Tanpa migrasi.
+- KlaimDialogBilling dirombak (lebih mudah dipakai): pil warna per komponen (klik sekali / Enter / klik kanan membuka menu
+  pilihan; pilih banyak baris lalu "Pindahkan ke…"), penanda status per baris (otomatis/perlu dicek/diubah/diabaikan),
+  filter Semua/Perlu dicek/Diubah + pencarian, "Setujui tebakan", panel hasil dengan batang proporsional + selisih terhadap
+  isian form, peringatan bila Terapkan masih ada tebakan belum dicek. Tetap hanya-baca & tanpa migrasi.
+- Koding iDRG — kunjungan kontrol (Z09.x), dari analisa data produksi (hanya baca, 3.461 klaim final 2026):
+  rajal dengan surat kontrol BPJS (bridging_sep.noskdp) dikode koder Z09.x sebagai utama pada 98% kasus — Z09.0 bila
+  kunjungan asal (SEP penerbit surat kontrol) ada operasi/prosedur bedah ICD-9-CM 01–86, selain itu Z09.8; tanpa surat
+  kontrol 99% bukan Z09. Diterapkan: `KlaimRepo.kunjunganKontrol/terapkanKontrol` (isian awal Langkah 2: Z09.x utama,
+  dx dokter jadi sekunder), `KlaimSaran` (saran "kunjungan kontrol" paling atas), "Ambil kode dokter" menjadikan Z09.x
+  utama, `KlaimRangkuman` (bagian "Kunjungan" + peringatan utama bukan Z09 / Z09 tanpa sekunder / Z09 tanpa surat
+  kontrol). Akurasi utama isian awal: 84,5% → 96,9% (rajal 70,6% → 97,5%, ranap tetap ±96%). Tanpa migrasi.
+- Tombol "Ambil kode dokter" diganti label menjadi "Ambil kode SJP" (permintaan user 12 Des; perilaku sama).
+- 12 Des — Saran koding iDRG dari indikasi klinis kunjungan ini (diukur di produksi, hanya baca):
+  - BARU `KlaimIndikasi` (21 pasangan istilah penilaian CPPT → ICD-10, tepat 60–94%, ditambang & diverifikasi dari
+    3.512 klaim final). Di `KlaimSaran`: kode SJP yang disebut CPPT diberi "didukung CPPT"; kode CPPT yang belum di SJP
+    tampil sebagai "konfirmasi ke dokter" (tidak ikut "Ambil kode SJP").
+  - Riwayat klaim tidak lagi memunculkan kode baru (yang di luar SJP dipakai koder 3 dari 1.914 = 0,2%); hanya klaim
+    SEBELUM kunjungan ini, sebagai keterangan pada kode yang sudah disarankan.
+  - Urutan saran menurut kaidah koding (`KlaimSaran.urutkanKaidah`): kontrol Z09 → utama dokter → sekunder
+    terdokumentasi → indikasi CPPT → gejala R (bila ada diagnosa pasti) → tidak boleh utama (accpdx N/asterisk/V–Y/Z37).
+- 12 Des — Analisa dari Billing: `KlaimMuat.klasifikasiItemBilling` jasa dokter yang tak dikenal → Konsultasi (dulu
+  Prosedur non bedah; pola tarif_data produksi), registrasi/administrasi/service jadi "perlu dicek". `KlaimDialogBilling`
+  dirombak: label status kata (PASTI/CEK/DIUBAH/DISETUJUI/ABAIKAN), kolom Alasan tebakan, panduan 3 langkah, panel
+  kanan "Di form → Sesudah → Perubahan" tanpa batang, ringkasan total dalam kalimat.
+- 12 Des — Menu Lainnya: "Generate Berkas Klaim" dihapus (dobel dengan tombol Berkas Klaim).
+- 12 Des sore — Analisa dari Billing BELAJAR dari koreksi petugas: BARU `KlaimBelajarBilling` + tabel
+  `idrg_billing_belajar` (migrasi_klaim_belajar_billing_20261212.sql, CREATE IF NOT EXISTS, latin1, tanpa data pasien).
+  Saat "Terapkan ke Tarif" oleh petugas koder, item yang diubah / tebakannya disetujui disimpan (nama tarif + jenis →
+  komponen). Kunjungan berikutnya item itu otomatis memakai koreksi terakhir (label DIINGAT, tidak perlu dicek); juga
+  dipakai `KlaimMuat.analisaTarifBilling` (isian tarif otomatis). Tanpa migrasi → fitur diam. Panel kanan "Perubahan
+  isian tarif" dibuang (permintaan user), total tarif tetap di bar bawah.
+
+## 12 Des 2026 — DlgUser: perbaikan "Copy Hak Akses"
+
+| File | Perubahan |
+|---|---|
+| `src/setting/DlgUser.java` | Blok salin hak akses mode Replace (±1.260 baris `tbUser.getValueAt(barisdicopy,N)`) & Merge diganti method `salinHakAkses(sumber,tujuan,gabung)` — `// [juli]` |
+
+- Akar masalah lama: (1) sumber diingat sebagai NOMOR BARIS; setelah cari user tujuan lewat Key Word tabel dimuat
+  ulang → baris itu jadi user lain (salah sumber) atau tidak ada (galat ditelan diam-diam, tanpa pesan);
+  (2) indeks kolom Replace bergeser: 39 kolom (indeks 1081–1119) salin ke kolom yang salah, 2 kolom
+  (`surat_persetujuan_naik_kelas_rawat_inap`, `surat_penetapan_dpjp`) tidak pernah tersalin; (3) klik kanan tidak memilih
+  baris → yang disalin user yang terpilih sebelumnya; (4) target `WHERE` memakai field `i` yang juga diubah SwingWorker
+  `tampil()`; (5) pesan "berhasil" tetap muncul walau gagal.
+- Sekarang: sumber & tujuan = `id_user`; salin langsung di DB (`update user t join user s ... set t.kol=s.kol`), daftar
+  kolom dari metadata tabel `user` (kolom hak akses baru dari upstream otomatis ikut — TIDAK perlu lagi menambah baris
+  di blok "salin" saat port). Merge = `if(s.kol='true','true',t.kol)`. id_user/password tidak disentuh.
+  Klik kanan ikut memilih baris; hanya klik kiri yang memicu tujuan; dialog menampilkan Dari/Ke. Tanpa migrasi.
+- Catatan: yang disalin hak akses tersimpan di DB (centang di grid yang belum disimpan tidak ikut).
+- Tambahan 12 Des sore: tabel `user` ber-engine **MyISAM** (tanpa transaksi/rollback). Sebelum menyalin, hak akses
+  tujuan dipotret (`bacaHakAkses`); dialog hasil menampilkan jumlah hak akses yang berubah + tombol
+  "Batalkan perubahan" → `kembalikanHakAkses` (update berparameter dari potret). Potret hanya di memori selama dialog.

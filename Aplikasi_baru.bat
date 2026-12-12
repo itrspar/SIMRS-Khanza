@@ -1,5 +1,16 @@
 @echo off
 rem Menjalankan SIMRS versi rilis terbaru.
+rem   rilis_20261212e: = rilis_20261212d + Copy Hak Akses: potret hak akses tujuan + tombol "Batalkan perubahan" (tabel user MyISAM tanpa rollback) (12 Des 2026 14:13), jre25
+rem   rilis_20261212d: = rilis_20261212c + DlgUser Copy Hak Akses: sumber/tujuan dari id_user baris terpilih, pilihan Replace/Merge, salin langsung di database (12 Des 2026 13:45), jre25
+rem   rilis_20261212c: = rilis_20261212b + Analisa Billing belajar dari koreksi koder (KlaimBelajarBilling, tabel idrg_billing_belajar via migrasi_klaim_belajar_billing_20261212.sql), jasa dokter lain = konsultasi, KlaimIndikasi (12 Des 2026 12:36), jre25
+rem   rilis_20261212b: = rilis_20261212 + Analisa dari Billing kini lewat dialog per item (KlaimDialogBilling: periksa/pindahkan komponen, tebakan pasti vs perkiraan, Terapkan ke Tarif) (12 Des 2026 10:35), jre25
+rem   rilis_20261212: = rilis_20261211e + Daftar Kerja: kolom & filter Tgl Masuk, tanda pasien meninggal, menu klik kanan (Buka klaim / Generate Berkas Klaim); form klaim: tombol Berkas Klaim (12 Des 2026 pagi), jre25
+rem   rilis_20261211e: = isi rilis_20261211d (Clean & Build 11:15) + tarif 18 komponen otomatis dari billing (kata kunci, tombol Analisa dari Billing + konfirmasi) (11 Des 2026 siang), jre25. rilis_20261211d dilewati (jar diubah setelah ukuran dicatat).
+rem   rilis_20261211d: = rilis_20261211c + KlaimIDRG & KlaimPanelKoding: detail iDRG (DRG CW/NBR/Total Klaim) + Log grouper, status DC Kemkes vs BPJS (Cek status BPJS), Hapus klaim (delete_claim), shortcut koding (Alt+Atas/Bawah, Spasi/U, +/-) + polish FlatLaf (primary CTA, pill badge, kartu, Lainnya, placeholder & clear button) (11 Des 2026 pagi), jre25
+rem   rilis_20261211c: = rilis_20261211b + Daftar Kerja: kolom centang "Kirim" + "Centang semua yang siap kirim"; panel koding: lebar kolom ikut isi, saran "Alasan disarankan" bahasa awam (11 Des 2026 pagi), jre25
+rem   rilis_20261211b: = rilis_20261211 + Daftar Kerja Klaim: Kirim terpilih & Kirim kolektif (send_claim), tanda koneksi E-Klaim, notifikasi encounter belum ada dimatikan sementara (11 Des 2026 pagi), jre25
+rem   rilis_20261211 : = rilis_20261210c + form klaim iDRG baru: kode dari SJP, Saran, Rangkuman & Analisa, galat E-Klaim, Proses cepat, menu Daftar Kerja Klaim iDRG (akses inacbg_klaim_baru_manual2); tanpa SQL baru (11 Des 2026), jre25
+rem   rilis_20261210c: = rilis_20261210b + form klaim iDRG/INACBG baru (bridging.klaim, aktif lewat idrg_klaim_setting.form_baru_aktif; bawaan form lama) + petunjuk validasi SITB di form lama; WAJIB migrasi_klaim_idrg_baru_20261210.sql (10 Des 2026 sore), jre25
 rem   rilis_20261210b: = rilis_20261210 + label isian "Bea Admin :" di panel Verifikasi Data Penjualan (10 Des 2026 siang), jre25
 rem   rilis_20261210 : = rilis_20261209 + unggah faktur penerimaan (JPG/PNG/PDF), info aturan pakai kosong, ganti depo muat ulang stok, usulan tanda L/H lab + tawaran pelaporan kritis, PPN jual bebas default 0, Bea Admin verifikasi penjualan (10 Des 2026), jre25
 rem   rilis_20261209 : = rilis_20261208b + Antrean MJKN dari Surat Kontrol pasca rawat inap + optimasi query (9 Des 2026), jre25
@@ -35,9 +46,9 @@ rem Shortcut harus "Run: Normal". Bila "Minimized", jendela SIMRS ikut tersembun
 rem shortcut lama diperbaiki otomatis oleh :perbaiki_shortcut.
 cd /d "%~dp0"
 
-set RILIS=rilis_20261210b
+set RILIS=rilis_20261212e
 set JRE=jre25
-set RILIS_LAMA=rilis_20261210
+set RILIS_LAMA=rilis_20261212d
 set RILIS_JRE17=rilis_20261110
 
 rem Memori sama dengan Aplikasi.bat produksi (heap maks 3 GB).

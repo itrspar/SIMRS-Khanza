@@ -12598,13 +12598,8 @@ public class DlgKamarInap extends javax.swing.JDialog {
                 if (Sequel.cariIsi("select no_sep from bridging_sep where no_rawat='"+TNoRwCari.getText()+"'").equals("")) {
                     JOptionPane.showMessageDialog(null,"Maaf, TIDAK ADA NOMOR SEP PASIEN INI !!!!!");
                 } else {
-                    this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-                    INACBGDataIDRG ina=new INACBGDataIDRG(null,false);
-                    ina.setSize(internalFrame1.getWidth(),internalFrame1.getHeight());
-                    ina.setLocationRelativeTo(internalFrame1);
-                    ina.setDiagnosa(TNoRwCari.getText(),TNoRMCari.getText(),TPasienCari.getText());
-                    ina.setVisible(true);
-                    this.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+                    // [juli] form lama/baru dipilih lewat idrg_klaim_setting.form_baru_aktif (bridging.klaim.KlaimPembuka)
+                    bridging.klaim.KlaimPembuka.buka(this,internalFrame1,TNoRwCari.getText(),TNoRMCari.getText(),TPasienCari.getText());
                     
 //                    this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 //                    INACBGData ina=new INACBGData(null,false);

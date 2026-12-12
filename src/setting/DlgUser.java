@@ -51,7 +51,7 @@ public class DlgUser extends javax.swing.JDialog {
     private validasi Valid=new validasi();
     private PreparedStatement ps;
     private ResultSet rs;
-    private String user="",jabatan="",copyhakakses="",userdicopy="";
+    private String user="",jabatan="",copyhakakses="",userdicopy="",namadicopy=""; // [juli] namadicopy
     private int i=0,barisdicopy=-1;
     private boolean ceksukses=false;
     private DlgCariDokter dlgdokter;
@@ -369,6 +369,17 @@ public class DlgUser extends javax.swing.JDialog {
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
         CariKolomHakAkses.pasang(tbUser, panelGlass7, OBJECT_COLUMNS); // [juli] cari/sorot kolom hak akses
         tbUser.getSelectionModel().addListSelectionListener(e -> { if(!e.getValueIsAdjusting()){ try { getData(); } catch (Exception ex) { } } }); // [juli] isian User/Password selalu ikut baris terpilih (panah atas/bawah)
+        tbUser.addMouseListener(new java.awt.event.MouseAdapter(){ // [juli] klik kanan ikut memilih baris di bawah kursor (Copy Hak Akses tidak salah sumber)
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e){
+                if(SwingUtilities.isRightMouseButton(e)){
+                    int baris=tbUser.rowAtPoint(e.getPoint());
+                    if(baris!= -1){
+                        tbUser.setRowSelectionInterval(baris,baris);
+                    }
+                }
+            }
+        });
         
     }
    
@@ -2375,13 +2386,15 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
         }else if(TKd.getText().trim().equals("")){
             JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu data user yang mau dicopy hak aksesnya...!!!");
             tbUser.requestFocus();
+        }else if(tbUser.getSelectedRow()== -1){ // [juli] sumber = id_user baris terpilih (bukan isian TKd yang bisa basi)
+            JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu data user yang mau dicopy hak aksesnya...!!!");
+            tbUser.requestFocus();
         }else{
             copyhakakses="copy";
-            userdicopy=TKd.getText();
-            if(tbUser.getSelectedRow()!= -1){
-                barisdicopy=tbUser.getSelectedRow();
-            }
-            JOptionPane.showMessageDialog(null,"Silahkan pilih user tujuan..!!"); 
+            barisdicopy=tbUser.getSelectedRow();
+            userdicopy=tbUser.getValueAt(barisdicopy,0).toString();
+            namadicopy=tbUser.getValueAt(barisdicopy,1).toString();
+            JOptionPane.showMessageDialog(null,"Sumber hak akses : "+userdicopy+" "+namadicopy+"\nSilahkan klik user tujuan..!!\n(boleh cari dulu lewat kolom Key Word)");
         }
     }//GEN-LAST:event_MnCopyHakAksesActionPerformed
 
@@ -2425,1363 +2438,62 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
             } catch (java.lang.NullPointerException e) {
             }
 
-            if(evt.getClickCount()==1){
-                if(copyhakakses.equals("copy")){
-                    if(userdicopy.equals(TKd.getText())){
-                        JOptionPane.showMessageDialog(null,"Copy hak akses gagal karena user dicopy dan user tujuan yang dipilih sama..!!");
-                        userdicopy="";
-                        copyhakakses="";
-                        barisdicopy=-1;
+            // [juli] Copy hak akses: tujuan diambil dari id_user baris yang diklik (klik kiri saja),
+            // salin dilakukan langsung di database (salinHakAkses), bukan dari nomor baris/indeks kolom tabel.
+            if((evt.getClickCount()==1)&&SwingUtilities.isLeftMouseButton(evt)&&copyhakakses.equals("copy")){
+                int barisTujuan=tbUser.getSelectedRow();
+                if(barisTujuan!= -1){
+                    String sumber=userdicopy,namaSumber=namadicopy;
+                    String tujuan=tbUser.getValueAt(barisTujuan,0).toString();
+                    String namaTujuan=tbUser.getValueAt(barisTujuan,1).toString();
+                    userdicopy="";
+                    namadicopy="";
+                    copyhakakses="";
+                    barisdicopy=-1;
+                    if(sumber.equals(tujuan)){
+                        JOptionPane.showMessageDialog(rootPane,"Copy hak akses gagal karena user dicopy dan user tujuan yang dipilih sama..!!");
                     }else{
-                        int reply = JOptionPane.showConfirmDialog(rootPane,"Eeiiiiiits, udah bener belum data copy hak aksesnya..??","Konfirmasi",JOptionPane.YES_NO_OPTION);
-                        
-                        if (reply == JOptionPane.YES_OPTION) {
-                        try {
-                            i=tbUser.getSelectedRow();
-                            if(i!= -1){
-                                // === Tambahkan pilihan Replace atau Merge ===
-                                Object[] options = {"Replace", "Merge", "Batal"};
-                                int pilihan = JOptionPane.showOptionDialog(
-                                        null,
-                                        "Pilih mode copy hak akses:",
-                                        "Mode Copy Hak Akses",
-                                        JOptionPane.DEFAULT_OPTION,
-                                        JOptionPane.QUESTION_MESSAGE,
-                                        null,
-                                        options,
-                                        options[1] // default Merge
-                                );
-
-                        
-                            if (pilihan == 0) {
-                                    // === MODE REPLACE ===
-                                    i=tbUser.getSelectedRow();
-                                    if(i!= -1){
-                                        Sequel.mengedit("user","id_user=AES_ENCRYPT('"+tbUser.getValueAt(i,0).toString()+"','nur')",
-                                            "id_user=AES_ENCRYPT('"+TKd.getText()+"','nur'),"+
-                                            "password=AES_ENCRYPT('"+TPass.getText()+"','windi'),"+
-                                            "penyakit='"+tbUser.getValueAt(barisdicopy,4).toString()+"', "+
-                                            "obat_penyakit='"+tbUser.getValueAt(barisdicopy,5).toString()+"',"+
-                                            "dokter='"+tbUser.getValueAt(barisdicopy,6).toString()+"',"+
-                                            "jadwal_praktek='"+tbUser.getValueAt(barisdicopy,7).toString()+"',"+
-                                            "petugas='"+tbUser.getValueAt(barisdicopy,8).toString()+"',"+
-                                            "pasien='"+tbUser.getValueAt(barisdicopy,9).toString()+"',"+
-                                            "registrasi='"+tbUser.getValueAt(barisdicopy,10).toString()+"',"+
-                                            "tindakan_ralan='"+tbUser.getValueAt(barisdicopy,11).toString()+"',"+
-                                            "kamar_inap='"+tbUser.getValueAt(barisdicopy,12).toString()+"',"+
-                                            "tindakan_ranap='"+tbUser.getValueAt(barisdicopy,13).toString()+"',"+
-                                            "operasi='"+tbUser.getValueAt(barisdicopy,14).toString()+"',"+
-                                            "rujukan_keluar='"+tbUser.getValueAt(barisdicopy,15).toString()+"',"+
-                                            "rujukan_masuk='"+tbUser.getValueAt(barisdicopy,16).toString()+"',"+
-                                            "beri_obat='"+tbUser.getValueAt(barisdicopy,17).toString()+"',"+
-                                            "resep_pulang='"+tbUser.getValueAt(barisdicopy,18).toString()+"',"+
-                                            "pasien_meninggal='"+tbUser.getValueAt(barisdicopy,19).toString()+"',"+
-                                            "diet_pasien='"+tbUser.getValueAt(barisdicopy,20).toString()+"',"+
-                                            "kelahiran_bayi='"+tbUser.getValueAt(barisdicopy,21).toString()+"',"+
-                                            "periksa_lab='"+tbUser.getValueAt(barisdicopy,22).toString()+"',"+
-                                            "periksa_radiologi='"+tbUser.getValueAt(barisdicopy,23).toString()+"',"+
-                                            "kasir_ralan='"+tbUser.getValueAt(barisdicopy,24).toString()+"',"+
-                                            "deposit_pasien='"+tbUser.getValueAt(barisdicopy,25).toString()+"',"+
-                                            "piutang_pasien='"+tbUser.getValueAt(barisdicopy,26).toString()+"',"+
-                                            "peminjaman_berkas='"+tbUser.getValueAt(barisdicopy,27).toString()+"',"+
-                                            "barcode='"+tbUser.getValueAt(barisdicopy,28).toString()+"',"+
-                                            "presensi_harian='"+tbUser.getValueAt(barisdicopy,29).toString()+"',"+
-                                            "presensi_bulanan='"+tbUser.getValueAt(barisdicopy,30).toString()+"',"+
-                                            "pegawai_admin='"+tbUser.getValueAt(barisdicopy,31).toString()+"',"+
-                                            "pegawai_user='"+tbUser.getValueAt(barisdicopy,32).toString()+"',"+
-                                            "suplier='"+tbUser.getValueAt(barisdicopy,33).toString()+"',"+
-                                            "satuan_barang='"+tbUser.getValueAt(barisdicopy,34).toString()+"',"+
-                                            "konversi_satuan='"+tbUser.getValueAt(barisdicopy,35).toString()+"',"+
-                                            "jenis_barang='"+tbUser.getValueAt(barisdicopy,36).toString()+"',"+
-                                            "obat='"+tbUser.getValueAt(barisdicopy,37).toString()+"',"+
-                                            "stok_opname_obat='"+tbUser.getValueAt(barisdicopy,38).toString()+"',"+
-                                            "stok_obat_pasien='"+tbUser.getValueAt(barisdicopy,39).toString()+"',"+
-                                            "pengadaan_obat='"+tbUser.getValueAt(barisdicopy,40).toString()+"',"+
-                                            "pemesanan_obat='"+tbUser.getValueAt(barisdicopy,41).toString()+"',"+
-                                            "penjualan_obat='"+tbUser.getValueAt(barisdicopy,42).toString()+"',"+
-                                            "piutang_obat='"+tbUser.getValueAt(barisdicopy,43).toString()+"',"+
-                                            "retur_ke_suplier='"+tbUser.getValueAt(barisdicopy,44).toString()+"',"+
-                                            "retur_dari_pembeli='"+tbUser.getValueAt(barisdicopy,45).toString()+"',"+
-                                            "retur_obat_ranap='"+tbUser.getValueAt(barisdicopy,46).toString()+"',"+
-                                            "retur_piutang_pasien='"+tbUser.getValueAt(barisdicopy,47).toString()+"',"+
-                                            "keuntungan_penjualan='"+tbUser.getValueAt(barisdicopy,48).toString()+"',"+
-                                            "keuntungan_beri_obat='"+tbUser.getValueAt(barisdicopy,49).toString()+"',"+
-                                            "sirkulasi_obat='"+tbUser.getValueAt(barisdicopy,50).toString()+"',"+
-                                            "ipsrs_barang='"+tbUser.getValueAt(barisdicopy,51).toString()+"',"+
-                                            "ipsrs_pengadaan_barang='"+tbUser.getValueAt(barisdicopy,52).toString()+"',"+
-                                            "ipsrs_stok_keluar='"+tbUser.getValueAt(barisdicopy,53).toString()+"',"+
-                                            "ipsrs_rekap_pengadaan='"+tbUser.getValueAt(barisdicopy,54).toString()+"',"+
-                                            "ipsrs_rekap_stok_keluar='"+tbUser.getValueAt(barisdicopy,55).toString()+"',"+
-                                            "ipsrs_pengeluaran_harian='"+tbUser.getValueAt(barisdicopy,56).toString()+"',"+
-                                            "inventaris_jenis='"+tbUser.getValueAt(barisdicopy,57).toString()+"',"+
-                                            "inventaris_kategori='"+tbUser.getValueAt(barisdicopy,58).toString()+"',"+
-                                            "inventaris_merk='"+tbUser.getValueAt(barisdicopy,59).toString()+"',"+
-                                            "inventaris_ruang='"+tbUser.getValueAt(barisdicopy,60).toString()+"',"+
-                                            "inventaris_produsen='"+tbUser.getValueAt(barisdicopy,61).toString()+"',"+
-                                            "inventaris_koleksi='"+tbUser.getValueAt(barisdicopy,62).toString()+"',"+
-                                            "inventaris_inventaris='"+tbUser.getValueAt(barisdicopy,63).toString()+"',"+
-                                            "inventaris_sirkulasi='"+tbUser.getValueAt(barisdicopy,64).toString()+"',"+
-                                            "parkir_jenis='"+tbUser.getValueAt(barisdicopy,65).toString()+"',"+
-                                            "parkir_in='"+tbUser.getValueAt(barisdicopy,66).toString()+"',"+
-                                            "parkir_out='"+tbUser.getValueAt(barisdicopy,67).toString()+"',"+
-                                            "parkir_rekap_harian='"+tbUser.getValueAt(barisdicopy,68).toString()+"',"+
-                                            "parkir_rekap_bulanan='"+tbUser.getValueAt(barisdicopy,69).toString()+"',"+
-                                            "informasi_kamar='"+tbUser.getValueAt(barisdicopy,70).toString()+"',"+
-                                            "harian_tindakan_poli='"+tbUser.getValueAt(barisdicopy,71).toString()+"',"+
-                                            "obat_per_poli='"+tbUser.getValueAt(barisdicopy,72).toString()+"',"+
-                                            "obat_per_kamar='"+tbUser.getValueAt(barisdicopy,73).toString()+"',"+
-                                            "obat_per_dokter_ralan='"+tbUser.getValueAt(barisdicopy,74).toString()+"',"+
-                                            "obat_per_dokter_ranap='"+tbUser.getValueAt(barisdicopy,75).toString()+"',"+
-                                            "harian_dokter='"+tbUser.getValueAt(barisdicopy,76).toString()+"',"+
-                                            "bulanan_dokter='"+tbUser.getValueAt(barisdicopy,77).toString()+"',"+
-                                            "harian_paramedis='"+tbUser.getValueAt(barisdicopy,78).toString()+"',"+
-                                            "bulanan_paramedis='"+tbUser.getValueAt(barisdicopy,79).toString()+"',"+
-                                            "pembayaran_ralan='"+tbUser.getValueAt(barisdicopy,80).toString()+"',"+
-                                            "pembayaran_ranap='"+tbUser.getValueAt(barisdicopy,81).toString()+"',"+
-                                            "rekap_pembayaran_ralan='"+tbUser.getValueAt(barisdicopy,82).toString()+"',"+
-                                            "rekap_pembayaran_ranap='"+tbUser.getValueAt(barisdicopy,83).toString()+"',"+
-                                            "tagihan_masuk='"+tbUser.getValueAt(barisdicopy,84).toString()+"',"+
-                                            "tambahan_biaya='"+tbUser.getValueAt(barisdicopy,85).toString()+"',"+
-                                            "potongan_biaya='"+tbUser.getValueAt(barisdicopy,86).toString()+"',"+
-                                            "resep_obat='"+tbUser.getValueAt(barisdicopy,87).toString()+"',"+
-                                            "resume_pasien='"+tbUser.getValueAt(barisdicopy,88).toString()+"',"+
-                                            "penyakit_ralan='"+tbUser.getValueAt(barisdicopy,89).toString()+"',"+
-                                            "penyakit_ranap='"+tbUser.getValueAt(barisdicopy,90).toString()+"',"+
-                                            "kamar='"+tbUser.getValueAt(barisdicopy,91).toString()+"',"+
-                                            "tarif_ralan='"+tbUser.getValueAt(barisdicopy,92).toString()+"',"+
-                                            "tarif_ranap='"+tbUser.getValueAt(barisdicopy,93).toString()+"',"+
-                                            "tarif_lab='"+tbUser.getValueAt(barisdicopy,94).toString()+"',"+
-                                            "tarif_radiologi='"+tbUser.getValueAt(barisdicopy,95).toString()+"',"+
-                                            "tarif_operasi='"+tbUser.getValueAt(barisdicopy,96).toString()+"',"+
-                                            "akun_rekening='"+tbUser.getValueAt(barisdicopy,97).toString()+"',"+
-                                            "rekening_tahun='"+tbUser.getValueAt(barisdicopy,98).toString()+"',"+
-                                            "posting_jurnal='"+tbUser.getValueAt(barisdicopy,99).toString()+"',"+
-                                            "buku_besar='"+tbUser.getValueAt(barisdicopy,100).toString()+"',"+
-                                            "cashflow='"+tbUser.getValueAt(barisdicopy,101).toString()+"',"+
-                                            "keuangan='"+tbUser.getValueAt(barisdicopy,102).toString()+"',"+
-                                            "pengeluaran='"+tbUser.getValueAt(barisdicopy,103).toString()+"',"+
-                                            "setup_pjlab='"+tbUser.getValueAt(barisdicopy,104).toString()+"',"+
-                                            "setup_otolokasi='"+tbUser.getValueAt(barisdicopy,105).toString()+"',"+
-                                            "setup_jam_kamin='"+tbUser.getValueAt(barisdicopy,106).toString()+"',"+
-                                            "setup_embalase='"+tbUser.getValueAt(barisdicopy,107).toString()+"',"+
-                                            "tracer_login='"+tbUser.getValueAt(barisdicopy,108).toString()+"',"+
-                                            "display='"+tbUser.getValueAt(barisdicopy,109).toString()+"',"+
-                                            "set_harga_obat='"+tbUser.getValueAt(barisdicopy,110).toString()+"',"+
-                                            "set_penggunaan_tarif='"+tbUser.getValueAt(barisdicopy,111).toString()+"',"+
-                                            "set_oto_ralan='"+tbUser.getValueAt(barisdicopy,112).toString()+"',"+
-                                            "biaya_harian='"+tbUser.getValueAt(barisdicopy,113).toString()+"',"+
-                                            "biaya_masuk_sekali='"+tbUser.getValueAt(barisdicopy,114).toString()+"',"+
-                                            "set_no_rm='"+tbUser.getValueAt(barisdicopy,115).toString()+"',"+
-                                            "billing_ralan='"+tbUser.getValueAt(barisdicopy,116).toString()+"',"+
-                                            "billing_ranap='"+tbUser.getValueAt(barisdicopy,117).toString()+"',"+
-                                            "jm_ranap_dokter='"+tbUser.getValueAt(barisdicopy,118).toString()+"',"+
-                                            "igd='"+tbUser.getValueAt(barisdicopy,119).toString()+"',"+
-                                            "barcoderalan='"+tbUser.getValueAt(barisdicopy,120).toString()+"',"+
-                                            "barcoderanap='"+tbUser.getValueAt(barisdicopy,121).toString()+"',"+
-                                            "set_harga_obat_ralan='"+tbUser.getValueAt(barisdicopy,122).toString()+"',"+
-                                            "set_harga_obat_ranap='"+tbUser.getValueAt(barisdicopy,123).toString()+"',"+
-                                            "penyakit_pd3i='"+tbUser.getValueAt(barisdicopy,124).toString()+"',"+
-                                            "surveilans_pd3i='"+tbUser.getValueAt(barisdicopy,125).toString()+"',"+
-                                            "surveilans_ralan='"+tbUser.getValueAt(barisdicopy,126).toString()+"',"+
-                                            "diagnosa_pasien='"+tbUser.getValueAt(barisdicopy,127).toString()+"',"+
-                                            "surveilans_ranap='"+tbUser.getValueAt(barisdicopy,128).toString()+"',"+
-                                            "pny_takmenular_ranap='"+tbUser.getValueAt(barisdicopy,129).toString()+"',"+
-                                            "pny_takmenular_ralan='"+tbUser.getValueAt(barisdicopy,130).toString()+"',"+
-                                            "kunjungan_ralan='"+tbUser.getValueAt(barisdicopy,131).toString()+"',"+
-                                            "rl32='"+tbUser.getValueAt(barisdicopy,132).toString()+"',"+
-                                            "rl33='"+tbUser.getValueAt(barisdicopy,133).toString()+"',"+
-                                            "rl37='"+tbUser.getValueAt(barisdicopy,134).toString()+"',"+
-                                            "rl38='"+tbUser.getValueAt(barisdicopy,135).toString()+"',"+
-                                            "harian_tindakan_dokter='"+tbUser.getValueAt(barisdicopy,136).toString()+"',"+
-                                            "sms='"+tbUser.getValueAt(barisdicopy,137).toString()+"',"+
-                                            "sidikjari='"+tbUser.getValueAt(barisdicopy,138).toString()+"',"+
-                                            "jam_masuk='"+tbUser.getValueAt(barisdicopy,139).toString()+"',"+
-                                            "jadwal_pegawai='"+tbUser.getValueAt(barisdicopy,140).toString()+"',"+
-                                            "parkir_barcode='"+tbUser.getValueAt(barisdicopy,141).toString()+"',"+
-                                            "set_nota='"+tbUser.getValueAt(barisdicopy,142).toString()+"',"+
-                                            "dpjp_ranap='"+tbUser.getValueAt(barisdicopy,143).toString()+"',"+
-                                            "mutasi_barang='"+tbUser.getValueAt(barisdicopy,144).toString()+"',"+
-                                            "rl34='"+tbUser.getValueAt(barisdicopy,145).toString()+"',"+
-                                            "rl36='"+tbUser.getValueAt(barisdicopy,146).toString()+"',"+
-                                            "fee_visit_dokter='"+tbUser.getValueAt(barisdicopy,147).toString()+"',"+
-                                            "fee_bacaan_ekg='"+tbUser.getValueAt(barisdicopy,148).toString()+"',"+
-                                            "fee_rujukan_rontgen='"+tbUser.getValueAt(barisdicopy,149).toString()+"',"+
-                                            "fee_rujukan_ranap='"+tbUser.getValueAt(barisdicopy,150).toString()+"',"+
-                                            "fee_ralan='"+tbUser.getValueAt(barisdicopy,151).toString()+"',"+
-                                            "akun_bayar='"+tbUser.getValueAt(barisdicopy,152).toString()+"',"+
-                                            "bayar_pemesanan_obat='"+tbUser.getValueAt(barisdicopy,153).toString()+"',"+
-                                            "obat_per_dokter_peresep='"+tbUser.getValueAt(barisdicopy,154).toString()+"',"+
-                                            "ipsrs_jenis_barang='"+tbUser.getValueAt(barisdicopy,155).toString()+"',"+
-                                            "pemasukan_lain='"+tbUser.getValueAt(barisdicopy,156).toString()+"',"+
-                                            "pengaturan_rekening='"+tbUser.getValueAt(barisdicopy,157).toString()+"',"+
-                                            "closing_kasir='"+tbUser.getValueAt(barisdicopy,158).toString()+"',"+
-                                            "keterlambatan_presensi='"+tbUser.getValueAt(barisdicopy,159).toString()+"',"+
-                                            "set_harga_kamar='"+tbUser.getValueAt(barisdicopy,160).toString()+"',"+
-                                            "rekap_per_shift='"+tbUser.getValueAt(barisdicopy,161).toString()+"',"+
-                                            "bpjs_cek_nik='"+tbUser.getValueAt(barisdicopy,162).toString()+"',"+
-                                            "bpjs_cek_kartu='"+tbUser.getValueAt(barisdicopy,163).toString()+"',"+
-                                            "bpjs_cek_riwayat='"+tbUser.getValueAt(barisdicopy,164).toString()+"',"+
-                                            "obat_per_cara_bayar='"+tbUser.getValueAt(barisdicopy,165).toString()+"',"+
-                                            "kunjungan_ranap='"+tbUser.getValueAt(barisdicopy,166).toString()+"',"+
-                                            "bayar_piutang='"+tbUser.getValueAt(barisdicopy,167).toString()+"',"+
-                                            "payment_point='"+tbUser.getValueAt(barisdicopy,168).toString()+"',"+
-                                            "bpjs_cek_nomor_rujukan='"+tbUser.getValueAt(barisdicopy,169).toString()+"',"+
-                                            "icd9='"+tbUser.getValueAt(barisdicopy,170).toString()+"',"+
-                                            "darurat_stok='"+tbUser.getValueAt(barisdicopy,171).toString()+"',"+
-                                            "retensi_rm='"+tbUser.getValueAt(barisdicopy,172).toString()+"',"+
-                                            "temporary_presensi='"+tbUser.getValueAt(barisdicopy,173).toString()+"',"+
-                                            "jurnal_harian='"+tbUser.getValueAt(barisdicopy,174).toString()+"',"+
-                                            "sirkulasi_obat2='"+tbUser.getValueAt(barisdicopy,175).toString()+"',"+
-                                            "edit_registrasi='"+tbUser.getValueAt(barisdicopy,176).toString()+"',"+
-                                            "bpjs_referensi_diagnosa='"+tbUser.getValueAt(barisdicopy,177).toString()+"',"+
-                                            "bpjs_referensi_poli='"+tbUser.getValueAt(barisdicopy,178).toString()+"',"+
-                                            "industrifarmasi='"+tbUser.getValueAt(barisdicopy,179).toString()+"',"+
-                                            "harian_js='"+tbUser.getValueAt(barisdicopy,180).toString()+"',"+
-                                            "bulanan_js='"+tbUser.getValueAt(barisdicopy,181).toString()+"',"+
-                                            "harian_paket_bhp='"+tbUser.getValueAt(barisdicopy,182).toString()+"',"+
-                                            "bulanan_paket_bhp='"+tbUser.getValueAt(barisdicopy,183).toString()+"',"+
-                                            "piutang_pasien2='"+tbUser.getValueAt(barisdicopy,184).toString()+"',"+
-                                            "bpjs_referensi_faskes='"+tbUser.getValueAt(barisdicopy,185).toString()+"',"+
-                                            "bpjs_sep='"+tbUser.getValueAt(barisdicopy,186).toString()+"',"+
-                                            "pengambilan_utd='"+tbUser.getValueAt(barisdicopy,187).toString()+"',"+
-                                            "tarif_utd='"+tbUser.getValueAt(barisdicopy,188).toString()+"',"+
-                                            "pengambilan_utd2='"+tbUser.getValueAt(barisdicopy,189).toString()+"',"+
-                                            "utd_medis_rusak='"+tbUser.getValueAt(barisdicopy,190).toString()+"',"+
-                                            "pengambilan_penunjang_utd='"+tbUser.getValueAt(barisdicopy,191).toString()+"',"+
-                                            "pengambilan_penunjang_utd2='"+tbUser.getValueAt(barisdicopy,192).toString()+"',"+
-                                            "utd_penunjang_rusak='"+tbUser.getValueAt(barisdicopy,193).toString()+"',"+
-                                            "suplier_penunjang='"+tbUser.getValueAt(barisdicopy,194).toString()+"',"+
-                                            "utd_donor='"+tbUser.getValueAt(barisdicopy,195).toString()+"',"+
-                                            "bpjs_monitoring_klaim='"+tbUser.getValueAt(barisdicopy,196).toString()+"',"+
-                                            "utd_cekal_darah='"+tbUser.getValueAt(barisdicopy,197).toString()+"',"+
-                                            "utd_komponen_darah='"+tbUser.getValueAt(barisdicopy,198).toString()+"',"+
-                                            "utd_stok_darah='"+tbUser.getValueAt(barisdicopy,199).toString()+"',"+
-                                            "utd_pemisahan_darah='"+tbUser.getValueAt(barisdicopy,200).toString()+"',"+
-                                            "harian_kamar='"+tbUser.getValueAt(barisdicopy,201).toString()+"',"+
-                                            "rincian_piutang_pasien='"+tbUser.getValueAt(barisdicopy,202).toString()+"',"+
-                                            "keuntungan_beri_obat_nonpiutang='"+tbUser.getValueAt(barisdicopy,203).toString()+"',"+
-                                            "reklasifikasi_ralan='"+tbUser.getValueAt(barisdicopy,204).toString()+"',"+
-                                            "reklasifikasi_ranap='"+tbUser.getValueAt(barisdicopy,205).toString()+"',"+
-                                            "utd_penyerahan_darah='"+tbUser.getValueAt(barisdicopy,206).toString()+"',"+
-                                            "hutang_obat='"+tbUser.getValueAt(barisdicopy,207).toString()+"',"+
-                                            "riwayat_obat_alkes_bhp='"+tbUser.getValueAt(barisdicopy,208).toString()+"',"+
-                                            "sensus_harian_poli='"+tbUser.getValueAt(barisdicopy,209).toString()+"',"+
-                                            "rl4a='"+tbUser.getValueAt(barisdicopy,210).toString()+"',"+
-                                            "aplicare_referensi_kamar='"+tbUser.getValueAt(barisdicopy,211).toString()+"',"+
-                                            "aplicare_ketersediaan_kamar='"+tbUser.getValueAt(barisdicopy,212).toString()+"',"+
-                                            "inacbg_klaim_baru_otomatis='"+tbUser.getValueAt(barisdicopy,213).toString()+"',"+
-                                            "inacbg_klaim_baru_manual='"+tbUser.getValueAt(barisdicopy,214).toString()+"',"+
-                                            "inacbg_coder_nik='"+tbUser.getValueAt(barisdicopy,215).toString()+"',"+
-                                            "mutasi_berkas='"+tbUser.getValueAt(barisdicopy,216).toString()+"',"+
-                                            "akun_piutang='"+tbUser.getValueAt(barisdicopy,217).toString()+"',"+
-                                            "harian_kso='"+tbUser.getValueAt(barisdicopy,218).toString()+"',"+
-                                            "bulanan_kso='"+tbUser.getValueAt(barisdicopy,219).toString()+"',"+
-                                            "harian_menejemen='"+tbUser.getValueAt(barisdicopy,220).toString()+"',"+
-                                            "bulanan_menejemen='"+tbUser.getValueAt(barisdicopy,221).toString()+"',"+
-                                            "inhealth_cek_eligibilitas='"+tbUser.getValueAt(barisdicopy,222).toString()+"',"+
-                                            "inhealth_referensi_jenpel_ruang_rawat='"+tbUser.getValueAt(barisdicopy,223).toString()+"',"+
-                                            "inhealth_referensi_poli='"+tbUser.getValueAt(barisdicopy,224).toString()+"',"+
-                                            "inhealth_referensi_faskes='"+tbUser.getValueAt(barisdicopy,225).toString()+"',"+
-                                            "inhealth_sjp='"+tbUser.getValueAt(barisdicopy,226).toString()+"',"+
-                                            "piutang_ralan='"+tbUser.getValueAt(barisdicopy,227).toString()+"',"+
-                                            "piutang_ranap='"+tbUser.getValueAt(barisdicopy,228).toString()+"',"+
-                                            "detail_piutang_penjab='"+tbUser.getValueAt(barisdicopy,229).toString()+"',"+
-                                            "lama_pelayanan_ralan='"+tbUser.getValueAt(barisdicopy,230).toString()+"',"+
-                                            "catatan_pasien='"+tbUser.getValueAt(barisdicopy,231).toString()+"',"+
-                                            "rl4b='"+tbUser.getValueAt(barisdicopy,232).toString()+"',"+
-                                            "rl4asebab='"+tbUser.getValueAt(barisdicopy,233).toString()+"',"+
-                                            "rl4bsebab='"+tbUser.getValueAt(barisdicopy,234).toString()+"',"+
-                                            "data_HAIs='"+tbUser.getValueAt(barisdicopy,235).toString()+"',"+
-                                            "harian_HAIs='"+tbUser.getValueAt(barisdicopy,236).toString()+"',"+
-                                            "bulanan_HAIs='"+tbUser.getValueAt(barisdicopy,237).toString()+"',"+
-                                            "hitung_bor='"+tbUser.getValueAt(barisdicopy,238).toString()+"',"+
-                                            "perusahaan_pasien='"+tbUser.getValueAt(barisdicopy,239).toString()+"',"+
-                                            "resep_dokter='"+tbUser.getValueAt(barisdicopy,240).toString()+"',"+
-                                            "lama_pelayanan_apotek='"+tbUser.getValueAt(barisdicopy,241).toString()+"',"+
-                                            "hitung_alos='"+tbUser.getValueAt(barisdicopy,242).toString()+"',"+
-                                            "detail_tindakan='"+tbUser.getValueAt(barisdicopy,243).toString()+"',"+
-                                            "rujukan_poli_internal='"+tbUser.getValueAt(barisdicopy,244).toString()+"',"+
-                                            "rekap_poli_anak='"+tbUser.getValueAt(barisdicopy,245).toString()+"',"+
-                                            "grafik_kunjungan_poli='"+tbUser.getValueAt(barisdicopy,246).toString()+"',"+
-                                            "grafik_kunjungan_perdokter='"+tbUser.getValueAt(barisdicopy,247).toString()+"',"+
-                                            "grafik_kunjungan_perpekerjaan='"+tbUser.getValueAt(barisdicopy,248).toString()+"',"+
-                                            "grafik_kunjungan_perpendidikan='"+tbUser.getValueAt(barisdicopy,249).toString()+"',"+
-                                            "grafik_kunjungan_pertahun='"+tbUser.getValueAt(barisdicopy,250).toString()+"',"+
-                                            "berkas_digital_perawatan='"+tbUser.getValueAt(barisdicopy,251).toString()+"',"+
-                                            "penyakit_menular_ranap='"+tbUser.getValueAt(barisdicopy,252).toString()+"',"+
-                                            "penyakit_menular_ralan='"+tbUser.getValueAt(barisdicopy,253).toString()+"',"+
-                                            "grafik_kunjungan_perbulan='"+tbUser.getValueAt(barisdicopy,254).toString()+"',"+
-                                            "grafik_kunjungan_pertanggal='"+tbUser.getValueAt(barisdicopy,255).toString()+"',"+
-                                            "grafik_kunjungan_demografi='"+tbUser.getValueAt(barisdicopy,256).toString()+"',"+
-                                            "grafik_kunjungan_statusdaftartahun='"+tbUser.getValueAt(barisdicopy,257).toString()+"',"+
-                                            "grafik_kunjungan_statusdaftartahun2='"+tbUser.getValueAt(barisdicopy,258).toString()+"',"+
-                                            "grafik_kunjungan_statusdaftarbulan='"+tbUser.getValueAt(barisdicopy,259).toString()+"',"+
-                                            "grafik_kunjungan_statusdaftarbulan2='"+tbUser.getValueAt(barisdicopy,260).toString()+"',"+
-                                            "grafik_kunjungan_statusdaftartanggal='"+tbUser.getValueAt(barisdicopy,261).toString()+"',"+
-                                            "grafik_kunjungan_statusdaftartanggal2='"+tbUser.getValueAt(barisdicopy,262).toString()+"',"+
-                                            "grafik_kunjungan_statusbataltahun='"+tbUser.getValueAt(barisdicopy,263).toString()+"',"+
-                                            "grafik_kunjungan_statusbatalbulan='"+tbUser.getValueAt(barisdicopy,264).toString()+"',"+
-                                            "pcare_cek_penyakit='"+tbUser.getValueAt(barisdicopy,265).toString()+"',"+
-                                            "grafik_kunjungan_statusbataltanggal='"+tbUser.getValueAt(barisdicopy,266).toString()+"',"+
-                                            "kategori_barang='"+tbUser.getValueAt(barisdicopy,267).toString()+"',"+
-                                            "golongan_barang='"+tbUser.getValueAt(barisdicopy,268).toString()+"',"+
-                                            "pemberian_obat_pertanggal='"+tbUser.getValueAt(barisdicopy,269).toString()+"',"+
-                                            "penjualan_obat_pertanggal='"+tbUser.getValueAt(barisdicopy,270).toString()+"',"+
-                                            "pcare_cek_kesadaran='"+tbUser.getValueAt(barisdicopy,271).toString()+"',"+
-                                            "pembatalan_periksa_dokter='"+tbUser.getValueAt(barisdicopy,272).toString()+"',"+
-                                            "pembayaran_per_unit='"+tbUser.getValueAt(barisdicopy,273).toString()+"',"+
-                                            "rekap_pembayaran_per_unit='"+tbUser.getValueAt(barisdicopy,274).toString()+"',"+
-                                            "grafik_kunjungan_percarabayar='"+tbUser.getValueAt(barisdicopy,275).toString()+"',"+
-                                            "ipsrs_pengadaan_pertanggal='"+tbUser.getValueAt(barisdicopy,276).toString()+"',"+
-                                            "ipsrs_stokkeluar_pertanggal='"+tbUser.getValueAt(barisdicopy,277).toString()+"',"+
-                                            "grafik_kunjungan_ranaptahun='"+tbUser.getValueAt(barisdicopy,278).toString()+"',"+
-                                            "pcare_cek_rujukan='"+tbUser.getValueAt(barisdicopy,279).toString()+"',"+
-                                            "grafik_lab_ralantahun='"+tbUser.getValueAt(barisdicopy,280).toString()+"',"+
-                                            "grafik_rad_ralantahun='"+tbUser.getValueAt(barisdicopy,281).toString()+"',"+
-                                            "cek_entry_ralan='"+tbUser.getValueAt(barisdicopy,282).toString()+"',"+
-                                            "inacbg_klaim_baru_manual2='"+tbUser.getValueAt(barisdicopy,283).toString()+"',"+
-                                            "permintaan_medis='"+tbUser.getValueAt(barisdicopy,284).toString()+"',"+
-                                            "rekap_permintaan_medis='"+tbUser.getValueAt(barisdicopy,285).toString()+"',"+
-                                            "surat_pemesanan_medis='"+tbUser.getValueAt(barisdicopy,286).toString()+"',"+
-                                            "permintaan_non_medis='"+tbUser.getValueAt(barisdicopy,287).toString()+"',"+
-                                            "rekap_permintaan_non_medis='"+tbUser.getValueAt(barisdicopy,288).toString()+"',"+
-                                            "surat_pemesanan_non_medis='"+tbUser.getValueAt(barisdicopy,289).toString()+"',"+
-                                            "grafik_per_perujuk='"+tbUser.getValueAt(barisdicopy,290).toString()+"',"+
-                                            "bpjs_cek_prosedur='"+tbUser.getValueAt(barisdicopy,291).toString()+"',"+
-                                            "bpjs_cek_kelas_rawat='"+tbUser.getValueAt(barisdicopy,292).toString()+"',"+
-                                            "bpjs_cek_dokter='"+tbUser.getValueAt(barisdicopy,293).toString()+"',"+
-                                            "bpjs_cek_spesialistik='"+tbUser.getValueAt(barisdicopy,294).toString()+"',"+
-                                            "bpjs_cek_ruangrawat='"+tbUser.getValueAt(barisdicopy,295).toString()+"',"+
-                                            "bpjs_cek_carakeluar='"+tbUser.getValueAt(barisdicopy,296).toString()+"',"+
-                                            "bpjs_cek_pasca_pulang='"+tbUser.getValueAt(barisdicopy,297).toString()+"',"+
-                                            "detail_tindakan_okvk='"+tbUser.getValueAt(barisdicopy,298).toString()+"',"+
-                                            "billing_parsial='"+tbUser.getValueAt(barisdicopy,299).toString()+"',"+
-                                            "bpjs_cek_nomor_rujukan_rs='"+tbUser.getValueAt(barisdicopy,300).toString()+"',"+
-                                            "bpjs_cek_rujukan_kartu_pcare='"+tbUser.getValueAt(barisdicopy,301).toString()+"',"+
-                                            "bpjs_cek_rujukan_kartu_rs='"+tbUser.getValueAt(barisdicopy,302).toString()+"',"+
-                                            "akses_depo_obat='"+tbUser.getValueAt(barisdicopy,303).toString()+"',"+
-                                            "bpjs_rujukan_keluar='"+tbUser.getValueAt(barisdicopy,304).toString()+"',"+
-                                            "grafik_lab_ralanbulan='"+tbUser.getValueAt(barisdicopy,305).toString()+"',"+
-                                            "pengeluaran_stok_apotek='"+tbUser.getValueAt(barisdicopy,306).toString()+"',"+
-                                            "grafik_rad_ralanbulan='"+tbUser.getValueAt(barisdicopy,307).toString()+"',"+
-                                            "detailjmdokter2='"+tbUser.getValueAt(barisdicopy,308).toString()+"',"+
-                                            "pengaduan_pasien='"+tbUser.getValueAt(barisdicopy,309).toString()+"',"+
-                                            "grafik_lab_ralanhari='"+tbUser.getValueAt(barisdicopy,310).toString()+"',"+
-                                            "grafik_rad_ralanhari='"+tbUser.getValueAt(barisdicopy,311).toString()+"',"+
-                                            "sensus_harian_ralan='"+tbUser.getValueAt(barisdicopy,312).toString()+"',"+
-                                            "metode_racik='"+tbUser.getValueAt(barisdicopy,313).toString()+"',"+
-                                            "pembayaran_akun_bayar='"+tbUser.getValueAt(barisdicopy,314).toString()+"',"+
-                                            "pengguna_obat_resep='"+tbUser.getValueAt(barisdicopy,315).toString()+"',"+
-                                            "rekap_pemesanan='"+tbUser.getValueAt(barisdicopy,316).toString()+"',"+
-                                            "master_berkas_pegawai='"+tbUser.getValueAt(barisdicopy,317).toString()+"',"+
-                                            "berkas_kepegawaian='"+tbUser.getValueAt(barisdicopy,318).toString()+"',"+
-                                            "riwayat_jabatan='"+tbUser.getValueAt(barisdicopy,319).toString()+"',"+
-                                            "riwayat_pendidikan='"+tbUser.getValueAt(barisdicopy,320).toString()+"',"+
-                                            "riwayat_naik_gaji='"+tbUser.getValueAt(barisdicopy,321).toString()+"',"+
-                                            "kegiatan_ilmiah='"+tbUser.getValueAt(barisdicopy,322).toString()+"',"+
-                                            "riwayat_penghargaan='"+tbUser.getValueAt(barisdicopy,323).toString()+"',"+
-                                            "riwayat_penelitian='"+tbUser.getValueAt(barisdicopy,324).toString()+"',"+
-                                            "penerimaan_non_medis='"+tbUser.getValueAt(barisdicopy,325).toString()+"',"+
-                                            "bayar_pesan_non_medis='"+tbUser.getValueAt(barisdicopy,326).toString()+"',"+
-                                            "hutang_barang_non_medis='"+tbUser.getValueAt(barisdicopy,327).toString()+"',"+
-                                            "rekap_pemesanan_non_medis='"+tbUser.getValueAt(barisdicopy,328).toString()+"',"+
-                                            "insiden_keselamatan='"+tbUser.getValueAt(barisdicopy,329).toString()+"',"+
-                                            "insiden_keselamatan_pasien='"+tbUser.getValueAt(barisdicopy,330).toString()+"',"+
-                                            "grafik_ikp_pertahun='"+tbUser.getValueAt(barisdicopy,331).toString()+"',"+
-                                            "grafik_ikp_perbulan='"+tbUser.getValueAt(barisdicopy,332).toString()+"',"+
-                                            "grafik_ikp_pertanggal='"+tbUser.getValueAt(barisdicopy,333).toString()+"',"+
-                                            "riwayat_data_batch='"+tbUser.getValueAt(barisdicopy,334).toString()+"',"+
-                                            "grafik_ikp_jenis='"+tbUser.getValueAt(barisdicopy,335).toString()+"',"+
-                                            "grafik_ikp_dampak='"+tbUser.getValueAt(barisdicopy,336).toString()+"',"+
-                                            "piutang_akun_piutang='"+tbUser.getValueAt(barisdicopy,337).toString()+"',"+
-                                            "grafik_kunjungan_per_agama='"+tbUser.getValueAt(barisdicopy,338).toString()+"',"+
-                                            "grafik_kunjungan_per_umur='"+tbUser.getValueAt(barisdicopy,339).toString()+"',"+
-                                            "suku_bangsa='"+tbUser.getValueAt(barisdicopy,340).toString()+"',"+
-                                            "bahasa_pasien='"+tbUser.getValueAt(barisdicopy,341).toString()+"',"+
-                                            "golongan_tni='"+tbUser.getValueAt(barisdicopy,342).toString()+"',"+
-                                            "satuan_tni='"+tbUser.getValueAt(barisdicopy,343).toString()+"',"+
-                                            "jabatan_tni='"+tbUser.getValueAt(barisdicopy,344).toString()+"',"+
-                                            "pangkat_tni='"+tbUser.getValueAt(barisdicopy,345).toString()+"',"+
-                                            "golongan_polri='"+tbUser.getValueAt(barisdicopy,346).toString()+"',"+
-                                            "satuan_polri='"+tbUser.getValueAt(barisdicopy,347).toString()+"',"+
-                                            "jabatan_polri='"+tbUser.getValueAt(barisdicopy,348).toString()+"',"+
-                                            "pangkat_polri='"+tbUser.getValueAt(barisdicopy,349).toString()+"',"+
-                                            "cacat_fisik='"+tbUser.getValueAt(barisdicopy,350).toString()+"',"+
-                                            "grafik_kunjungan_suku='"+tbUser.getValueAt(barisdicopy,351).toString()+"',"+
-                                            "grafik_kunjungan_bahasa='"+tbUser.getValueAt(barisdicopy,352).toString()+"',"+
-                                            "booking_operasi='"+tbUser.getValueAt(barisdicopy,353).toString()+"',"+
-                                            "mapping_poli_bpjs='"+tbUser.getValueAt(barisdicopy,354).toString()+"',"+
-                                            "grafik_kunjungan_per_cacat='"+tbUser.getValueAt(barisdicopy,355).toString()+"',"+
-                                            "barang_cssd='"+tbUser.getValueAt(barisdicopy,356).toString()+"',"+
-                                            "skdp_bpjs='"+tbUser.getValueAt(barisdicopy,357).toString()+"',"+
-                                            "booking_registrasi='"+tbUser.getValueAt(barisdicopy,358).toString()+"',"+
-                                            "bpjs_cek_propinsi='"+tbUser.getValueAt(barisdicopy,359).toString()+"',"+
-                                            "bpjs_cek_kabupaten='"+tbUser.getValueAt(barisdicopy,360).toString()+"',"+
-                                            "bpjs_cek_kecamatan='"+tbUser.getValueAt(barisdicopy,361).toString()+"',"+
-                                            "bpjs_cek_dokterdpjp='"+tbUser.getValueAt(barisdicopy,362).toString()+"',"+
-                                            "bpjs_cek_riwayat_rujukanrs='"+tbUser.getValueAt(barisdicopy,363).toString()+"',"+
-                                            "bpjs_cek_tanggal_rujukan='"+tbUser.getValueAt(barisdicopy,364).toString()+"',"+
-                                            "permintaan_lab='"+tbUser.getValueAt(barisdicopy,365).toString()+"',"+
-                                            "permintaan_radiologi='"+tbUser.getValueAt(barisdicopy,366).toString()+"',"+
-                                            "surat_indeks='"+tbUser.getValueAt(barisdicopy,367).toString()+"',"+
-                                            "surat_map='"+tbUser.getValueAt(barisdicopy,368).toString()+"',"+
-                                            "surat_almari='"+tbUser.getValueAt(barisdicopy,369).toString()+"',"+
-                                            "surat_rak='"+tbUser.getValueAt(barisdicopy,370).toString()+"',"+
-                                            "surat_ruang='"+tbUser.getValueAt(barisdicopy,371).toString()+"',"+
-                                            "surat_klasifikasi='"+tbUser.getValueAt(barisdicopy,372).toString()+"',"+
-                                            "surat_status='"+tbUser.getValueAt(barisdicopy,373).toString()+"',"+
-                                            "surat_sifat='"+tbUser.getValueAt(barisdicopy,374).toString()+"',"+
-                                            "surat_balas='"+tbUser.getValueAt(barisdicopy,375).toString()+"',"+
-                                            "surat_masuk='"+tbUser.getValueAt(barisdicopy,376).toString()+"',"+
-                                            "pcare_cek_dokter='"+tbUser.getValueAt(barisdicopy,377).toString()+"',"+
-                                            "pcare_cek_poli='"+tbUser.getValueAt(barisdicopy,378).toString()+"',"+
-                                            "pcare_cek_provider='"+tbUser.getValueAt(barisdicopy,379).toString()+"',"+
-                                            "pcare_cek_statuspulang='"+tbUser.getValueAt(barisdicopy,380).toString()+"',"+
-                                            "pcare_cek_spesialis='"+tbUser.getValueAt(barisdicopy,381).toString()+"',"+
-                                            "pcare_cek_subspesialis='"+tbUser.getValueAt(barisdicopy,382).toString()+"',"+
-                                            "pcare_cek_sarana='"+tbUser.getValueAt(barisdicopy,383).toString()+"',"+
-                                            "pcare_cek_khusus='"+tbUser.getValueAt(barisdicopy,384).toString()+"',"+
-                                            "pcare_cek_obat='"+tbUser.getValueAt(barisdicopy,385).toString()+"',"+
-                                            "pcare_cek_tindakan='"+tbUser.getValueAt(barisdicopy,386).toString()+"',"+
-                                            "pcare_cek_faskessubspesialis='"+tbUser.getValueAt(barisdicopy,387).toString()+"',"+
-                                            "pcare_cek_faskesalihrawat='"+tbUser.getValueAt(barisdicopy,388).toString()+"',"+
-                                            "pcare_cek_faskesthalasemia='"+tbUser.getValueAt(barisdicopy,389).toString()+"',"+
-                                            "pcare_mapping_obat='"+tbUser.getValueAt(barisdicopy,390).toString()+"',"+
-                                            "pcare_mapping_tindakan='"+tbUser.getValueAt(barisdicopy,391).toString()+"',"+
-                                            "pcare_club_prolanis='"+tbUser.getValueAt(barisdicopy,392).toString()+"',"+
-                                            "pcare_mapping_poli='"+tbUser.getValueAt(barisdicopy,393).toString()+"',"+
-                                            "pcare_kegiatan_kelompok='"+tbUser.getValueAt(barisdicopy,394).toString()+"',"+
-                                            "pcare_mapping_tindakan_ranap='"+tbUser.getValueAt(barisdicopy,395).toString()+"',"+
-                                            "pcare_peserta_kegiatan_kelompok='"+tbUser.getValueAt(barisdicopy,396).toString()+"',"+
-                                            "sirkulasi_obat3='"+tbUser.getValueAt(barisdicopy,397).toString()+"',"+
-                                            "bridging_pcare_daftar='"+tbUser.getValueAt(barisdicopy,398).toString()+"',"+
-                                            "pcare_mapping_dokter='"+tbUser.getValueAt(barisdicopy,399).toString()+"',"+
-                                            "ranap_per_ruang='"+tbUser.getValueAt(barisdicopy,400).toString()+"',"+
-                                            "penyakit_ranap_cara_bayar='"+tbUser.getValueAt(barisdicopy,401).toString()+"',"+
-                                            "anggota_militer_dirawat='"+tbUser.getValueAt(barisdicopy,402).toString()+"',"+
-                                            "set_input_parsial='"+tbUser.getValueAt(barisdicopy,403).toString()+"',"+
-                                            "lama_pelayanan_radiologi='"+tbUser.getValueAt(barisdicopy,404).toString()+"',"+
-                                            "lama_pelayanan_lab='"+tbUser.getValueAt(barisdicopy,405).toString()+"',"+
-                                            "bpjs_cek_sep='"+tbUser.getValueAt(barisdicopy,406).toString()+"',"+
-                                            "catatan_perawatan='"+tbUser.getValueAt(barisdicopy,407).toString()+"',"+
-                                            "surat_keluar='"+tbUser.getValueAt(barisdicopy,408).toString()+"',"+
-                                            "kegiatan_farmasi='"+tbUser.getValueAt(barisdicopy,409).toString()+"',"+
-                                            "stok_opname_logistik='"+tbUser.getValueAt(barisdicopy,410).toString()+"',"+
-                                            "sirkulasi_non_medis='"+tbUser.getValueAt(barisdicopy,411).toString()+"',"+
-                                            "rekap_lab_pertahun='"+tbUser.getValueAt(barisdicopy,412).toString()+"',"+
-                                            "perujuk_lab_pertahun='"+tbUser.getValueAt(barisdicopy,413).toString()+"',"+
-                                            "rekap_radiologi_pertahun='"+tbUser.getValueAt(barisdicopy,414).toString()+"',"+
-                                            "perujuk_radiologi_pertahun='"+tbUser.getValueAt(barisdicopy,415).toString()+"',"+
-                                            "jumlah_porsi_diet='"+tbUser.getValueAt(barisdicopy,416).toString()+"',"+
-                                            "jumlah_macam_diet='"+tbUser.getValueAt(barisdicopy,417).toString()+"',"+
-                                            "payment_point2='"+tbUser.getValueAt(barisdicopy,418).toString()+"',"+
-                                            "pembayaran_akun_bayar2='"+tbUser.getValueAt(barisdicopy,419).toString()+"',"+
-                                            "hapus_nota_salah='"+tbUser.getValueAt(barisdicopy,420).toString()+"',"+
-                                            "pengkajian_askep='"+tbUser.getValueAt(barisdicopy,421).toString()+"',"+
-                                            "hais_perbangsal='"+tbUser.getValueAt(barisdicopy,422).toString()+"',"+
-                                            "ppn_obat='"+tbUser.getValueAt(barisdicopy,423).toString()+"',"+
-                                            "saldo_akun_perbulan='"+tbUser.getValueAt(barisdicopy,424).toString()+"',"+
-                                            "display_apotek='"+tbUser.getValueAt(barisdicopy,425).toString()+"',"+
-                                            "sisrute_referensi_faskes='"+tbUser.getValueAt(barisdicopy,426).toString()+"',"+
-                                            "sisrute_referensi_alasanrujuk='"+tbUser.getValueAt(barisdicopy,427).toString()+"',"+
-                                            "sisrute_referensi_diagnosa='"+tbUser.getValueAt(barisdicopy,428).toString()+"',"+
-                                            "sisrute_rujukan_masuk='"+tbUser.getValueAt(barisdicopy,429).toString()+"',"+
-                                            "sisrute_rujukan_keluar='"+tbUser.getValueAt(barisdicopy,430).toString()+"',"+
-                                            "bpjs_cek_skdp='"+tbUser.getValueAt(barisdicopy,431).toString()+"',"+
-                                            "data_batch='"+tbUser.getValueAt(barisdicopy,432).toString()+"',"+
-                                            "kunjungan_permintaan_lab='"+tbUser.getValueAt(barisdicopy,433).toString()+"',"+
-                                            "kunjungan_permintaan_lab2='"+tbUser.getValueAt(barisdicopy,434).toString()+"',"+
-                                            "kunjungan_permintaan_radiologi='"+tbUser.getValueAt(barisdicopy,435).toString()+"',"+
-                                            "kunjungan_permintaan_radiologi2='"+tbUser.getValueAt(barisdicopy,436).toString()+"',"+
-                                            "pcare_pemberian_obat='"+tbUser.getValueAt(barisdicopy,437).toString()+"',"+
-                                            "pcare_pemberian_tindakan='"+tbUser.getValueAt(barisdicopy,438).toString()+"',"+
-                                            "pembayaran_akun_bayar3='"+tbUser.getValueAt(barisdicopy,439).toString()+"',"+
-                                            "password_asuransi='"+tbUser.getValueAt(barisdicopy,440).toString()+"',"+
-                                            "kemenkes_sitt='"+tbUser.getValueAt(barisdicopy,441).toString()+"',"+
-                                            "siranap_ketersediaan_kamar='"+tbUser.getValueAt(barisdicopy,442).toString()+"',"+
-                                            "grafik_tb_periodelaporan='"+tbUser.getValueAt(barisdicopy,443).toString()+"',"+
-                                            "grafik_tb_rujukan='"+tbUser.getValueAt(barisdicopy,444).toString()+"',"+
-                                            "grafik_tb_riwayat='"+tbUser.getValueAt(barisdicopy,445).toString()+"',"+
-                                            "grafik_tb_tipediagnosis='"+tbUser.getValueAt(barisdicopy,446).toString()+"',"+
-                                            "grafik_tb_statushiv='"+tbUser.getValueAt(barisdicopy,447).toString()+"',"+
-                                            "grafik_tb_skoringanak='"+tbUser.getValueAt(barisdicopy,448).toString()+"',"+
-                                            "grafik_tb_konfirmasiskoring5='"+tbUser.getValueAt(barisdicopy,449).toString()+"',"+
-                                            "grafik_tb_konfirmasiskoring6='"+tbUser.getValueAt(barisdicopy,450).toString()+"',"+
-                                            "grafik_tb_sumberobat='"+tbUser.getValueAt(barisdicopy,451).toString()+"',"+
-                                            "grafik_tb_hasilakhirpengobatan='"+tbUser.getValueAt(barisdicopy,452).toString()+"',"+
-                                            "grafik_tb_hasilteshiv='"+tbUser.getValueAt(barisdicopy,453).toString()+"',"+
-                                            "kadaluarsa_batch='"+tbUser.getValueAt(barisdicopy,454).toString()+"',"+
-                                            "sisa_stok='"+tbUser.getValueAt(barisdicopy,455).toString()+"',"+
-                                            "obat_per_resep='"+tbUser.getValueAt(barisdicopy,456).toString()+"',"+
-                                            "pemakaian_air_pdam='"+tbUser.getValueAt(barisdicopy,457).toString()+"',"+
-                                            "limbah_b3_medis='"+tbUser.getValueAt(barisdicopy,458).toString()+"',"+
-                                            "grafik_air_pdam_pertanggal='"+tbUser.getValueAt(barisdicopy,459).toString()+"',"+
-                                            "grafik_air_pdam_perbulan='"+tbUser.getValueAt(barisdicopy,460).toString()+"',"+
-                                            "grafik_limbahb3_pertanggal='"+tbUser.getValueAt(barisdicopy,461).toString()+"',"+
-                                            "grafik_limbahb3_perbulan='"+tbUser.getValueAt(barisdicopy,462).toString()+"',"+
-                                            "limbah_domestik='"+tbUser.getValueAt(barisdicopy,463).toString()+"',"+
-                                            "grafik_limbahdomestik_pertanggal='"+tbUser.getValueAt(barisdicopy,464).toString()+"',"+
-                                            "grafik_limbahdomestik_perbulan='"+tbUser.getValueAt(barisdicopy,465).toString()+"',"+
-                                            "mutu_air_limbah='"+tbUser.getValueAt(barisdicopy,466).toString()+"',"+
-                                            "pest_control='"+tbUser.getValueAt(barisdicopy,467).toString()+"',"+
-                                            "ruang_perpustakaan='"+tbUser.getValueAt(barisdicopy,468).toString()+"',"+
-                                            "kategori_perpustakaan='"+tbUser.getValueAt(barisdicopy,469).toString()+"',"+
-                                            "jenis_perpustakaan='"+tbUser.getValueAt(barisdicopy,470).toString()+"',"+
-                                            "pengarang_perpustakaan='"+tbUser.getValueAt(barisdicopy,471).toString()+"',"+
-                                            "penerbit_perpustakaan='"+tbUser.getValueAt(barisdicopy,472).toString()+"',"+
-                                            "koleksi_perpustakaan='"+tbUser.getValueAt(barisdicopy,473).toString()+"',"+
-                                            "inventaris_perpustakaan='"+tbUser.getValueAt(barisdicopy,474).toString()+"',"+
-                                            "set_peminjaman_perpustakaan='"+tbUser.getValueAt(barisdicopy,475).toString()+"',"+
-                                            "denda_perpustakaan='"+tbUser.getValueAt(barisdicopy,476).toString()+"',"+
-                                            "anggota_perpustakaan='"+tbUser.getValueAt(barisdicopy,477).toString()+"',"+
-                                            "peminjaman_perpustakaan='"+tbUser.getValueAt(barisdicopy,478).toString()+"',"+
-                                            "bayar_denda_perpustakaan='"+tbUser.getValueAt(barisdicopy,479).toString()+"',"+
-                                            "ebook_perpustakaan='"+tbUser.getValueAt(barisdicopy,480).toString()+"',"+
-                                            "jenis_cidera_k3rs='"+tbUser.getValueAt(barisdicopy,481).toString()+"',"+
-                                            "penyebab_k3rs='"+tbUser.getValueAt(barisdicopy,482).toString()+"',"+
-                                            "jenis_luka_k3rs='"+tbUser.getValueAt(barisdicopy,483).toString()+"',"+
-                                            "lokasi_kejadian_k3rs='"+tbUser.getValueAt(barisdicopy,484).toString()+"',"+
-                                            "dampak_cidera_k3rs='"+tbUser.getValueAt(barisdicopy,485).toString()+"',"+
-                                            "jenis_pekerjaan_k3rs='"+tbUser.getValueAt(barisdicopy,486).toString()+"',"+
-                                            "bagian_tubuh_k3rs='"+tbUser.getValueAt(barisdicopy,487).toString()+"',"+
-                                            "peristiwa_k3rs='"+tbUser.getValueAt(barisdicopy,488).toString()+"',"+
-                                            "grafik_k3_pertahun='"+tbUser.getValueAt(barisdicopy,489).toString()+"',"+
-                                            "grafik_k3_perbulan='"+tbUser.getValueAt(barisdicopy,490).toString()+"',"+
-                                            "grafik_k3_pertanggal='"+tbUser.getValueAt(barisdicopy,491).toString()+"',"+
-                                            "grafik_k3_perjeniscidera='"+tbUser.getValueAt(barisdicopy,492).toString()+"',"+
-                                            "grafik_k3_perpenyebab='"+tbUser.getValueAt(barisdicopy,493).toString()+"',"+
-                                            "grafik_k3_perjenisluka='"+tbUser.getValueAt(barisdicopy,494).toString()+"',"+
-                                            "grafik_k3_lokasikejadian='"+tbUser.getValueAt(barisdicopy,495).toString()+"',"+
-                                            "grafik_k3_dampakcidera='"+tbUser.getValueAt(barisdicopy,496).toString()+"',"+
-                                            "grafik_k3_perjenispekerjaan='"+tbUser.getValueAt(barisdicopy,497).toString()+"',"+
-                                            "grafik_k3_perbagiantubuh='"+tbUser.getValueAt(barisdicopy,498).toString()+"',"+
-                                            "jenis_cidera_k3rstahun='"+tbUser.getValueAt(barisdicopy,499).toString()+"',"+
-                                            "penyebab_k3rstahun='"+tbUser.getValueAt(barisdicopy,500).toString()+"',"+
-                                            "jenis_luka_k3rstahun='"+tbUser.getValueAt(barisdicopy,501).toString()+"',"+
-                                            "lokasi_kejadian_k3rstahun='"+tbUser.getValueAt(barisdicopy,502).toString()+"',"+
-                                            "dampak_cidera_k3rstahun='"+tbUser.getValueAt(barisdicopy,503).toString()+"',"+
-                                            "jenis_pekerjaan_k3rstahun='"+tbUser.getValueAt(barisdicopy,504).toString()+"',"+
-                                            "bagian_tubuh_k3rstahun='"+tbUser.getValueAt(barisdicopy,505).toString()+"',"+
-                                            "sekrining_rawat_jalan='"+tbUser.getValueAt(barisdicopy,506).toString()+"',"+
-                                            "bpjs_histori_pelayanan='"+tbUser.getValueAt(barisdicopy,507).toString()+"',"+
-                                            "rekap_mutasi_berkas='"+tbUser.getValueAt(barisdicopy,508).toString()+"',"+
-                                            "skrining_ralan_pernapasan_pertahun='"+tbUser.getValueAt(barisdicopy,509).toString()+"',"+
-                                            "pengajuan_barang_medis='"+tbUser.getValueAt(barisdicopy,510).toString()+"',"+
-                                            "pengajuan_barang_nonmedis='"+tbUser.getValueAt(barisdicopy,511).toString()+"',"+
-                                            "grafik_kunjungan_ranapbulan='"+tbUser.getValueAt(barisdicopy,512).toString()+"',"+
-                                            "grafik_kunjungan_ranaptanggal='"+tbUser.getValueAt(barisdicopy,513).toString()+"',"+
-                                            "grafik_kunjungan_ranap_peruang='"+tbUser.getValueAt(barisdicopy,514).toString()+"',"+
-                                            "kunjungan_bangsal_pertahun='"+tbUser.getValueAt(barisdicopy,515).toString()+"',"+
-                                            "grafik_jenjang_jabatanpegawai='"+tbUser.getValueAt(barisdicopy,516).toString()+"',"+
-                                            "grafik_bidangpegawai='"+tbUser.getValueAt(barisdicopy,517).toString()+"',"+
-                                            "grafik_departemenpegawai='"+tbUser.getValueAt(barisdicopy,518).toString()+"',"+
-                                            "grafik_pendidikanpegawai='"+tbUser.getValueAt(barisdicopy,519).toString()+"',"+
-                                            "grafik_sttswppegawai='"+tbUser.getValueAt(barisdicopy,520).toString()+"',"+
-                                            "grafik_sttskerjapegawai='"+tbUser.getValueAt(barisdicopy,521).toString()+"',"+
-                                            "grafik_sttspulangranap='"+tbUser.getValueAt(barisdicopy,522).toString()+"',"+
-                                            "kip_pasien_ranap='"+tbUser.getValueAt(barisdicopy,523).toString()+"',"+
-                                            "kip_pasien_ralan='"+tbUser.getValueAt(barisdicopy,524).toString()+"',"+
-                                            "bpjs_mapping_dokterdpjp='"+tbUser.getValueAt(barisdicopy,525).toString()+"',"+
-                                            "data_triase_igd='"+tbUser.getValueAt(barisdicopy,526).toString()+"',"+
-                                            "master_triase_skala1='"+tbUser.getValueAt(barisdicopy,527).toString()+"',"+
-                                            "master_triase_skala2='"+tbUser.getValueAt(barisdicopy,528).toString()+"',"+
-                                            "master_triase_skala3='"+tbUser.getValueAt(barisdicopy,529).toString()+"',"+
-                                            "master_triase_skala4='"+tbUser.getValueAt(barisdicopy,530).toString()+"',"+
-                                            "master_triase_skala5='"+tbUser.getValueAt(barisdicopy,531).toString()+"',"+
-                                            "master_triase_pemeriksaan='"+tbUser.getValueAt(barisdicopy,532).toString()+"',"+
-                                            "master_triase_macamkasus='"+tbUser.getValueAt(barisdicopy,533).toString()+"',"+
-                                            "rekap_permintaan_diet='"+tbUser.getValueAt(barisdicopy,534).toString()+"',"+
-                                            "daftar_pasien_ranap='"+tbUser.getValueAt(barisdicopy,535).toString()+"',"+
-                                            "daftar_pasien_ranaptni='"+tbUser.getValueAt(barisdicopy,536).toString()+"',"+
-                                            "pengajuan_asetinventaris='"+tbUser.getValueAt(barisdicopy,537).toString()+"',"+
-                                            "item_apotek_jenis='"+tbUser.getValueAt(barisdicopy,538).toString()+"',"+
-                                            "item_apotek_kategori='"+tbUser.getValueAt(barisdicopy,539).toString()+"',"+
-                                            "item_apotek_golongan='"+tbUser.getValueAt(barisdicopy,540).toString()+"',"+
-                                            "item_apotek_industrifarmasi='"+tbUser.getValueAt(barisdicopy,541).toString()+"',"+
-                                            "10_obat_terbanyak_poli='"+tbUser.getValueAt(barisdicopy,542).toString()+"',"+
-                                            "grafik_pengajuan_aset_urgensi='"+tbUser.getValueAt(barisdicopy,543).toString()+"',"+
-                                            "grafik_pengajuan_aset_status='"+tbUser.getValueAt(barisdicopy,544).toString()+"',"+
-                                            "grafik_pengajuan_aset_departemen='"+tbUser.getValueAt(barisdicopy,545).toString()+"',"+
-                                            "rekap_pengajuan_aset_departemen='"+tbUser.getValueAt(barisdicopy,546).toString()+"',"+
-                                            "grafik_kelompok_jabatanpegawai='"+tbUser.getValueAt(barisdicopy,547).toString()+"',"+
-                                            "grafik_resiko_kerjapegawai='"+tbUser.getValueAt(barisdicopy,548).toString()+"',"+
-                                            "grafik_emergency_indexpegawai='"+tbUser.getValueAt(barisdicopy,549).toString()+"',"+
-                                            "grafik_inventaris_ruang='"+tbUser.getValueAt(barisdicopy,550).toString()+"',"+
-                                            "harian_HAIs2='"+tbUser.getValueAt(barisdicopy,551).toString()+"',"+
-                                            "grafik_inventaris_jenis='"+tbUser.getValueAt(barisdicopy,552).toString()+"',"+
-                                            "data_resume_pasien='"+tbUser.getValueAt(barisdicopy,553).toString()+"',"+
-                                            "perkiraan_biaya_ranap='"+tbUser.getValueAt(barisdicopy,554).toString()+"',"+
-                                            "rekap_obat_poli='"+tbUser.getValueAt(barisdicopy,555).toString()+"',"+
-                                            "rekap_obat_pasien='"+tbUser.getValueAt(barisdicopy,556).toString()+"',"+
-                                            "permintaan_perbaikan_inventaris='"+tbUser.getValueAt(barisdicopy,557).toString()+"',"+
-                                            "grafik_HAIs_pasienbangsal='"+tbUser.getValueAt(barisdicopy,558).toString()+"',"+
-                                            "grafik_HAIs_pasienbulan='"+tbUser.getValueAt(barisdicopy,559).toString()+"',"+
-                                            "grafik_HAIs_laju_vap='"+tbUser.getValueAt(barisdicopy,560).toString()+"',"+
-                                            "grafik_HAIs_laju_iad='"+tbUser.getValueAt(barisdicopy,561).toString()+"',"+
-                                            "grafik_HAIs_laju_pleb='"+tbUser.getValueAt(barisdicopy,562).toString()+"',"+
-                                            "grafik_HAIs_laju_isk='"+tbUser.getValueAt(barisdicopy,563).toString()+"',"+
-                                            "grafik_HAIs_laju_ilo='"+tbUser.getValueAt(barisdicopy,564).toString()+"',"+
-                                            "grafik_HAIs_laju_hap='"+tbUser.getValueAt(barisdicopy,565).toString()+"',"+
-                                            "inhealth_mapping_poli='"+tbUser.getValueAt(barisdicopy,566).toString()+"',"+
-                                            "inhealth_mapping_dokter='"+tbUser.getValueAt(barisdicopy,567).toString()+"',"+
-                                            "inhealth_mapping_tindakan_ralan='"+tbUser.getValueAt(barisdicopy,568).toString()+"',"+
-                                            "inhealth_mapping_tindakan_ranap='"+tbUser.getValueAt(barisdicopy,569).toString()+"',"+
-                                            "inhealth_mapping_tindakan_radiologi='"+tbUser.getValueAt(barisdicopy,570).toString()+"',"+
-                                            "inhealth_mapping_tindakan_laborat='"+tbUser.getValueAt(barisdicopy,571).toString()+"',"+
-                                            "inhealth_mapping_tindakan_operasi='"+tbUser.getValueAt(barisdicopy,572).toString()+"',"+
-                                            "hibah_obat_bhp='"+tbUser.getValueAt(barisdicopy,573).toString()+"',"+
-                                            "asal_hibah='"+tbUser.getValueAt(barisdicopy,574).toString()+"',"+
-                                            "asuhan_gizi='"+tbUser.getValueAt(barisdicopy,575).toString()+"',"+
-                                            "inhealth_kirim_tagihan='"+tbUser.getValueAt(barisdicopy,576).toString()+"',"+
-                                            "sirkulasi_obat4='"+tbUser.getValueAt(barisdicopy,577).toString()+"',"+
-                                            "sirkulasi_obat5='"+tbUser.getValueAt(barisdicopy,578).toString()+"',"+
-                                            "sirkulasi_non_medis2='"+tbUser.getValueAt(barisdicopy,579).toString()+"',"+
-                                            "monitoring_asuhan_gizi='"+tbUser.getValueAt(barisdicopy,580).toString()+"',"+
-                                            "penerimaan_obat_perbulan='"+tbUser.getValueAt(barisdicopy,581).toString()+"',"+
-                                            "rekap_kunjungan='"+tbUser.getValueAt(barisdicopy,582).toString()+"',"+
-                                            "surat_sakit='"+tbUser.getValueAt(barisdicopy,583).toString()+"',"+
-                                            "penilaian_awal_keperawatan_ralan='"+tbUser.getValueAt(barisdicopy,584).toString()+"',"+
-                                            "permintaan_diet='"+tbUser.getValueAt(barisdicopy,585).toString()+"',"+
-                                            "master_masalah_keperawatan='"+tbUser.getValueAt(barisdicopy,586).toString()+"',"+
-                                            "pengajuan_cuti='"+tbUser.getValueAt(barisdicopy,587).toString()+"',"+
-                                            "kedatangan_pasien='"+tbUser.getValueAt(barisdicopy,588).toString()+"',"+
-                                            "utd_pendonor='"+tbUser.getValueAt(barisdicopy,589).toString()+"',"+
-                                            "toko_suplier='"+tbUser.getValueAt(barisdicopy,590).toString()+"',"+
-                                            "toko_jenis='"+tbUser.getValueAt(barisdicopy,591).toString()+"',"+
-                                            "toko_set_harga='"+tbUser.getValueAt(barisdicopy,592).toString()+"',"+
-                                            "toko_barang='"+tbUser.getValueAt(barisdicopy,593).toString()+"',"+
-                                            "penagihan_piutang_pasien='"+tbUser.getValueAt(barisdicopy,594).toString()+"',"+
-                                            "akun_penagihan_piutang='"+tbUser.getValueAt(barisdicopy,595).toString()+"',"+
-                                            "stok_opname_toko='"+tbUser.getValueAt(barisdicopy,596).toString()+"',"+
-                                            "toko_riwayat_barang='"+tbUser.getValueAt(barisdicopy,597).toString()+"',"+
-                                            "toko_surat_pemesanan='"+tbUser.getValueAt(barisdicopy,598).toString()+"',"+
-                                            "toko_pengajuan_barang='"+tbUser.getValueAt(barisdicopy,599).toString()+"',"+
-                                            "toko_penerimaan_barang='"+tbUser.getValueAt(barisdicopy,600).toString()+"',"+
-                                            "toko_pengadaan_barang='"+tbUser.getValueAt(barisdicopy,601).toString()+"',"+
-                                            "toko_hutang='"+tbUser.getValueAt(barisdicopy,602).toString()+"',"+
-                                            "toko_bayar_pemesanan='"+tbUser.getValueAt(barisdicopy,603).toString()+"',"+
-                                            "toko_member='"+tbUser.getValueAt(barisdicopy,604).toString()+"',"+
-                                            "toko_penjualan='"+tbUser.getValueAt(barisdicopy,605).toString()+"',"+
-                                            "registrasi_poli_per_tanggal='"+tbUser.getValueAt(barisdicopy,606).toString()+"',"+
-                                            "toko_piutang='"+tbUser.getValueAt(barisdicopy,607).toString()+"',"+
-                                            "toko_retur_beli='"+tbUser.getValueAt(barisdicopy,608).toString()+"',"+
-                                            "ipsrs_returbeli='"+tbUser.getValueAt(barisdicopy,609).toString()+"',"+
-                                            "ipsrs_riwayat_barang='"+tbUser.getValueAt(barisdicopy,610).toString()+"',"+
-                                            "pasien_corona='"+tbUser.getValueAt(barisdicopy,611).toString()+"',"+
-                                            "toko_pendapatan_harian='"+tbUser.getValueAt(barisdicopy,612).toString()+"',"+
-                                            "diagnosa_pasien_corona='"+tbUser.getValueAt(barisdicopy,613).toString()+"',"+
-                                            "perawatan_pasien_corona='"+tbUser.getValueAt(barisdicopy,614).toString()+"',"+
-                                            "penilaian_awal_keperawatan_gigi='"+tbUser.getValueAt(barisdicopy,615).toString()+"',"+
-                                            "master_masalah_keperawatan_gigi='"+tbUser.getValueAt(barisdicopy,616).toString()+"',"+
-                                            "toko_bayar_piutang='"+tbUser.getValueAt(barisdicopy,617).toString()+"',"+
-                                            "toko_piutang_harian='"+tbUser.getValueAt(barisdicopy,618).toString()+"',"+
-                                            "toko_penjualan_harian='"+tbUser.getValueAt(barisdicopy,619).toString()+"',"+
-                                            "deteksi_corona='"+tbUser.getValueAt(barisdicopy,620).toString()+"',"+
-                                            "penilaian_awal_keperawatan_kebidanan='"+tbUser.getValueAt(barisdicopy,621).toString()+"',"+
-                                            "pengumuman_epasien='"+tbUser.getValueAt(barisdicopy,622).toString()+"',"+
-                                            "surat_hamil='"+tbUser.getValueAt(barisdicopy,623).toString()+"',"+
-                                            "set_tarif_online='"+tbUser.getValueAt(barisdicopy,624).toString()+"',"+
-                                            "booking_periksa='"+tbUser.getValueAt(barisdicopy,625).toString()+"',"+
-                                            "toko_sirkulasi='"+tbUser.getValueAt(barisdicopy,626).toString()+"',"+
-                                            "toko_retur_jual='"+tbUser.getValueAt(barisdicopy,627).toString()+"',"+
-                                            "toko_retur_piutang='"+tbUser.getValueAt(barisdicopy,628).toString()+"',"+
-                                            "toko_sirkulasi2='"+tbUser.getValueAt(barisdicopy,629).toString()+"',"+
-                                            "toko_keuntungan_barang='"+tbUser.getValueAt(barisdicopy,630).toString()+"',"+
-                                            "zis_pengeluaran_penerima_dankes='"+tbUser.getValueAt(barisdicopy,631).toString()+"',"+
-                                            "zis_penghasilan_penerima_dankes='"+tbUser.getValueAt(barisdicopy,632).toString()+"',"+
-                                            "zis_ukuran_rumah_penerima_dankes='"+tbUser.getValueAt(barisdicopy,633).toString()+"',"+
-                                            "zis_dinding_rumah_penerima_dankes='"+tbUser.getValueAt(barisdicopy,634).toString()+"',"+
-                                            "zis_lantai_rumah_penerima_dankes='"+tbUser.getValueAt(barisdicopy,635).toString()+"',"+
-                                            "zis_atap_rumah_penerima_dankes='"+tbUser.getValueAt(barisdicopy,636).toString()+"',"+
-                                            "zis_kepemilikan_rumah_penerima_dankes='"+tbUser.getValueAt(barisdicopy,637).toString()+"',"+
-                                            "zis_kamar_mandi_penerima_dankes='"+tbUser.getValueAt(barisdicopy,638).toString()+"',"+
-                                            "zis_dapur_rumah_penerima_dankes='"+tbUser.getValueAt(barisdicopy,639).toString()+"',"+
-                                            "zis_kursi_rumah_penerima_dankes='"+tbUser.getValueAt(barisdicopy,640).toString()+"',"+
-                                            "zis_kategori_phbs_penerima_dankes='"+tbUser.getValueAt(barisdicopy,641).toString()+"',"+
-                                            "zis_elektronik_penerima_dankes='"+tbUser.getValueAt(barisdicopy,642).toString()+"',"+
-                                            "zis_ternak_penerima_dankes='"+tbUser.getValueAt(barisdicopy,643).toString()+"',"+
-                                            "zis_jenis_simpanan_penerima_dankes='"+tbUser.getValueAt(barisdicopy,644).toString()+"',"+
-                                            "penilaian_awal_keperawatan_anak='"+tbUser.getValueAt(barisdicopy,645).toString()+"',"+
-                                            "zis_kategori_asnaf_penerima_dankes='"+tbUser.getValueAt(barisdicopy,646).toString()+"',"+
-                                            "master_masalah_keperawatan_anak='"+tbUser.getValueAt(barisdicopy,647).toString()+"',"+
-                                            "master_imunisasi='"+tbUser.getValueAt(barisdicopy,648).toString()+"',"+
-                                            "zis_patologis_penerima_dankes='"+tbUser.getValueAt(barisdicopy,649).toString()+"',"+
-                                            "pcare_cek_kartu='"+tbUser.getValueAt(barisdicopy,650).toString()+"',"+
-                                            "surat_bebas_narkoba='"+tbUser.getValueAt(barisdicopy,651).toString()+"',"+
-                                            "surat_keterangan_covid='"+tbUser.getValueAt(barisdicopy,652).toString()+"',"+
-                                            "pemakaian_air_tanah='"+tbUser.getValueAt(barisdicopy,653).toString()+"',"+
-                                            "grafik_air_tanah_pertanggal='"+tbUser.getValueAt(barisdicopy,654).toString()+"',"+
-                                            "grafik_air_tanah_perbulan='"+tbUser.getValueAt(barisdicopy,655).toString()+"',"+
-                                            "lama_pelayanan_poli='"+tbUser.getValueAt(barisdicopy,656).toString()+"',"+
-                                            "hemodialisa='"+tbUser.getValueAt(barisdicopy,657).toString()+"',"+
-                                            "laporan_tahunan_irj='"+tbUser.getValueAt(barisdicopy,658).toString()+"',"+
-                                            "grafik_harian_hemodialisa='"+tbUser.getValueAt(barisdicopy,659).toString()+"',"+
-                                            "grafik_bulanan_hemodialisa='"+tbUser.getValueAt(barisdicopy,660).toString()+"',"+
-                                            "grafik_tahunan_hemodialisa='"+tbUser.getValueAt(barisdicopy,661).toString()+"',"+
-                                            "grafik_bulanan_meninggal='"+tbUser.getValueAt(barisdicopy,662).toString()+"',"+
-                                            "perbaikan_inventaris='"+tbUser.getValueAt(barisdicopy,663).toString()+"',"+
-                                            "surat_cuti_hamil='"+tbUser.getValueAt(barisdicopy,664).toString()+"',"+
-                                            "permintaan_stok_obat_pasien='"+tbUser.getValueAt(barisdicopy,665).toString()+"',"+
-                                            "pemeliharaan_inventaris='"+tbUser.getValueAt(barisdicopy,666).toString()+"',"+
-                                            "klasifikasi_pasien_ranap='"+tbUser.getValueAt(barisdicopy,667).toString()+"',"+
-                                            "bulanan_klasifikasi_pasien_ranap='"+tbUser.getValueAt(barisdicopy,668).toString()+"',"+
-                                            "harian_klasifikasi_pasien_ranap='"+tbUser.getValueAt(barisdicopy,669).toString()+"',"+
-                                            "klasifikasi_pasien_perbangsal='"+tbUser.getValueAt(barisdicopy,670).toString()+"',"+
-                                            "soap_perawatan='"+tbUser.getValueAt(barisdicopy,671).toString()+"',"+
-                                            "klaim_rawat_jalan='"+tbUser.getValueAt(barisdicopy,672).toString()+"',"+
-                                            "skrining_gizi='"+tbUser.getValueAt(barisdicopy,673).toString()+"',"+
-                                            "lama_penyiapan_rm='"+tbUser.getValueAt(barisdicopy,674).toString()+"',"+
-                                            "dosis_radiologi='"+tbUser.getValueAt(barisdicopy,675).toString()+"',"+
-                                            "demografi_umur_kunjungan='"+tbUser.getValueAt(barisdicopy,676).toString()+"',"+
-                                            "jam_diet_pasien='"+tbUser.getValueAt(barisdicopy,677).toString()+"',"+
-                                            "rvu_bpjs='"+tbUser.getValueAt(barisdicopy,678).toString()+"',"+
-                                            "verifikasi_penerimaan_farmasi='"+tbUser.getValueAt(barisdicopy,679).toString()+"',"+
-                                            "verifikasi_penerimaan_logistik='"+tbUser.getValueAt(barisdicopy,680).toString()+"',"+
-                                            "pemeriksaan_lab_pa='"+tbUser.getValueAt(barisdicopy,681).toString()+"',"+
-                                            "ringkasan_pengajuan_obat='"+tbUser.getValueAt(barisdicopy,682).toString()+"',"+
-                                            "ringkasan_pemesanan_obat='"+tbUser.getValueAt(barisdicopy,683).toString()+"',"+
-                                            "ringkasan_pengadaan_obat='"+tbUser.getValueAt(barisdicopy,684).toString()+"',"+
-                                            "ringkasan_penerimaan_obat='"+tbUser.getValueAt(barisdicopy,685).toString()+"',"+
-                                            "ringkasan_hibah_obat='"+tbUser.getValueAt(barisdicopy,686).toString()+"',"+
-                                            "ringkasan_penjualan_obat='"+tbUser.getValueAt(barisdicopy,687).toString()+"',"+
-                                            "ringkasan_beri_obat='"+tbUser.getValueAt(barisdicopy,688).toString()+"',"+
-                                            "ringkasan_piutang_obat='"+tbUser.getValueAt(barisdicopy,689).toString()+"',"+
-                                            "ringkasan_stok_keluar_obat='"+tbUser.getValueAt(barisdicopy,690).toString()+"',"+
-                                            "ringkasan_retur_suplier_obat='"+tbUser.getValueAt(barisdicopy,691).toString()+"',"+
-                                            "ringkasan_retur_pembeli_obat='"+tbUser.getValueAt(barisdicopy,692).toString()+"',"+
-                                            "penilaian_awal_keperawatan_ranapkebidanan='"+tbUser.getValueAt(barisdicopy,693).toString()+"',"+
-                                            "ringkasan_pengajuan_nonmedis='"+tbUser.getValueAt(barisdicopy,694).toString()+"',"+
-                                            "ringkasan_pemesanan_nonmedis='"+tbUser.getValueAt(barisdicopy,695).toString()+"',"+
-                                            "ringkasan_pengadaan_nonmedis='"+tbUser.getValueAt(barisdicopy,696).toString()+"',"+
-                                            "ringkasan_penerimaan_nonmedis='"+tbUser.getValueAt(barisdicopy,697).toString()+"',"+
-                                            "ringkasan_stokkeluar_nonmedis='"+tbUser.getValueAt(barisdicopy,698).toString()+"',"+
-                                            "ringkasan_returbeli_nonmedis='"+tbUser.getValueAt(barisdicopy,699).toString()+"',"+
-                                            "omset_penerimaan='"+tbUser.getValueAt(barisdicopy,700).toString()+"',"+
-                                            "validasi_penagihan_piutang='"+tbUser.getValueAt(barisdicopy,701).toString()+"',"+
-                                            "permintaan_ranap='"+tbUser.getValueAt(barisdicopy,702).toString()+"',"+
-                                            "bpjs_diagnosa_prb='"+tbUser.getValueAt(barisdicopy,703).toString()+"',"+
-                                            "bpjs_obat_prb='"+tbUser.getValueAt(barisdicopy,704).toString()+"',"+
-                                            "bpjs_surat_kontrol='"+tbUser.getValueAt(barisdicopy,705).toString()+"',"+
-                                            "penggunaan_bhp_ok='"+tbUser.getValueAt(barisdicopy,706).toString()+"',"+
-                                            "surat_keterangan_rawat_inap='"+tbUser.getValueAt(barisdicopy,707).toString()+"',"+
-                                            "surat_keterangan_sehat='"+tbUser.getValueAt(barisdicopy,708).toString()+"',"+
-                                            "pendapatan_per_carabayar='"+tbUser.getValueAt(barisdicopy,709).toString()+"',"+
-                                            "akun_host_to_host_bank_jateng='"+tbUser.getValueAt(barisdicopy,710).toString()+"',"+
-                                            "pembayaran_bank_jateng='"+tbUser.getValueAt(barisdicopy,711).toString()+"',"+
-                                            "bpjs_surat_pri='"+tbUser.getValueAt(barisdicopy,712).toString()+"',"+
-                                            "ringkasan_tindakan='"+tbUser.getValueAt(barisdicopy,713).toString()+"',"+
-                                            "lama_pelayanan_pasien='"+tbUser.getValueAt(barisdicopy,714).toString()+"',"+
-                                            "surat_sakit_pihak_2='"+tbUser.getValueAt(barisdicopy,715).toString()+"',"+
-                                            "tagihan_hutang_obat='"+tbUser.getValueAt(barisdicopy,716).toString()+"',"+
-                                            "referensi_mobilejkn_bpjs='"+tbUser.getValueAt(barisdicopy,717).toString()+"',"+
-                                            "batal_pendaftaran_mobilejkn_bpjs='"+tbUser.getValueAt(barisdicopy,718).toString()+"',"+
-                                            "lama_operasi='"+tbUser.getValueAt(barisdicopy,719).toString()+"',"+
-                                            "grafik_inventaris_kategori='"+tbUser.getValueAt(barisdicopy,720).toString()+"',"+
-                                            "grafik_inventaris_merk='"+tbUser.getValueAt(barisdicopy,721).toString()+"',"+
-                                            "grafik_inventaris_produsen='"+tbUser.getValueAt(barisdicopy,722).toString()+"',"+
-                                            "pengembalian_deposit_pasien='"+tbUser.getValueAt(barisdicopy,723).toString()+"',"+
-                                            "validasi_tagihan_hutang_obat='"+tbUser.getValueAt(barisdicopy,724).toString()+"',"+
-                                            "piutang_obat_belum_lunas='"+tbUser.getValueAt(barisdicopy,725).toString()+"',"+
-                                            "integrasi_briapi='"+tbUser.getValueAt(barisdicopy,726).toString()+"',"+
-                                            "pengadaan_aset_inventaris='"+tbUser.getValueAt(barisdicopy,727).toString()+"',"+
-                                            "akun_aset_inventaris='"+tbUser.getValueAt(barisdicopy,728).toString()+"',"+
-                                            "suplier_inventaris='"+tbUser.getValueAt(barisdicopy,729).toString()+"',"+
-                                            "penerimaan_aset_inventaris='"+tbUser.getValueAt(barisdicopy,730).toString()+"',"+
-                                            "bayar_pemesanan_iventaris='"+tbUser.getValueAt(barisdicopy,731).toString()+"',"+
-                                            "hutang_aset_inventaris='"+tbUser.getValueAt(barisdicopy,732).toString()+"',"+
-                                            "hibah_aset_inventaris='"+tbUser.getValueAt(barisdicopy,733).toString()+"',"+
-                                            "titip_faktur_non_medis='"+tbUser.getValueAt(barisdicopy,734).toString()+"',"+
-                                            "validasi_tagihan_non_medis='"+tbUser.getValueAt(barisdicopy,735).toString()+"',"+
-                                            "titip_faktur_aset='"+tbUser.getValueAt(barisdicopy,736).toString()+"',"+
-                                            "validasi_tagihan_aset='"+tbUser.getValueAt(barisdicopy,737).toString()+"',"+
-                                            "hibah_non_medis='"+tbUser.getValueAt(barisdicopy,738).toString()+"',"+
-                                            "pcare_alasan_tacc='"+tbUser.getValueAt(barisdicopy,739).toString()+"',"+
-                                            "resep_luar='"+tbUser.getValueAt(barisdicopy,740).toString()+"',"+
-                                            "surat_bebas_tbc='"+tbUser.getValueAt(barisdicopy,741).toString()+"',"+
-                                            "surat_buta_warna='"+tbUser.getValueAt(barisdicopy,742).toString()+"',"+
-                                            "surat_bebas_tato='"+tbUser.getValueAt(barisdicopy,743).toString()+"',"+
-                                            "surat_kewaspadaan_kesehatan='"+tbUser.getValueAt(barisdicopy,744).toString()+"',"+
-                                            "grafik_porsidiet_pertanggal='"+tbUser.getValueAt(barisdicopy,745).toString()+"',"+
-                                            "grafik_porsidiet_perbulan='"+tbUser.getValueAt(barisdicopy,746).toString()+"',"+
-                                            "grafik_porsidiet_pertahun='"+tbUser.getValueAt(barisdicopy,747).toString()+"',"+
-                                            "grafik_porsidiet_perbangsal='"+tbUser.getValueAt(barisdicopy,748).toString()+"',"+
-                                            "penilaian_awal_medis_ralan='"+tbUser.getValueAt(barisdicopy,749).toString()+"',"+
-                                            "master_masalah_keperawatan_mata='"+tbUser.getValueAt(barisdicopy,750).toString()+"',"+
-                                            "penilaian_awal_keperawatan_mata='"+tbUser.getValueAt(barisdicopy,751).toString()+"',"+
-                                            "penilaian_awal_medis_ranap='"+tbUser.getValueAt(barisdicopy,752).toString()+"',"+
-                                            "penilaian_awal_medis_ranap_kebidanan='"+tbUser.getValueAt(barisdicopy,753).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_kebidanan='"+tbUser.getValueAt(barisdicopy,754).toString()+"',"+
-                                            "penilaian_awal_medis_igd='"+tbUser.getValueAt(barisdicopy,755).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_anak='"+tbUser.getValueAt(barisdicopy,756).toString()+"',"+
-                                            "bpjs_referensi_poli_hfis='"+tbUser.getValueAt(barisdicopy,757).toString()+"',"+
-                                            "bpjs_referensi_dokter_hfis='"+tbUser.getValueAt(barisdicopy,758).toString()+"',"+
-                                            "bpjs_referensi_jadwal_hfis='"+tbUser.getValueAt(barisdicopy,759).toString()+"',"+
-                                            "penilaian_fisioterapi='"+tbUser.getValueAt(barisdicopy,760).toString()+"',"+
-                                            "bpjs_program_prb='"+tbUser.getValueAt(barisdicopy,761).toString()+"',"+
-                                            "bpjs_suplesi_jasaraharja='"+tbUser.getValueAt(barisdicopy,762).toString()+"',"+
-                                            "bpjs_data_induk_kecelakaan='"+tbUser.getValueAt(barisdicopy,763).toString()+"',"+
-                                            "bpjs_sep_internal='"+tbUser.getValueAt(barisdicopy,764).toString()+"',"+
-                                            "bpjs_klaim_jasa_raharja='"+tbUser.getValueAt(barisdicopy,765).toString()+"',"+
-                                            "bpjs_daftar_finger_print='"+tbUser.getValueAt(barisdicopy,766).toString()+"',"+
-                                            "bpjs_rujukan_khusus='"+tbUser.getValueAt(barisdicopy,767).toString()+"',"+
-                                            "pemeliharaan_gedung='"+tbUser.getValueAt(barisdicopy,768).toString()+"',"+
-                                            "grafik_perbaikan_inventaris_pertanggal='"+tbUser.getValueAt(barisdicopy,769).toString()+"',"+
-                                            "grafik_perbaikan_inventaris_perbulan='"+tbUser.getValueAt(barisdicopy,770).toString()+"',"+
-                                            "grafik_perbaikan_inventaris_pertahun='"+tbUser.getValueAt(barisdicopy,771).toString()+"',"+
-                                            "grafik_perbaikan_inventaris_perpelaksana_status='"+tbUser.getValueAt(barisdicopy,772).toString()+"',"+
-                                            "penilaian_mcu='"+tbUser.getValueAt(barisdicopy,773).toString()+"',"+
-                                            "peminjam_piutang='"+tbUser.getValueAt(barisdicopy,774).toString()+"',"+
-                                            "piutang_lainlain='"+tbUser.getValueAt(barisdicopy,775).toString()+"',"+
-                                            "cara_bayar='"+tbUser.getValueAt(barisdicopy,776).toString()+"',"+
-                                            "audit_kepatuhan_apd='"+tbUser.getValueAt(barisdicopy,777).toString()+"',"+
-                                            "bpjs_task_id='"+tbUser.getValueAt(barisdicopy,778).toString()+"',"+
-                                            "bayar_piutang_lain='"+tbUser.getValueAt(barisdicopy,779).toString()+"',"+
-                                            "pembayaran_akun_bayar4='"+tbUser.getValueAt(barisdicopy,780).toString()+"',"+
-                                            "stok_akhir_farmasi_pertanggal='"+tbUser.getValueAt(barisdicopy,781).toString()+"',"+
-                                            "riwayat_kamar_pasien='"+tbUser.getValueAt(barisdicopy,782).toString()+"',"+
-                                            "uji_fungsi_kfr='"+tbUser.getValueAt(barisdicopy,783).toString()+"',"+
-                                            "hapus_berkas_digital_perawatan='"+tbUser.getValueAt(barisdicopy,784).toString()+"',"+
-                                            "kategori_pengeluaran_harian='"+tbUser.getValueAt(barisdicopy,785).toString()+"',"+
-                                            "kategori_pemasukan_lain='"+tbUser.getValueAt(barisdicopy,786).toString()+"',"+
-                                            "pembayaran_akun_bayar5='"+tbUser.getValueAt(barisdicopy,787).toString()+"',"+
-                                            "ruang_ok='"+tbUser.getValueAt(barisdicopy,788).toString()+"',"+
-                                            "telaah_resep='"+tbUser.getValueAt(barisdicopy,789).toString()+"',"+
-                                            "jasa_tindakan_pasien='"+tbUser.getValueAt(barisdicopy,790).toString()+"',"+
-                                            "permintaan_resep_pulang='"+tbUser.getValueAt(barisdicopy,791).toString()+"',"+
-                                            "rekap_jm_dokter='"+tbUser.getValueAt(barisdicopy,792).toString()+"',"+
-                                            "status_data_rm='"+tbUser.getValueAt(barisdicopy,793).toString()+"',"+
-                                            "ubah_petugas_lab_pk='"+tbUser.getValueAt(barisdicopy,794).toString()+"',"+
-                                            "ubah_petugas_lab_pa='"+tbUser.getValueAt(barisdicopy,795).toString()+"',"+
-                                            "ubah_petugas_radiologi='"+tbUser.getValueAt(barisdicopy,796).toString()+"',"+
-                                            "gabung_norawat='"+tbUser.getValueAt(barisdicopy,797).toString()+"',"+
-                                            "gabung_rm='"+tbUser.getValueAt(barisdicopy,798).toString()+"',"+
-                                            "ringkasan_biaya_obat_pasien_pertanggal='"+tbUser.getValueAt(barisdicopy,799).toString()+"',"+
-                                            "master_masalah_keperawatan_igd='"+tbUser.getValueAt(barisdicopy,800).toString()+"',"+
-                                            "penilaian_awal_keperawatan_igd='"+tbUser.getValueAt(barisdicopy,801).toString()+"',"+
-                                            "bpjs_referensi_dpho_apotek='"+tbUser.getValueAt(barisdicopy,802).toString()+"',"+
-                                            "bpjs_referensi_poli_apotek='"+tbUser.getValueAt(barisdicopy,803).toString()+"',"+
-                                            "bayar_jm_dokter='"+tbUser.getValueAt(barisdicopy,804).toString()+"',"+
-                                            "bpjs_referensi_faskes_apotek='"+tbUser.getValueAt(barisdicopy,805).toString()+"',"+
-                                            "bpjs_referensi_spesialistik_apotek='"+tbUser.getValueAt(barisdicopy,806).toString()+"',"+
-                                            "pembayaran_briva='"+tbUser.getValueAt(barisdicopy,807).toString()+"',"+
-                                            "penilaian_awal_keperawatan_ranap='"+tbUser.getValueAt(barisdicopy,808).toString()+"',"+
-                                            "nilai_penerimaan_vendor_farmasi_perbulan='"+tbUser.getValueAt(barisdicopy,809).toString()+"',"+
-                                            "akun_bayar_hutang='"+tbUser.getValueAt(barisdicopy,810).toString()+"',"+
-                                            "master_rencana_keperawatan='"+tbUser.getValueAt(barisdicopy,811).toString()+"',"+
-                                            "laporan_tahunan_igd='"+tbUser.getValueAt(barisdicopy,812).toString()+"',"+
-                                            "obat_bhp_tidakbergerak='"+tbUser.getValueAt(barisdicopy,813).toString()+"',"+
-                                            "ringkasan_hutang_vendor_farmasi='"+tbUser.getValueAt(barisdicopy,814).toString()+"',"+
-                                            "nilai_penerimaan_vendor_nonmedis_perbulan='"+tbUser.getValueAt(barisdicopy,815).toString()+"',"+
-                                            "ringkasan_hutang_vendor_nonmedis='"+tbUser.getValueAt(barisdicopy,816).toString()+"',"+
-                                            "master_rencana_keperawatan_anak='"+tbUser.getValueAt(barisdicopy,817).toString()+"',"+
-                                            "anggota_polri_dirawat='"+tbUser.getValueAt(barisdicopy,818).toString()+"',"+
-                                            "daftar_pasien_ranap_polri='"+tbUser.getValueAt(barisdicopy,819).toString()+"',"+
-                                            "soap_ralan_polri='"+tbUser.getValueAt(barisdicopy,820).toString()+"',"+
-                                            "soap_ranap_polri='"+tbUser.getValueAt(barisdicopy,821).toString()+"',"+
-                                            "laporan_penyakit_polri='"+tbUser.getValueAt(barisdicopy,822).toString()+"',"+
-                                            "jumlah_pengunjung_ralan_polri='"+tbUser.getValueAt(barisdicopy,823).toString()+"',"+
-                                            "catatan_observasi_igd='"+tbUser.getValueAt(barisdicopy,824).toString()+"',"+
-                                            "catatan_observasi_ranap='"+tbUser.getValueAt(barisdicopy,825).toString()+"',"+
-                                            "catatan_observasi_ranap_kebidanan='"+tbUser.getValueAt(barisdicopy,826).toString()+"',"+
-                                            "catatan_observasi_ranap_postpartum='"+tbUser.getValueAt(barisdicopy,827).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_tht='"+tbUser.getValueAt(barisdicopy,828).toString()+"',"+
-                                            "penilaian_psikologi='"+tbUser.getValueAt(barisdicopy,829).toString()+"',"+
-                                            "audit_cuci_tangan_medis='"+tbUser.getValueAt(barisdicopy,830).toString()+"',"+
-                                            "audit_pembuangan_limbah='"+tbUser.getValueAt(barisdicopy,831).toString()+"',"+
-                                            "ruang_audit_kepatuhan='"+tbUser.getValueAt(barisdicopy,832).toString()+"',"+
-                                            "audit_pembuangan_benda_tajam='"+tbUser.getValueAt(barisdicopy,833).toString()+"',"+
-                                            "audit_penanganan_darah='"+tbUser.getValueAt(barisdicopy,834).toString()+"',"+
-                                            "audit_pengelolaan_linen_kotor='"+tbUser.getValueAt(barisdicopy,835).toString()+"',"+
-                                            "audit_penempatan_pasien='"+tbUser.getValueAt(barisdicopy,836).toString()+"',"+
-                                            "audit_kamar_jenazah='"+tbUser.getValueAt(barisdicopy,837).toString()+"',"+
-                                            "audit_bundle_iadp='"+tbUser.getValueAt(barisdicopy,838).toString()+"',"+
-                                            "audit_bundle_ido='"+tbUser.getValueAt(barisdicopy,839).toString()+"',"+
-                                            "audit_fasilitas_kebersihan_tangan='"+tbUser.getValueAt(barisdicopy,840).toString()+"',"+
-                                            "audit_fasilitas_apd='"+tbUser.getValueAt(barisdicopy,841).toString()+"',"+
-                                            "audit_pembuangan_limbah_cair_infeksius='"+tbUser.getValueAt(barisdicopy,842).toString()+"',"+
-                                            "audit_sterilisasi_alat='"+tbUser.getValueAt(barisdicopy,843).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_psikiatri='"+tbUser.getValueAt(barisdicopy,844).toString()+"',"+
-                                            "persetujuan_penolakan_tindakan='"+tbUser.getValueAt(barisdicopy,845).toString()+"',"+
-                                            "audit_bundle_isk='"+tbUser.getValueAt(barisdicopy,846).toString()+"',"+
-                                            "audit_bundle_plabsi='"+tbUser.getValueAt(barisdicopy,847).toString()+"',"+
-                                            "audit_bundle_vap='"+tbUser.getValueAt(barisdicopy,848).toString()+"',"+
-                                            "akun_host_to_host_bank_papua='"+tbUser.getValueAt(barisdicopy,849).toString()+"',"+
-                                            "pembayaran_bank_papua='"+tbUser.getValueAt(barisdicopy,850).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_penyakit_dalam='"+tbUser.getValueAt(barisdicopy,851).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_mata='"+tbUser.getValueAt(barisdicopy,852).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_neurologi='"+tbUser.getValueAt(barisdicopy,853).toString()+"',"+
-                                            "sirkulasi_obat6='"+tbUser.getValueAt(barisdicopy,854).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_orthopedi='"+tbUser.getValueAt(barisdicopy,855).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_bedah='"+tbUser.getValueAt(barisdicopy,856).toString()+"',"+
-                                            "integrasi_khanza_health_services='"+tbUser.getValueAt(barisdicopy,857).toString()+"',"+
-                                            "soap_ralan_tni='"+tbUser.getValueAt(barisdicopy,858).toString()+"',"+
-                                            "soap_ranap_tni='"+tbUser.getValueAt(barisdicopy,859).toString()+"',"+
-                                            "jumlah_pengunjung_ralan_tni='"+tbUser.getValueAt(barisdicopy,860).toString()+"',"+
-                                            "laporan_penyakit_tni='"+tbUser.getValueAt(barisdicopy,861).toString()+"',"+
-                                            "catatan_keperawatan_ranap='"+tbUser.getValueAt(barisdicopy,862).toString()+"',"+
-                                            "master_rencana_keperawatan_gigi='"+tbUser.getValueAt(barisdicopy,863).toString()+"',"+
-                                            "master_rencana_keperawatan_mata='"+tbUser.getValueAt(barisdicopy,864).toString()+"',"+
-                                            "master_rencana_keperawatan_igd='"+tbUser.getValueAt(barisdicopy,865).toString()+"',"+
-                                            "master_masalah_keperawatan_psikiatri='"+tbUser.getValueAt(barisdicopy,866).toString()+"',"+
-                                            "master_rencana_keperawatan_psikiatri='"+tbUser.getValueAt(barisdicopy,867).toString()+"',"+
-                                            "penilaian_awal_keperawatan_psikiatri='"+tbUser.getValueAt(barisdicopy,868).toString()+"',"+
-                                            "pemantauan_pews_anak='"+tbUser.getValueAt(barisdicopy,869).toString()+"',"+
-                                            "surat_pulang_atas_permintaan_sendiri='"+tbUser.getValueAt(barisdicopy,870).toString()+"',"+
-                                            "template_hasil_radiologi='"+tbUser.getValueAt(barisdicopy,871).toString()+"',"+
-                                            "laporan_bulanan_irj='"+tbUser.getValueAt(barisdicopy,872).toString()+"',"+
-                                            "template_pemeriksaan='"+tbUser.getValueAt(barisdicopy,873).toString()+"',"+
-                                            "pemeriksaan_lab_mb='"+tbUser.getValueAt(barisdicopy,874).toString()+"',"+
-                                            "ubah_petugas_lab_mb='"+tbUser.getValueAt(barisdicopy,875).toString()+"',"+
-                                            "penilaian_pre_operasi='"+tbUser.getValueAt(barisdicopy,876).toString()+"',"+
-                                            "penilaian_pre_anestesi='"+tbUser.getValueAt(barisdicopy,877).toString()+"',"+
-                                            "perencanaan_pemulangan='"+tbUser.getValueAt(barisdicopy,878).toString()+"',"+
-                                            "penilaian_lanjutan_resiko_jatuh_dewasa='"+tbUser.getValueAt(barisdicopy,879).toString()+"',"+
-                                            "penilaian_lanjutan_resiko_jatuh_anak='"+tbUser.getValueAt(barisdicopy,880).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_geriatri='"+tbUser.getValueAt(barisdicopy,881).toString()+"',"+
-                                            "penilaian_tambahan_pasien_geriatri='"+tbUser.getValueAt(barisdicopy,882).toString()+"',"+
-                                            "skrining_nutrisi_dewasa='"+tbUser.getValueAt(barisdicopy,883).toString()+"',"+
-                                            "skrining_nutrisi_lansia='"+tbUser.getValueAt(barisdicopy,884).toString()+"',"+
-                                            "hasil_pemeriksaan_usg='"+tbUser.getValueAt(barisdicopy,885).toString()+"',"+
-                                            "skrining_nutrisi_anak='"+tbUser.getValueAt(barisdicopy,886).toString()+"',"+
-                                            "akun_host_to_host_bank_jabar='"+tbUser.getValueAt(barisdicopy,887).toString()+"',"+
-                                            "pembayaran_bank_jabar='"+tbUser.getValueAt(barisdicopy,888).toString()+"',"+
-                                            "surat_pernyataan_pasien_umum='"+tbUser.getValueAt(barisdicopy,889).toString()+"',"+
-                                            "konseling_farmasi='"+tbUser.getValueAt(barisdicopy,890).toString()+"',"+
-                                            "pelayanan_informasi_obat='"+tbUser.getValueAt(barisdicopy,891).toString()+"',"+
-                                            "jawaban_pio_apoteker='"+tbUser.getValueAt(barisdicopy,892).toString()+"',"+
-                                            "surat_persetujuan_umum='"+tbUser.getValueAt(barisdicopy,893).toString()+"',"+
-                                            "transfer_pasien_antar_ruang='"+tbUser.getValueAt(barisdicopy,894).toString()+"',"+
-                                            "satu_sehat_referensi_dokter='"+tbUser.getValueAt(barisdicopy,895).toString()+"',"+
-                                            "satu_sehat_referensi_pasien='"+tbUser.getValueAt(barisdicopy,896).toString()+"',"+
-                                            "satu_sehat_mapping_departemen='"+tbUser.getValueAt(barisdicopy,897).toString()+"',"+
-                                            "satu_sehat_mapping_lokasi='"+tbUser.getValueAt(barisdicopy,898).toString()+"',"+
-                                            "satu_sehat_kirim_encounter='"+tbUser.getValueAt(barisdicopy,899).toString()+"',"+
-                                            "catatan_cek_gds='"+tbUser.getValueAt(barisdicopy,900).toString()+"',"+
-                                            "satu_sehat_kirim_condition='"+tbUser.getValueAt(barisdicopy,901).toString()+"',"+
-                                            "checklist_pre_operasi='"+tbUser.getValueAt(barisdicopy,902).toString()+"',"+
-                                            "satu_sehat_kirim_observationttv='"+tbUser.getValueAt(barisdicopy,903).toString()+"',"+
-                                            "signin_sebelum_anestesi='"+tbUser.getValueAt(barisdicopy,904).toString()+"',"+
-                                            "satu_sehat_kirim_procedure='"+tbUser.getValueAt(barisdicopy,905).toString()+"',"+
-                                            "operasi_per_bulan='"+tbUser.getValueAt(barisdicopy,906).toString()+"',"+
-                                            "timeout_sebelum_insisi='"+tbUser.getValueAt(barisdicopy,907).toString()+"',"+
-                                            "signout_sebelum_menutup_luka='"+tbUser.getValueAt(barisdicopy,908).toString()+"',"+
-                                            "dapur_barang='"+tbUser.getValueAt(barisdicopy,909).toString()+"',"+
-                                            "dapur_opname='"+tbUser.getValueAt(barisdicopy,910).toString()+"',"+
-                                            "satu_sehat_mapping_vaksin='"+tbUser.getValueAt(barisdicopy,911).toString()+"',"+
-                                            "dapur_suplier='"+tbUser.getValueAt(barisdicopy,912).toString()+"',"+
-                                            "satu_sehat_kirim_Immunization='"+tbUser.getValueAt(barisdicopy,913).toString()+"',"+
-                                            "checklist_post_operasi='"+tbUser.getValueAt(barisdicopy,914).toString()+"',"+
-                                            "dapur_pembelian='"+tbUser.getValueAt(barisdicopy,915).toString()+"',"+
-                                            "dapur_stok_keluar='"+tbUser.getValueAt(barisdicopy,916).toString()+"',"+
-                                            "dapur_riwayat_barang='"+tbUser.getValueAt(barisdicopy,917).toString()+"',"+
-                                            "permintaan_dapur='"+tbUser.getValueAt(barisdicopy,918).toString()+"',"+
-                                            "rekonsiliasi_obat='"+tbUser.getValueAt(barisdicopy,919).toString()+"',"+
-                                            "biaya_pengadaan_dapur='"+tbUser.getValueAt(barisdicopy,920).toString()+"',"+
-                                            "rekap_pengadaan_dapur='"+tbUser.getValueAt(barisdicopy,921).toString()+"',"+
-                                            "kesling_limbah_b3medis_cair='"+tbUser.getValueAt(barisdicopy,922).toString()+"',"+
-                                            "grafik_limbahb3cair_pertanggal='"+tbUser.getValueAt(barisdicopy,923).toString()+"',"+
-                                            "grafik_limbahb3cair_perbulan='"+tbUser.getValueAt(barisdicopy,924).toString()+"',"+
-                                            "rekap_biaya_registrasi='"+tbUser.getValueAt(barisdicopy,925).toString()+"',"+
-                                            "konfirmasi_rekonsiliasi_obat='"+tbUser.getValueAt(barisdicopy,926).toString()+"',"+
-                                            "satu_sehat_kirim_clinicalimpression='"+tbUser.getValueAt(barisdicopy,927).toString()+"',"+
-                                            "penilaian_pasien_terminal='"+tbUser.getValueAt(barisdicopy,928).toString()+"',"+
-                                            "surat_persetujuan_rawat_inap='"+tbUser.getValueAt(barisdicopy,929).toString()+"',"+
-                                            "monitoring_reaksi_tranfusi='"+tbUser.getValueAt(barisdicopy,930).toString()+"',"+
-                                            "penilaian_korban_kekerasan='"+tbUser.getValueAt(barisdicopy,931).toString()+"',"+
-                                            "penilaian_lanjutan_resiko_jatuh_lansia='"+tbUser.getValueAt(barisdicopy,932).toString()+"',"+
-                                            "penilaian_pasien_penyakit_menular='"+tbUser.getValueAt(barisdicopy,933).toString()+"',"+
-                                            "mpp_skrining='"+tbUser.getValueAt(barisdicopy,934).toString()+"',"+
-                                            "edukasi_pasien_keluarga_rj='"+tbUser.getValueAt(barisdicopy,935).toString()+"',"+
-                                            "pemantauan_pews_dewasa='"+tbUser.getValueAt(barisdicopy,936).toString()+"',"+
-                                            "penilaian_tambahan_bunuh_diri='"+tbUser.getValueAt(barisdicopy,937).toString()+"',"+
-                                            "bpjs_antrean_pertanggal='"+tbUser.getValueAt(barisdicopy,938).toString()+"',"+
-                                            "penilaian_tambahan_perilaku_kekerasan='"+tbUser.getValueAt(barisdicopy,939).toString()+"',"+
-                                            "penilaian_tambahan_beresiko_melarikan_diri='"+tbUser.getValueAt(barisdicopy,940).toString()+"',"+
-                                            "persetujuan_penundaan_pelayanan='"+tbUser.getValueAt(barisdicopy,941).toString()+"',"+
-                                            "sisa_diet_pasien='"+tbUser.getValueAt(barisdicopy,942).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_bedah_mulut='"+tbUser.getValueAt(barisdicopy,943).toString()+"',"+
-                                            "penilaian_pasien_keracunan='"+tbUser.getValueAt(barisdicopy,944).toString()+"',"+
-                                            "pemantauan_meows_obstetri='"+tbUser.getValueAt(barisdicopy,945).toString()+"',"+
-                                            "catatan_adime_gizi='"+tbUser.getValueAt(barisdicopy,946).toString()+"',"+
-                                            "pengajuan_biaya='"+tbUser.getValueAt(barisdicopy,947).toString()+"',"+
-                                            "penilaian_awal_keperawatan_ralan_geriatri='"+tbUser.getValueAt(barisdicopy,948).toString()+"',"+
-                                            "master_masalah_keperawatan_geriatri='"+tbUser.getValueAt(barisdicopy,949).toString()+"',"+
-                                            "master_rencana_keperawatan_geriatri='"+tbUser.getValueAt(barisdicopy,950).toString()+"',"+
-                                            "checklist_kriteria_masuk_hcu='"+tbUser.getValueAt(barisdicopy,951).toString()+"',"+
-                                            "checklist_kriteria_keluar_hcu='"+tbUser.getValueAt(barisdicopy,952).toString()+"',"+
-                                            "penilaian_risiko_dekubitus='"+tbUser.getValueAt(barisdicopy,953).toString()+"',"+
-                                            "master_menolak_anjuran_medis='"+tbUser.getValueAt(barisdicopy,954).toString()+"',"+
-                                            "penolakan_anjuran_medis='"+tbUser.getValueAt(barisdicopy,955).toString()+"',"+
-                                            "laporan_tahunan_penolakan_anjuran_medis='"+tbUser.getValueAt(barisdicopy,956).toString()+"',"+
-                                            "template_laporan_operasi='"+tbUser.getValueAt(barisdicopy,957).toString()+"',"+
-                                            "hasil_tindakan_eswl='"+tbUser.getValueAt(barisdicopy,958).toString()+"',"+
-                                            "checklist_kriteria_masuk_icu='"+tbUser.getValueAt(barisdicopy,959).toString()+"',"+
-                                            "checklist_kriteria_keluar_icu='"+tbUser.getValueAt(barisdicopy,960).toString()+"',"+
-                                            "akses_dokter_lain_rawat_jalan='"+tbUser.getValueAt(barisdicopy,961).toString()+"',"+
-                                            "follow_up_dbd='"+tbUser.getValueAt(barisdicopy,962).toString()+"',"+
-                                            "penilaian_risiko_jatuh_neonatus='"+tbUser.getValueAt(barisdicopy,963).toString()+"',"+
-                                            "persetujuan_pengajuan_biaya='"+tbUser.getValueAt(barisdicopy,964).toString()+"',"+
-                                            "pemeriksaan_fisik_ralan_per_penyakit='"+tbUser.getValueAt(barisdicopy,965).toString()+"',"+
-                                            "penilaian_lanjutan_resiko_jatuh_geriatri='"+tbUser.getValueAt(barisdicopy,966).toString()+"',"+
-                                            "pemantauan_ews_neonatus='"+tbUser.getValueAt(barisdicopy,967).toString()+"',"+
-                                            "validasi_persetujuan_pengajuan_biaya='"+tbUser.getValueAt(barisdicopy,968).toString()+"',"+
-                                            "riwayat_perawatan_icare_bpjs='"+tbUser.getValueAt(barisdicopy,969).toString()+"',"+
-                                            "rekap_pengajuan_biaya='"+tbUser.getValueAt(barisdicopy,970).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_kulit_kelamin='"+tbUser.getValueAt(barisdicopy,971).toString()+"',"+
-                                            "akun_host_to_host_bank_mandiri='"+tbUser.getValueAt(barisdicopy,972).toString()+"',"+
-                                            "penilaian_medis_hemodialisa='"+tbUser.getValueAt(barisdicopy,973).toString()+"',"+
-                                            "penilaian_level_kecemasan_ranap_anak='"+tbUser.getValueAt(barisdicopy,974).toString()+"',"+
-                                            "penilaian_lanjutan_resiko_jatuh_psikiatri='"+tbUser.getValueAt(barisdicopy,975).toString()+"',"+
-                                            "penilaian_lanjutan_skrining_fungsional='"+tbUser.getValueAt(barisdicopy,976).toString()+"',"+
-                                            "penilaian_medis_ralan_rehab_medik='"+tbUser.getValueAt(barisdicopy,977).toString()+"',"+
-                                            "laporan_anestesi='"+tbUser.getValueAt(barisdicopy,978).toString()+"',"+
-                                            "template_persetujuan_penolakan_tindakan='"+tbUser.getValueAt(barisdicopy,979).toString()+"',"+
-                                            "penilaian_medis_ralan_gawat_darurat_psikiatri='"+tbUser.getValueAt(barisdicopy,980).toString()+"',"+
-                                            "bpjs_referensi_setting_apotek='"+tbUser.getValueAt(barisdicopy,981).toString()+"',"+
-                                            "bpjs_referensi_obat_apotek='"+tbUser.getValueAt(barisdicopy,982).toString()+"',"+
-                                            "bpjs_mapping_obat_apotek='"+tbUser.getValueAt(barisdicopy,983).toString()+"',"+
-                                            "pembayaran_bank_mandiri='"+tbUser.getValueAt(barisdicopy,984).toString()+"',"+
-                                            "penilaian_ulang_nyeri='"+tbUser.getValueAt(barisdicopy,985).toString()+"',"+
-                                            "penilaian_terapi_wicara='"+tbUser.getValueAt(barisdicopy,986).toString()+"',"+
-                                            "bpjs_obat_23hari_apotek='"+tbUser.getValueAt(barisdicopy,987).toString()+"',"+
-                                            "pengkajian_restrain='"+tbUser.getValueAt(barisdicopy,988).toString()+"',"+
-                                            "bpjs_kunjungan_sep_apotek='"+tbUser.getValueAt(barisdicopy,989).toString()+"',"+
-                                            "bpjs_monitoring_klaim_apotek='"+tbUser.getValueAt(barisdicopy,990).toString()+"',"+
-                                            "bpjs_daftar_pelayanan_obat_apotek='"+tbUser.getValueAt(barisdicopy,991).toString()+"',"+
-                                            "penilaian_awal_medis_ralan_paru='"+tbUser.getValueAt(barisdicopy,992).toString()+"',"+
-                                            "catatan_keperawatan_ralan='"+tbUser.getValueAt(barisdicopy,993).toString()+"',"+
-                                            "catatan_persalinan='"+tbUser.getValueAt(barisdicopy,994).toString()+"',"+
-                                            "skor_aldrette_pasca_anestesi='"+tbUser.getValueAt(barisdicopy,995).toString()+"',"+
-                                            "skor_steward_pasca_anestesi='"+tbUser.getValueAt(barisdicopy,996).toString()+"',"+
-                                            "skor_bromage_pasca_anestesi='"+tbUser.getValueAt(barisdicopy,997).toString()+"',"+
-                                            "penilaian_pre_induksi='"+tbUser.getValueAt(barisdicopy,998).toString()+"',"+
-                                            "hasil_usg_urologi='"+tbUser.getValueAt(barisdicopy,999).toString()+"',"+
-                                            "hasil_usg_gynecologi='"+tbUser.getValueAt(barisdicopy,1000).toString()+"',"+
-                                            "hasil_pemeriksaan_ekg='"+tbUser.getValueAt(barisdicopy,1001).toString()+"',"+
-                                            "hapus_edit_sep_bpjs='"+tbUser.getValueAt(barisdicopy,1002).toString()+"',"+
-                                            "satu_sehat_kirim_diet='"+tbUser.getValueAt(barisdicopy,1003).toString()+"',"+
-                                            "satu_sehat_mapping_obat='"+tbUser.getValueAt(barisdicopy,1004).toString()+"',"+
-                                            "dapur_ringkasan_pembelian='"+tbUser.getValueAt(barisdicopy,1005).toString()+"',"+
-                                            "satu_sehat_kirim_medication='"+tbUser.getValueAt(barisdicopy,1006).toString()+"',"+
-                                            "satu_sehat_kirim_medicationrequest='"+tbUser.getValueAt(barisdicopy,1007).toString()+"',"+
-                                            "penatalaksanaan_terapi_okupasi='"+tbUser.getValueAt(barisdicopy,1008).toString()+"',"+
-                                            "satu_sehat_kirim_medicationdispense='"+tbUser.getValueAt(barisdicopy,1009).toString()+"',"+
-                                            "hasil_usg_neonatus='"+tbUser.getValueAt(barisdicopy,1010).toString()+"',"+
-                                            "hasil_endoskopi_faring_laring='"+tbUser.getValueAt(barisdicopy,1011).toString()+"',"+
-                                            "satu_sehat_mapping_radiologi='"+tbUser.getValueAt(barisdicopy,1012).toString()+"',"+
-                                            "satu_sehat_kirim_servicerequest_radiologi='"+tbUser.getValueAt(barisdicopy,1013).toString()+"',"+
-                                            "hasil_endoskopi_hidung='"+tbUser.getValueAt(barisdicopy,1014).toString()+"',"+
-                                            "satu_sehat_kirim_specimen_radiologi='"+tbUser.getValueAt(barisdicopy,1015).toString()+"',"+
-                                            "master_masalah_keperawatan_neonatus='"+tbUser.getValueAt(barisdicopy,1016).toString()+"',"+
-                                            "master_rencana_keperawatan_neonatus='"+tbUser.getValueAt(barisdicopy,1017).toString()+"',"+
-                                            "penilaian_awal_keperawatan_ranap_neonatus='"+tbUser.getValueAt(barisdicopy,1018).toString()+"',"+
-                                            "satu_sehat_kirim_observation_radiologi='"+tbUser.getValueAt(barisdicopy,1019).toString()+"',"+
-                                            "satu_sehat_kirim_diagnosticreport_radiologi='"+tbUser.getValueAt(barisdicopy,1020).toString()+"',"+
-                                            "hasil_endoskopi_telinga='"+tbUser.getValueAt(barisdicopy,1021).toString()+"',"+
-                                            "satu_sehat_mapping_lab='"+tbUser.getValueAt(barisdicopy,1022).toString()+"',"+
-                                            "satu_sehat_kirim_servicerequest_lab='"+tbUser.getValueAt(barisdicopy,1023).toString()+"',"+
-                                            "satu_sehat_kirim_servicerequest_labmb='"+tbUser.getValueAt(barisdicopy,1024).toString()+"',"+
-                                            "satu_sehat_kirim_specimen_lab='"+tbUser.getValueAt(barisdicopy,1025).toString()+"',"+
-                                            "satu_sehat_kirim_specimen_labmb='"+tbUser.getValueAt(barisdicopy,1026).toString()+"',"+
-                                            "satu_sehat_kirim_observation_lab='"+tbUser.getValueAt(barisdicopy,1027).toString()+"',"+
-                                            "satu_sehat_kirim_observation_labmb='"+tbUser.getValueAt(barisdicopy,1028).toString()+"',"+
-                                            "satu_sehat_kirim_diagnosticreport_lab='"+tbUser.getValueAt(barisdicopy,1029).toString()+"',"+
-                                            "satu_sehat_kirim_diagnosticreport_labmb='"+tbUser.getValueAt(barisdicopy,1030).toString()+"',"+
-                                            "kepatuhan_kelengkapan_keselamatan_bedah='"+tbUser.getValueAt(barisdicopy,1031).toString()+"',"+
-                                            "nilai_piutang_perjenis_bayar_per_bulan='"+tbUser.getValueAt(barisdicopy,1032).toString()+"',"+
-                                            "ringkasan_piutang_jenis_bayar='"+tbUser.getValueAt(barisdicopy,1033).toString()+"',"+
-                                            "penilaian_pasien_imunitas_rendah='"+tbUser.getValueAt(barisdicopy,1034).toString()+"',"+
-                                            "balance_cairan='"+tbUser.getValueAt(barisdicopy,1035).toString()+"',"+
-                                            "catatan_observasi_chbp='"+tbUser.getValueAt(barisdicopy,1036).toString()+"',"+
-                                            "catatan_observasi_induksi_persalinan='"+tbUser.getValueAt(barisdicopy,1037).toString()+"',"+
-                                            "skp_kategori_penilaian='"+tbUser.getValueAt(barisdicopy,1038).toString()+"',"+
-                                            "skp_kriteria_penilaian='"+tbUser.getValueAt(barisdicopy,1039).toString()+"',"+
-                                            "skp_penilaian='"+tbUser.getValueAt(barisdicopy,1040).toString()+"',"+
-                                            "referensi_poli_mobilejknfktp='"+tbUser.getValueAt(barisdicopy,1041).toString()+"',"+
-                                            "referensi_dokter_mobilejknfktp='"+tbUser.getValueAt(barisdicopy,1042).toString()+"',"+
-                                            "skp_rekapitulasi_penilaian='"+tbUser.getValueAt(barisdicopy,1043).toString()+"',"+
-                                            "pembayaran_pihak_ke3_bankmandiri='"+tbUser.getValueAt(barisdicopy,1044).toString()+"',"+
-                                            "metode_pembayaran_bankmandiri='"+tbUser.getValueAt(barisdicopy,1045).toString()+"',"+
-                                            "bank_tujuan_transfer_bankmandiri='"+tbUser.getValueAt(barisdicopy,1046).toString()+"',"+
-                                            "kodetransaksi_tujuan_transfer_bankmandiri='"+tbUser.getValueAt(barisdicopy,1047).toString()+"',"+
-                                            "konsultasi_medik='"+tbUser.getValueAt(barisdicopy,1048).toString()+"',"+
-                                            "jawaban_konsultasi_medik='"+tbUser.getValueAt(barisdicopy,1049).toString()+"',"+
-                                            "pcare_cek_alergi='"+tbUser.getValueAt(barisdicopy,1050).toString()+"',"+
-                                            "pcare_cek_prognosa='"+tbUser.getValueAt(barisdicopy,1051).toString()+"',"+
-                                            "data_sasaran_usiaproduktif='"+tbUser.getValueAt(barisdicopy,1052).toString()+"',"+
-                                            "data_sasaran_usialansia='"+tbUser.getValueAt(barisdicopy,1053).toString()+"',"+
-                                            "skrining_perilaku_merokok_sekolah_remaja='"+tbUser.getValueAt(barisdicopy,1054).toString()+"',"+
-                                            "skrining_kekerasan_pada_perempuan='"+tbUser.getValueAt(barisdicopy,1055).toString()+"',"+
-                                            "skrining_obesitas='"+tbUser.getValueAt(barisdicopy,1056).toString()+"',"+
-                                            "skrining_risiko_kanker_payudara='"+tbUser.getValueAt(barisdicopy,1057).toString()+"',"+
-                                            "skrining_risiko_kanker_paru='"+tbUser.getValueAt(barisdicopy,1058).toString()+"',"+
-                                            "skrining_tbc='"+tbUser.getValueAt(barisdicopy,1059).toString()+"',"+
-                                            "skrining_kesehatan_gigi_mulut_remaja='"+tbUser.getValueAt(barisdicopy,1060).toString()+"',"+
-                                            "penilaian_awal_keperawatan_ranap_bayi='"+tbUser.getValueAt(barisdicopy,1061).toString()+"',"+
-                                            "booking_mcu_perusahaan='"+tbUser.getValueAt(barisdicopy,1062).toString()+"',"+
-                                            "catatan_observasi_restrain_nonfarma='"+tbUser.getValueAt(barisdicopy,1063).toString()+"',"+
-                                            "catatan_observasi_ventilator='"+tbUser.getValueAt(barisdicopy,1064).toString()+"',"+
-                                            "catatan_anestesi_sedasi='"+tbUser.getValueAt(barisdicopy,1065).toString()+"',"+
-                                            "penilaian_ulang_nyeri_nips='"+tbUser.getValueAt(barisdicopy,1066).toString()+"',"+
-                                            "penilaian_ulang_nyeri_flacc='"+tbUser.getValueAt(barisdicopy,1067).toString()+"',"+
-                                            "sbar='"+tbUser.getValueAt(barisdicopy,1068).toString()+"',"+
-                                            "validasisbar='"+tbUser.getValueAt(barisdicopy,1069).toString()+"',"+
-                                            "validasisoap='"+tbUser.getValueAt(barisdicopy,1070).toString()+"',"+					
-                                            "satu_sehat_kirim_care_plan='"+tbUser.getValueAt(barisdicopy,1071).toString()+"',"+
-                                            "satu_sehat_kirim_questionnaire_response='"+tbUser.getValueAt(barisdicopy,1072).toString()+"',"+
-                                            "satu_sehat_kirim_rencana_kontrol='"+tbUser.getValueAt(barisdicopy,1073).toString()+"',"+
-                                            "asuhan_keperawatan='"+tbUser.getValueAt(barisdicopy,1074).toString()+"',"+
-                                            "master_template_askep='"+tbUser.getValueAt(barisdicopy,1075).toString()+"',"+
-                                            "skrining_puma='"+tbUser.getValueAt(barisdicopy,1076).toString()+"',"+                                        
-                                            "satu_sehat_kirim_medicationstatement='"+tbUser.getValueAt(barisdicopy,1077).toString()+"',"+
-                                            "skrining_adiksi_nikotin='"+tbUser.getValueAt(barisdicopy,1078).toString()+"',"+
-                                            "handover='"+tbUser.getValueAt(barisdicopy,1079).toString()+"',"+
-                                            "validasi_handover='"+tbUser.getValueAt(barisdicopy,1080).toString()+"',"+
-                                            "surat_persetujuan_rawat_inap='"+tbUser.getValueAt(barisdicopy,1081).toString()+"',"+
-                                            "catatan_observasi_icu='"+tbUser.getValueAt(barisdicopy,1082).toString()+"',"+
-                                            "balance_cairan_icu='"+tbUser.getValueAt(barisdicopy,1083).toString()+"',"+
-                                            "penilaian_ulang_nyeri_comfort='"+tbUser.getValueAt(barisdicopy,1084).toString()+"',"+
-                                            "skrining_thalassemia='"+tbUser.getValueAt(barisdicopy,1085).toString()+"',"+
-                                            "skrining_instrumen_sdq='"+tbUser.getValueAt(barisdicopy,1086).toString()+"',"+
-                                            "skrining_instrumen_srq='"+tbUser.getValueAt(barisdicopy,1087).toString()+"',"+
-                                            "checklist_pemberian_fibrinolitik='"+tbUser.getValueAt(barisdicopy,1088).toString()+"',"+
-                                            "skrining_kanker_kolorektal='"+tbUser.getValueAt(barisdicopy,1089).toString()+"',"+
-                                            "dapur_pemesanan='"+tbUser.getValueAt(barisdicopy,1090).toString()+"',"+
-                                            "bayar_pesan_dapur='"+tbUser.getValueAt(barisdicopy,1091).toString()+"',"+
-                                            "hutang_dapur='"+tbUser.getValueAt(barisdicopy,1092).toString()+"',"+
-                                            "titip_faktur_dapur='"+tbUser.getValueAt(barisdicopy,1093).toString()+"',"+
-                                            "validasi_tagihan_dapur='"+tbUser.getValueAt(barisdicopy,1094).toString()+"',"+
-                                            "surat_pemesanan_dapur='"+tbUser.getValueAt(barisdicopy,1095).toString()+"',"+
-                                            "pengajuan_barang_dapur='"+tbUser.getValueAt(barisdicopy,1096).toString()+"',"+
-                                            "dapur_returbeli='"+tbUser.getValueAt(barisdicopy,1097).toString()+"',"+
-                                            "hibah_dapur='"+tbUser.getValueAt(barisdicopy,1098).toString()+"',"+
-                                            "ringkasan_penerimaan_dapur='"+tbUser.getValueAt(barisdicopy,1099).toString()+"',"+
-                                            "ringkasan_pengajuan_dapur='"+tbUser.getValueAt(barisdicopy,1100).toString()+"',"+
-                                            "ringkasan_pemesanan_dapur='"+tbUser.getValueAt(barisdicopy,1101).toString()+"',"+
-                                            "ringkasan_returbeli_dapur='"+tbUser.getValueAt(barisdicopy,1102).toString()+"',"+
-                                            "ringkasan_stokkeluar_dapur='"+tbUser.getValueAt(barisdicopy,1103).toString()+"',"+
-                                            "dapur_stokkeluar_pertanggal='"+tbUser.getValueAt(barisdicopy,1104).toString()+"',"+
-                                            "sirkulasi_dapur='"+tbUser.getValueAt(barisdicopy,1105).toString()+"',"+
-                                            "sirkulasi_dapur2='"+tbUser.getValueAt(barisdicopy,1106).toString()+"',"+
-                                            "verifikasi_penerimaan_dapur='"+tbUser.getValueAt(barisdicopy,1107).toString()+"',"+
-                                            "nilai_penerimaan_vendor_dapur_perbulan='"+tbUser.getValueAt(barisdicopy,1108).toString()+"',"+
-                                            "ringkasan_hutang_vendor_dapur='"+tbUser.getValueAt(barisdicopy,1109).toString()+"',"+
-                                            "pola_makan='"+tbUser.getValueAt(barisdicopy,1110).toString()+"',"+
-                                            "penandaan_area_operasi='"+tbUser.getValueAt(barisdicopy,1111).toString()+"',"+
-                                            "penilaian_psikologi_klinis='"+tbUser.getValueAt(barisdicopy,1112).toString()+"',"+
-                                            "penilaian_awal_medis_ranap_neonatus='"+tbUser.getValueAt(barisdicopy,1113).toString()+"',"+
-                                            "penilaian_derajat_dehidrasi='"+tbUser.getValueAt(barisdicopy,1114).toString()+"',"+
-                                            "ringkasan_jasa_tindakan_medis='"+tbUser.getValueAt(barisdicopy,1115).toString()+"',"+
-                                            "pendapatan_per_akun='"+tbUser.getValueAt(barisdicopy,1116).toString()+"',"+
-                                            "partograf='"+tbUser.getValueAt(barisdicopy,1117).toString()+"',"+       
-                                            "odontogram='"+tbUser.getValueAt(barisdicopy,1118).toString()+"',"+
-                                            "pendapatan_per_akun='"+tbUser.getValueAt(barisdicopy,1119).toString()+"',"+
-                                            "hasil_pemeriksaan_echo='"+tbUser.getValueAt(barisdicopy,1120).toString()+"',"+
-                                            "penilaian_bayi_baru_lahir='"+tbUser.getValueAt(barisdicopy,1121).toString()+"',"+
-                                            "rl1_3_ketersediaan_kamar='"+tbUser.getValueAt(barisdicopy,1122).toString()+"',"+
-                                            "pendapatan_per_akun_closing='"+tbUser.getValueAt(barisdicopy,1123).toString()+"',"+
-                                            "pengeluaran_pengeluaran='"+tbUser.getValueAt(barisdicopy,1124).toString()+"',"+
-                                            "skrining_diabetes_melitus='"+tbUser.getValueAt(barisdicopy,1125).toString()+"',"+
-                                            "laporan_tindakan='"+tbUser.getValueAt(barisdicopy,1126).toString()+"',"+
-                                            "pelaksanaan_informasi_edukasi='"+tbUser.getValueAt(barisdicopy,1127).toString()+"',"+
-                                            "layanan_kedokteran_fisik_rehabilitasi='"+tbUser.getValueAt(barisdicopy,1128).toString()+"',"+
-                                            "skrining_kesehatan_gigi_mulut_balita='"+tbUser.getValueAt(barisdicopy,1129).toString()+"',"+
-                                            "skrining_anemia='"+tbUser.getValueAt(barisdicopy,1130).toString()+"',"+
-                                            "layanan_program_kfr='"+tbUser.getValueAt(barisdicopy,1131).toString()+"',"+
-                                            "skrining_hipertensi='"+tbUser.getValueAt(barisdicopy,1132).toString()+"',"+
-                                            "skrining_kesehatan_penglihatan='"+tbUser.getValueAt(barisdicopy,1133).toString()+"',"+
-                                            "catatan_observasi_hemodialisa='"+tbUser.getValueAt(barisdicopy,1134).toString()+"',"+
-                                            "skrining_kesehatan_gigi_mulut_dewasa='"+tbUser.getValueAt(barisdicopy,1135).toString()+"',"+
-                                            "skrining_risiko_kanker_serviks='"+tbUser.getValueAt(barisdicopy,1136).toString()+"',"+
-                                            "catatan_cairan_hemodialisa='"+tbUser.getValueAt(barisdicopy,1137).toString()+"',"+
-                                            "skrining_kesehatan_gigi_mulut_lansia='"+tbUser.getValueAt(barisdicopy,1138).toString()+"',"+
-                                            "skrining_indra_pendengaran='"+tbUser.getValueAt(barisdicopy,1139).toString()+"',"+
-                                            "catatan_pengkajian_paska_operasi='"+tbUser.getValueAt(barisdicopy,1140).toString()+"',"+
-                                            "skrining_frailty_syndrome='"+tbUser.getValueAt(barisdicopy,1141).toString()+"',"+
-                                            "sirkulasi_cssd='"+tbUser.getValueAt(barisdicopy,1142).toString()+"',"+
-                                            "lama_pelayanan_cssd='"+tbUser.getValueAt(barisdicopy,1143).toString()+"',"+
-                                            "catatan_observasi_bayi='"+tbUser.getValueAt(barisdicopy,1144).toString()+"',"+
-                                            "riwayat_surat_peringatan='"+tbUser.getValueAt(barisdicopy,1145).toString()+"',"+
-                                            "master_kesimpulan_anjuran_mcu='"+tbUser.getValueAt(barisdicopy,1146).toString()+"',"+
-                                            "kategori_piutang_jasa_perusahaan='"+tbUser.getValueAt(barisdicopy,1147).toString()+"',"+
-                                            "piutang_jasa_perusahaan='"+tbUser.getValueAt(barisdicopy,1148).toString()+"',"+  
-                                            "bayar_piutang_jasa_perusahaan='"+tbUser.getValueAt(barisdicopy,1149).toString()+"',"+  
-                                            "piutang_jasa_perusahaan_belum_lunas='"+tbUser.getValueAt(barisdicopy,1150).toString()+"',"+  
-                                            "checklist_kesiapan_anestesi='"+tbUser.getValueAt(barisdicopy,1151).toString()+"',"+  
-                                            "piutang_peminjaman_uang_belum_lunas='"+tbUser.getValueAt(barisdicopy,1152).toString()+"',"+   
-                                            "hasil_pemeriksaan_slit_lamp='"+tbUser.getValueAt(barisdicopy,1153).toString()+"',"+ 
-                                            "hasil_pemeriksaan_oct='"+tbUser.getValueAt(barisdicopy,1154).toString()+"',"+        
-                                            "permintaan_darah_pmi='"+tbUser.getValueAt(barisdicopy,1155).toString()+"',"+ 
-                                            "pemantauan_crub='"+tbUser.getValueAt(barisdicopy,1156).toString()+"',"+ 
-                                            "catatan_observasi_qsofa='"+tbUser.getValueAt(barisdicopy,1157).toString()+"',"+
-                                            "beban_hutang_lain='"+tbUser.getValueAt(barisdicopy,1158).toString()+"',"+
-                                            "poli_asal_pasien_ranap='"+tbUser.getValueAt(barisdicopy,1159).toString()+"',"+
-                                            "pemberi_hutang_lain='"+tbUser.getValueAt(barisdicopy,1160).toString()+"',"+
-                                            "dokter_asal_pasien_ranap='"+tbUser.getValueAt(barisdicopy,1161).toString()+"',"+
-                                            "duta_parkir_rekap_keluar='"+tbUser.getValueAt(barisdicopy,1162).toString()+"',"+
-                                            "surat_keterangan_layak_terbang='"+tbUser.getValueAt(barisdicopy,1163).toString()+"',"+
-                                            "bayar_beban_hutang_lain='"+tbUser.getValueAt(barisdicopy,1164).toString()+"',"+
-                                            "surat_persetujuan_pemeriksaan_hiv='"+tbUser.getValueAt(barisdicopy,1165).toString()+"',"+
-                                            "skrining_instrumen_acrs='"+tbUser.getValueAt(barisdicopy,1166).toString()+"',"+
-                                            "surat_pernyataan_memilih_dpjp='"+tbUser.getValueAt(barisdicopy,1167).toString()+"',"+
-                                            "skrining_instrumen_mental_emosional='"+tbUser.getValueAt(barisdicopy,1168).toString()+"',"+
-                                            "pelanggan_lab_kesehatan_lingkungan='"+tbUser.getValueAt(barisdicopy,1169).toString()+"',"+
-                                            "kriteria_masuk_nicu='"+tbUser.getValueAt(barisdicopy,1170).toString()+"',"+
-                                            "kriteria_keluar_nicu='"+tbUser.getValueAt(barisdicopy,1171).toString()+"',"+
-                                            "penilaian_medis_ranap_psikiatrik='"+tbUser.getValueAt(barisdicopy,1172).toString()+"',"+
-                                            "kriteria_masuk_picu='"+tbUser.getValueAt(barisdicopy,1173).toString()+"',"+
-                                            "kriteria_keluar_picu='"+tbUser.getValueAt(barisdicopy,1174).toString()+"',"+
-                                            "master_sampel_bakumutu='"+tbUser.getValueAt(barisdicopy,1175).toString()+"',"+
-                                            "skrining_instrumen_amt='"+tbUser.getValueAt(barisdicopy,1176).toString()+"',"+
-                                            "parameter_pengujian_lab_kesehatan_lingkungan='"+tbUser.getValueAt(barisdicopy,1177).toString()+"',"+
-                                            "nilai_normal_baku_mutu_lab_kesehatan_lingkungan='"+tbUser.getValueAt(barisdicopy,1178).toString()+"',"+
-                                                    
-                                            "skrining_pneumonia_severity_index='"+tbUser.getValueAt(barisdicopy,1179).toString()+"',"+ 
-                                            "permintaan_pengujian_sampel_lab_kesehatan_lingkungan='"+tbUser.getValueAt(barisdicopy,1180).toString()+"',"+ 
-                                            "penilaian_awal_medis_ralan_jantung='"+tbUser.getValueAt(barisdicopy,1181).toString()+"',"+ 
-                                            "penilaian_awal_medis_ralan_urologi='"+tbUser.getValueAt(barisdicopy,1182).toString()+"',"+ 
-                                            "hasil_pemeriksaan_treadmill='"+tbUser.getValueAt(barisdicopy,1183).toString()+"',"+ 
-                                            "hasil_pemeriksaan_echo_pediatrik='"+tbUser.getValueAt(barisdicopy,1184).toString()+"',"+ 
-                                            "template_pelaksanaan_informasi_edukasi='"+tbUser.getValueAt(barisdicopy,1185).toString()+"',"+ 
-                                            "skrining_instrumen_esat='"+tbUser.getValueAt(barisdicopy,1186).toString()+"',"+ 
-                                            "penilaian_awal_medis_ranap_jantung='"+tbUser.getValueAt(barisdicopy,1187).toString()+"',"+  
-
-                                            "penugasan_pengujian_sampel_lab_kesehatan_lingkungan='"+tbUser.getValueAt(barisdicopy,1188).toString()+"',"+   
-                                            "hasil_pengujian_sampel_lab_kesehatan_lingkungan='"+tbUser.getValueAt(barisdicopy,1189).toString()+"',"+ 
-                                            "verifikasi_pengujian_sampel_lab_kesehatan_lingkungan='"+tbUser.getValueAt(barisdicopy,1190).toString()+"',"+ 
-                                            "validasi_pengujian_sampel_lab_kesehatan_lingkungan='"+tbUser.getValueAt(barisdicopy,1191).toString()+"',"+   
-                                            "rekap_pelayanan_lab_kesehatan_lingkungan='"+tbUser.getValueAt(barisdicopy,1192).toString()+"',"+ 
-                                            "pembayaran_pengujian_sampel_lab_kesehatan_lingkungan='"+tbUser.getValueAt(barisdicopy,1193).toString()+"',"+
-                                            "skrining_curb65='"+tbUser.getValueAt(barisdicopy,1194).toString()+"',"+   
-                                            "bpjs_potensi_prb='"+tbUser.getValueAt(barisdicopy,1195).toString()+"',"+                                                    
-                                            "satu_sehat_kirim_careplan='"+tbUser.getValueAt(barisdicopy,1196).toString()+"',"+
-                                        
-                                            "bpjs_riwayat_pelayanan_obat='"+tbUser.getValueAt(barisdicopy,1197).toString()+"',"+ 
-                                            "skrining_gizi_kehamilan='"+tbUser.getValueAt(barisdicopy,1198).toString()+"',"+
-                                            "bpjs_rekap_peserta_prb_apotek='"+tbUser.getValueAt(barisdicopy,1199).toString()+"',"+
-                                            "serah_terima_anggota_tubuh_barang='"+tbUser.getValueAt(barisdicopy,1200).toString()+"',"+
-                                            "pcra_icra_jenis_aktivitas_proyek='"+tbUser.getValueAt(barisdicopy,1201).toString()+"',"+
-                                            "pcra_icra_lokasi_kelompok_risiko_area='"+tbUser.getValueAt(barisdicopy,1202).toString()+"',"+
-                                            "pcra_icra_kelas_risiko_pencegahan='"+tbUser.getValueAt(barisdicopy,1203).toString()+"',"+
-                                            "pcra_icra_tindakan_pengendalian='"+tbUser.getValueAt(barisdicopy,1204).toString()+"',"+
-                                            "pcra_icra_identifkasi_risiko_infeksi='"+tbUser.getValueAt(barisdicopy,1205).toString()+"',"+
-                                            "pcra_icra_identifkasi_risiko_keselamatan='"+tbUser.getValueAt(barisdicopy,1206).toString()+"',"+
-                                            "pcra_icra_identifkasi_risiko_kebakaran='"+tbUser.getValueAt(barisdicopy,1207).toString()+"',"+
-                                            "pcra_icra_identifkasi_risiko_utilitas='"+tbUser.getValueAt(barisdicopy,1208).toString()+"',"+
-                                            "bpjs_daftar_resep_apotek='"+tbUser.getValueAt(barisdicopy,1209).toString()+"',"+
-                                            "daftar_permintaan_resep_iterasi_bpjs='"+tbUser.getValueAt(barisdicopy,1210).toString()+"',"+
-                                            "pcra_icra_pengkajian_risiko_prakonstruksi='"+tbUser.getValueAt(barisdicopy,1211).toString()+"',"+
-                                            "pcra_icra_persyaratan_harus_dipenuhi='"+tbUser.getValueAt(barisdicopy,1212).toString()+"',"+
-                                            "satu_sehat_kirim_questionresponse_telaah_farmasi='"+tbUser.getValueAt(barisdicopy,1213).toString()+"',"+
-                                            "satu_sehat_kirim_allergy_intolerance='"+tbUser.getValueAt(barisdicopy,1214).toString()+"',"+
-                                            "konsultasi_perawat='"+tbUser.getValueAt(barisdicopy,1215).toString()+"',"+
-                                            "jawaban_konsultasi_perawat='"+tbUser.getValueAt(barisdicopy,1216).toString()+"',"+
-                                            "bridging_smart_klaim_bpjs='"+tbUser.getValueAt(barisdicopy,1217).toString()+"',"+
-                                            "mapping_prosedur_smart_klaim_bpjs='"+tbUser.getValueAt(barisdicopy,1218).toString()+"',"+
-                                            "mapping_penyakit_smart_klaim_bpjs='"+tbUser.getValueAt(barisdicopy,1219).toString()+"',"+
-                                            "permintaan_binrohtal='"+tbUser.getValueAt(barisdicopy,1220).toString()+"',"+
-                                            "surat_permintaan_perlindungan_dari_kekerasan='"+tbUser.getValueAt(barisdicopy,1221).toString()+"',"+
-                                            "surat_permohonan_privasi='"+tbUser.getValueAt(barisdicopy,1222).toString()+"',"+
-                                            "surat_permintaan_second_opinion='"+tbUser.getValueAt(barisdicopy,1223).toString()+"',"+
-                                            "surat_keterangan_berobat='"+tbUser.getValueAt(barisdicopy,1224).toString()+"',"+
-                                            "surat_penolakan_resusitasi='"+tbUser.getValueAt(barisdicopy,1225).toString()+"',"+
-                                            "pengkajian_risiko_jatuh_getupandgotest='"+tbUser.getValueAt(barisdicopy,1226).toString()+"',"+
-                                            "ppi_suhu_kulkas='"+tbUser.getValueAt(barisdicopy,1227).toString()+"',"+
-                                            "ppi_suhu_ruangan='"+tbUser.getValueAt(barisdicopy,1228).toString()+"',"+                                        
-                                            "catatan_observasi_ruang_ok='"+tbUser.getValueAt(barisdicopy,1229).toString()+"',"+
-                                            "hasil_pemeriksaan_usg_abdomen='"+tbUser.getValueAt(barisdicopy,1230).toString()+"',"+
-                                            "intervensi_nyeri_farmakologi='"+tbUser.getValueAt(barisdicopy,1231).toString()+"',"+
-                                            "intervensi_nyeri_nonfarmakologi='"+tbUser.getValueAt(barisdicopy,1232).toString()+"',"+
-                                            "surat_pengajuan_cuti_pasien='"+tbUser.getValueAt(barisdicopy,1233).toString()+"',"+
-                                            "checklist_kriteria_masuk_isolasi='"+tbUser.getValueAt(barisdicopy,1234).toString()+"',"+
-                                            "satu_sehat_mapping_kptl_tindakan_ralan='"+tbUser.getValueAt(barisdicopy,1235).toString()+"',"+
-                                            "satu_sehat_mapping_kptl_tindakan_ranap='"+tbUser.getValueAt(barisdicopy,1236).toString()+"',"+
-                                            "satu_sehat_mapping_kptl_tindakan_radiologi='"+tbUser.getValueAt(barisdicopy,1237).toString()+"',"+
-                                            "satu_sehat_mapping_kptl_tindakan_laborat='"+tbUser.getValueAt(barisdicopy,1238).toString()+"',"+
-                                            "satu_sehat_mapping_kptl_tindakan_operasi='"+tbUser.getValueAt(barisdicopy,1239).toString()+"',"+
-                                            "satu_sehat_mapping_kptl_tarif_kamar='"+tbUser.getValueAt(barisdicopy,1240).toString()+"',"+
-                                            "checklist_kriteria_keluar_isolasi='"+tbUser.getValueAt(barisdicopy,1241).toString()+"',"+
-                                            "satu_sehat_tanda_tangan_elektronik='"+tbUser.getValueAt(barisdicopy,1242).toString()+"',"+
-                                            "satu_sehat_kirim_composition='"+tbUser.getValueAt(barisdicopy,1243).toString()+"',"+
-                                            "ringkasan_hutang_vendor_inventaris='"+tbUser.getValueAt(barisdicopy,1244).toString()+"',"+
-                                            "ringkasan_beban_hutang_lain='"+tbUser.getValueAt(barisdicopy,1245).toString()+"',"+
-                                            "set_resep_per_cara_bayar='"+tbUser.getValueAt(barisdicopy,1246).toString()+"',"+
-                                            "skrining_tolac='"+tbUser.getValueAt(barisdicopy,1247).toString()+"',"+
-                                            "admisi_skoring_tolac='"+tbUser.getValueAt(barisdicopy,1248).toString()+"',"+
-                                            "monitoring_tolac='"+tbUser.getValueAt(barisdicopy,1249).toString()+"',"+
-                                            "hasil_persalinan_tolac='"+tbUser.getValueAt(barisdicopy,1250).toString()+"',"+"laporan_reaksi_transfusi='"+tbUser.getValueAt(barisdicopy,1251).toString()+"',"+"penilaian_grace_scor='"+tbUser.getValueAt(barisdicopy,1252).toString()+"',"+"penilaian_bishop_scor='"+tbUser.getValueAt(barisdicopy,1253).toString()+"',"+"profil_ringkas_rawat_jalan='"+tbUser.getValueAt(barisdicopy,1254).toString()+"',"+"hasil_usg_testis='"+tbUser.getValueAt(barisdicopy,1255).toString()+"',"+"hasil_usg_kepala='"+tbUser.getValueAt(barisdicopy,1256).toString()+"',"+"hasil_usg_mammae='"+tbUser.getValueAt(barisdicopy,1257).toString()+"',"+"hasil_spirometri='"+tbUser.getValueAt(barisdicopy,1258).toString()+"',"+"surat_pernyataan_bersedia_dirujuk='"+tbUser.getValueAt(barisdicopy,1259).toString()+"',"+"surat_kesediaan_menunggu_igd='"+tbUser.getValueAt(barisdicopy,1260).toString()+"',penilaian_awal_medis_gigi_mulut='"+tbUser.getValueAt(barisdicopy,1261).toString()+"',"+"laporan_meso='"+tbUser.getValueAt(barisdicopy,1262).toString()+"',"+"pcra_icra_kelas_kewaspadaan='"+tbUser.getValueAt(barisdicopy,1263).toString()+"',"+"pcra_icra_matriks_kelas_kewaspadaan='"+tbUser.getValueAt(barisdicopy,1264).toString()+"',"+"pcra_icra_pengkajian_risiko_infeksi='"+tbUser.getValueAt(barisdicopy,1265).toString()+"',"+"pcra_icra_item_monitoring='"+tbUser.getValueAt(barisdicopy,1266).toString()+"',"+"pcra_icra_monitoring='"+tbUser.getValueAt(barisdicopy,1267).toString()+"',"+"pcra_icra_item_evaluasi='"+tbUser.getValueAt(barisdicopy,1268).toString()+"',"+"pcra_icra_evaluasi_akhir='"+tbUser.getValueAt(barisdicopy,1269).toString()+"'");
-                                
-                                    }
-                                    JOptionPane.showMessageDialog(null,"Hak akses user berhasil diganti (Replace).");
-                                    } else if (pilihan == 1) {
-                                            // ==================== MODE MERGE ====================
-                                            try {
-                                                // Ambil data sumber & target dari DB
-                                                ResultSet rsSource = koneksi.prepareStatement(
-                                                    "SELECT * FROM user WHERE id_user=AES_ENCRYPT('" + userdicopy + "','nur')")
-                                                    .executeQuery();
-                                                ResultSet rsTarget = koneksi.prepareStatement(
-                                                    "SELECT * FROM user WHERE id_user=AES_ENCRYPT('" + TKd.getText() + "','nur')")
-                                                    .executeQuery();
-
-                                                if (rsSource.next() && rsTarget.next()) {
-                                                    ResultSetMetaData meta = rsSource.getMetaData();
-                                                    int columnCount = meta.getColumnCount();
-
-                                                    StringBuilder sqlUpdate = new StringBuilder();
-                                                    sqlUpdate.append("id_user=AES_ENCRYPT('").append(TKd.getText()).append("','nur'),")
-                                                             .append("password=AES_ENCRYPT('").append(TPass.getText()).append("','windi'),");
-
-                                                    // Loop semua kolom akses (mulai kolom ke-3: setelah id_user, nama, password)
-                                                    for (int col = 3; col <= columnCount; col++) {
-                                                        String kolom = meta.getColumnName(col);
-                                                        String valSource = rsSource.getString(col);
-                                                        String valTarget = rsTarget.getString(col);
-
-                                                        // Normalisasi null → false
-                                                        if (valSource == null) valSource = "false";
-                                                        if (valTarget == null) valTarget = "false";
-
-                                                        // Merge rule
-                                                        String newVal = (valSource.equalsIgnoreCase("true") ||
-                                                                         valTarget.equalsIgnoreCase("true")) ? "true" : "false";
-
-                                                        sqlUpdate.append("`").append(kolom).append("`='").append(newVal).append("',");
-                                                    }
-
-                                                    // Hapus koma terakhir
-                                                    sqlUpdate.setLength(sqlUpdate.length() - 1);
-
-                                                    // Update ke DB
-                                                    Sequel.mengedit("user",
-                                                        "id_user=AES_ENCRYPT('" + TKd.getText() + "','nur')",
-                                                        sqlUpdate.toString()
-                                                    );
-
-                                                    JOptionPane.showMessageDialog(null,
-                                                        "Hak akses user berhasil digabung (Merge).");
-                                                }
-                                            } catch (Exception e) {
-                                                e.printStackTrace();
-                                                JOptionPane.showMessageDialog(null, "Error merge: " + e.getMessage());
-                                            }
-                                    } else {
-                                        JOptionPane.showMessageDialog(null,"Proses copy dibatalkan.");
+                        Object[] options = {"Replace", "Merge", "Batal"};
+                        int pilihan = JOptionPane.showOptionDialog(rootPane,
+                                "Copy hak akses\n"+
+                                "Dari : "+sumber+" "+namaSumber+"\n"+
+                                "Ke   : "+tujuan+" "+namaTujuan+"\n\n"+
+                                "Replace : hak akses user tujuan disamakan persis dengan user sumber\n"+
+                                "Merge   : hak akses user sumber ditambahkan, hak akses user tujuan yang sudah ada tetap\n\n"+
+                                "Catatan : yang disalin adalah hak akses yang sudah tersimpan di database.",
+                                "Mode Copy Hak Akses",JOptionPane.DEFAULT_OPTION,JOptionPane.QUESTION_MESSAGE,
+                                null,options,options[1]);
+                        if((pilihan==0)||(pilihan==1)){
+                            // [juli] tabel user MyISAM (tanpa rollback): simpan hak akses tujuan dulu agar bisa dikembalikan
+                            java.util.Map<String,String> sebelum=bacaHakAkses(tujuan);
+                            if(sebelum==null){
+                                JOptionPane.showMessageDialog(rootPane,"Gagal membaca hak akses user tujuan. Copy hak akses dibatalkan.");
+                            }else if(salinHakAkses(sumber,tujuan,pilihan==1)){
+                                java.util.Map<String,String> sesudah=bacaHakAkses(tujuan);
+                                int berubah=0;
+                                if(sesudah!=null){
+                                    for(java.util.Map.Entry<String,String> e:sebelum.entrySet()){
+                                        if(!java.util.Objects.equals(e.getValue(),sesudah.get(e.getKey()))){
+                                            berubah++;
+                                        }
                                     }
                                 }
-                                userdicopy="";
-                                copyhakakses="";
-                                barisdicopy=-1;
+                                Object[] opsiHasil={"OK","Batalkan perubahan"};
+                                int hasil=JOptionPane.showOptionDialog(rootPane,
+                                        "Hak akses "+tujuan+" berhasil "+(pilihan==1?"digabung (Merge)":"diganti (Replace)")+" dari "+sumber+".\n"+
+                                        berubah+" hak akses berubah.\n\n"+
+                                        "Pilih \"Batalkan perubahan\" untuk mengembalikan hak akses "+tujuan+" seperti sebelum dicopy.",
+                                        "Copy Hak Akses",JOptionPane.DEFAULT_OPTION,JOptionPane.INFORMATION_MESSAGE,
+                                        null,opsiHasil,opsiHasil[0]);
+                                if((hasil==1)&&(berubah>0)){
+                                    if(kembalikanHakAkses(tujuan,sebelum)){
+                                        JOptionPane.showMessageDialog(rootPane,"Hak akses "+tujuan+" sudah dikembalikan seperti sebelum dicopy.");
+                                    }
+                                }
                                 tampil();
-                            } catch (Exception e) {
-                                userdicopy="";
-                                barisdicopy=-1;
-                                copyhakakses="";
                             }
                         }else{
-                            userdicopy="";
-                            barisdicopy=-1;
-                            copyhakakses="";
+                            JOptionPane.showMessageDialog(rootPane,"Proses copy dibatalkan.");
                         }
                     }
                 }
@@ -6668,6 +5380,110 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
         }catch(Exception e){
             System.out.println("Notifikasi : "+e);
 			}
+        }
+    }
+
+    // [juli] Salin hak akses antar user langsung di database, berdasarkan id_user.
+    // Kolom dibaca dari metadata tabel user (otomatis ikut bila ada kolom hak akses baru);
+    // id_user & password tidak disentuh. gabung=false -> Replace (disamakan), true -> Merge (hanya menambah 'true').
+    private boolean salinHakAkses(String sumber,String tujuan,boolean gabung){
+        for(String idu:new String[]{sumber,tujuan}){
+            if(Sequel.cariInteger("select count(*) from user where id_user=aes_encrypt(?,'nur')",idu)==0){
+                JOptionPane.showMessageDialog(rootPane,"User "+idu+" tidak ditemukan di database. Copy hak akses dibatalkan.");
+                return false;
+            }
+        }
+        StringBuilder kolomSet=new StringBuilder();
+        try(PreparedStatement psKolom=koneksi.prepareStatement("select * from user limit 0");
+            ResultSet rsKolom=psKolom.executeQuery()){
+            ResultSetMetaData meta=rsKolom.getMetaData();
+            for(int k=1;k<=meta.getColumnCount();k++){
+                String kolom=meta.getColumnName(k);
+                if(kolom.equalsIgnoreCase("id_user")||kolom.equalsIgnoreCase("password")){
+                    continue;
+                }
+                String q="`"+kolom.replace("`","``")+"`";
+                if(kolomSet.length()>0){
+                    kolomSet.append(",");
+                }
+                if(gabung){
+                    kolomSet.append("t.").append(q).append("=if(s.").append(q).append("='true','true',t.").append(q).append(")");
+                }else{
+                    kolomSet.append("t.").append(q).append("=s.").append(q);
+                }
+            }
+        }catch(Exception e){
+            System.out.println("Notifikasi salin hak akses : "+e);
+            JOptionPane.showMessageDialog(rootPane,"Gagal membaca struktur tabel user : "+e.getMessage());
+            return false;
+        }
+        if(kolomSet.length()==0){
+            JOptionPane.showMessageDialog(rootPane,"Kolom hak akses tidak ditemukan. Copy hak akses dibatalkan.");
+            return false;
+        }
+        try(PreparedStatement psSalin=koneksi.prepareStatement(
+                "update user t inner join user s on s.id_user=aes_encrypt(?,'nur') set "+kolomSet+
+                " where t.id_user=aes_encrypt(?,'nur')")){
+            psSalin.setString(1,sumber);
+            psSalin.setString(2,tujuan);
+            psSalin.executeUpdate();
+            return true;
+        }catch(Exception e){
+            System.out.println("Notifikasi salin hak akses : "+e);
+            JOptionPane.showMessageDialog(rootPane,"Copy hak akses gagal : "+e.getMessage());
+            return false;
+        }
+    }
+
+    // [juli] Potret hak akses satu user (semua kolom kecuali id_user & password); null bila gagal/tidak ada.
+    private java.util.Map<String,String> bacaHakAkses(String idUser){
+        try(PreparedStatement ps=koneksi.prepareStatement("select * from user where id_user=aes_encrypt(?,'nur')")){
+            ps.setString(1,idUser);
+            try(ResultSet rs=ps.executeQuery()){
+                if(!rs.next()){
+                    return null;
+                }
+                java.util.Map<String,String> hak=new java.util.LinkedHashMap<String,String>();
+                ResultSetMetaData meta=rs.getMetaData();
+                for(int k=1;k<=meta.getColumnCount();k++){
+                    String kolom=meta.getColumnName(k);
+                    if(kolom.equalsIgnoreCase("id_user")||kolom.equalsIgnoreCase("password")){
+                        continue;
+                    }
+                    hak.put(kolom,rs.getString(k));
+                }
+                return hak;
+            }
+        }catch(Exception e){
+            System.out.println("Notifikasi baca hak akses : "+e);
+            return null;
+        }
+    }
+
+    // [juli] Kembalikan hak akses user dari potret bacaHakAkses (pembatalan Copy Hak Akses).
+    private boolean kembalikanHakAkses(String idUser,java.util.Map<String,String> hak){
+        if(hak==null||hak.isEmpty()){
+            return false;
+        }
+        StringBuilder kolomSet=new StringBuilder();
+        for(String kolom:hak.keySet()){
+            if(kolomSet.length()>0){
+                kolomSet.append(",");
+            }
+            kolomSet.append("`").append(kolom.replace("`","``")).append("`=?");
+        }
+        try(PreparedStatement ps=koneksi.prepareStatement("update user set "+kolomSet+" where id_user=aes_encrypt(?,'nur')")){
+            int i=1;
+            for(String nilai:hak.values()){
+                ps.setString(i++,nilai);
+            }
+            ps.setString(i,idUser);
+            ps.executeUpdate();
+            return true;
+        }catch(Exception e){
+            System.out.println("Notifikasi kembalikan hak akses : "+e);
+            JOptionPane.showMessageDialog(rootPane,"Gagal mengembalikan hak akses : "+e.getMessage());
+            return false;
         }
     }
 
