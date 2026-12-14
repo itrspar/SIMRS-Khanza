@@ -1437,3 +1437,22 @@ Upstream 28-29 Nov menambah tabel `alergi_pasien` (no_rkm_medis, alergi). Nama i
   Kode SJP berstatus koreksi diberi label PERHATIAN dan diurutkan ke bawah. "Ambil kode SJP" tidak mengambil kode pola.
 - `KlaimRangkuman.analisa`: info "Kode X biasanya dibuang koder RS (n dari m klaim)…". Tanpa migrasi.
 - Belajar ulang: jalankan EvalBelajar … `tulis <file.tsv>` di produksi (hanya-baca), lalu ganti blok DATA KlaimPola.
+
+
+## 14 Des 2026 — Port upstream sebagian 3288c0a57 → cb98efd88 (TANPA PCRA/ICRA) — rilis_20261214b, DIPASANG produksi 14 Des
+- Diambil 3 hal dari 5 komit "Suah fix, CRA" (5–6 Des): (1) escape JSON cache `.iyem` (139 file: billing, dapur, cari obat,
+  akun, dll.), (2) kop RS (nama/alamat/kontak dari setting) di dalam isi ekspor HTML ±865 form, (3) SATUSEHAT Composition RME
+  untuk Psikologi, Psikologi Klinis, Medis IGD, Bayi Baru Lahir, Terapi Okupasi, Terapi Wicara, Medis Gawat Darurat Psikiatri.
+- DITUNDA (sengaja tidak diambil): seluruh `src/pcraicra/**`, report PCRA, `cache/**`, ikon konstruksi, `frmUtama`,
+  `akses`/`DlgUser`/`DlgUpdateUser` (hak akses PCRA), dan tabel PCRA `*_konstruksi`/`*_infeksi`. Alasan: upstream
+  masih "Belum fix, PCRA" dan mengganti nama tabel `pcra_icra_monitoring` → `_infeksi` (lihat
+  tools/laporan/ANALISA_UPSTREAM_20261214.md). Ambil sekaligus setelah upstream menulis "Sudah fix".
+- Cara: tools/sinkron-upstream.php `--baru=cb98efd88 --terapkan` dengan zona-dilindungi DITAMBAH SEMENTARA (pola di atas),
+  lalu zona-dilindungi.txt dikembalikan. 963 file diterapkan; cadangan file lama: tools/laporan/cadangan-20261214-115431/.
+  Ref cadangan git: refs/cadangan/sebelum_port_20261214.
+- `[juli]` utuh: 257 penanda sebelum = 257 sesudah. KONFLIK: src/laporan/DlgKunjunganRanap.java TIDAK diubah
+  (BtnPrint juli dipertahankan, sesuai catatan 4 Des; kop upstream hanya pindah posisi).
+- DIHAPUS upstream (6 SQL lama sql_satusehat/alter_penilaian_awal_keperawatan_*) tidak dihapus di juli.
+- Migrasi: `update_port_upstream_20261214.sql` (ALTER ADD COLUMN IF NOT EXISTS, 140 kolom id_* di 7 tabel; tanpa DROP,
+  tanpa tabel/kolom user PCRA) — no.28 di tools/cek_migrasi_produksi.sql (ditambah juga no.26–27 klaim).
+- BASE_UPSTREAM.txt BELUM dimajukan (tetap 3288c0a57) karena PCRA belum diambil; sinkron berikutnya tetap dari 3288c0a57.

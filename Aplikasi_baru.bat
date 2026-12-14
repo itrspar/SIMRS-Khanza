@@ -1,5 +1,6 @@
 @echo off
 rem Menjalankan SIMRS versi rilis terbaru.
+rem   rilis_20261214b: = rilis_20261214 + port upstream sebagian s.d. cb98efd88 tanpa PCRA (escape cache .iyem, kop RS di ekspor HTML, Composition RME 7 form; WAJIB update_port_upstream_20261214.sql dulu) (14 Des 2026 12:21), jre25
 rem   rilis_20261214 : = rilis_20261212e + KlaimPola (saran kode dari pola koding koder RS: obat/BHP, lab, radiologi, paket operasi, CPPT; koreksi kode SJP yang lazim dibuang) di Saran/Rangkuman/Daftar Kerja (14 Des 2026 09:28), jre25
 rem   rilis_20261212e: = rilis_20261212d + Copy Hak Akses: potret hak akses tujuan + tombol "Batalkan perubahan" (tabel user MyISAM tanpa rollback) (12 Des 2026 14:13), jre25
 rem   rilis_20261212d: = rilis_20261212c + DlgUser Copy Hak Akses: sumber/tujuan dari id_user baris terpilih, pilihan Replace/Merge, salin langsung di database (12 Des 2026 13:45), jre25
@@ -47,9 +48,9 @@ rem Shortcut harus "Run: Normal". Bila "Minimized", jendela SIMRS ikut tersembun
 rem shortcut lama diperbaiki otomatis oleh :perbaiki_shortcut.
 cd /d "%~dp0"
 
-set RILIS=rilis_20261214
+set RILIS=rilis_20261214b
 set JRE=jre25
-set RILIS_LAMA=rilis_20261212e
+set RILIS_LAMA=rilis_20261214
 set RILIS_JRE17=rilis_20261110
 
 rem Memori sama dengan Aplikasi.bat produksi (heap maks 3 GB).
