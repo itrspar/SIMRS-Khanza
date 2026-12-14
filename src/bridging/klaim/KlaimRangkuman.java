@@ -257,6 +257,18 @@ public class KlaimRangkuman {
             h.peringatan.add(new Peringatan(false, "Diagnosa utama " + utama.kode + " (kontrol) tetapi SEP tanpa surat kontrol BPJS — pastikan memang kunjungan kontrol."));
         }
 
+        // kode yang konsisten dibuang koder RS dari SJP (KlaimPola, klaim final Des 2025–Okt 2026)
+        for (KlaimKoding k : new KlaimKoding[]{dx, px}) {
+            if (k == null) continue;
+            for (KlaimKoding.Kode x : k.daftar) {
+                KlaimPola.Koreksi kr = KlaimPola.koreksi(x.kode);
+                if (kr == null) continue;
+                h.peringatan.add(new Peringatan(false, "Kode " + x.kode + " biasanya dibuang koder RS (" + kr.dibuang + " dari " + kr.muncul
+                        + " klaim yang SJP-nya memuat kode ini)" + (kr.ganti.isEmpty() ? "" : ", diganti " + kr.ganti)
+                        + " — pastikan memang perlu dan didukung dokumentasi."));
+            }
+        }
+
         // resume: diagnosa bertulis tanpa kode, atau kode resume belum dikoding
         for (String[] r : f.dxResume) {
             if (r[1].isEmpty()) h.peringatan.add(new Peringatan(false, "Resume menulis diagnosa \"" + ringkas(r[0], 80) + "\" tanpa kode — cari kodenya."));

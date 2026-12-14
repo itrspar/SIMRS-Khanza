@@ -55,7 +55,7 @@ public final class KlaimDaftarKerja extends JDialog {
 
     /** Satu kunjungan ber-SEP. */
     static final class Baris {
-        String noSep = "", tglMasuk = "", tglSep = "", tglPulang = "", noRawat = "", noRM = "", nama = "", jenis = "", unit = "";
+        String noSep = "", tglMasuk = "", tglSep = "", tglPulang = "", noRawat = "", noRM = "", noKartu = "", nama = "", jenis = "", unit = "";
         String sjp = "";
         KlaimStatus status;
         boolean terkirim;
@@ -76,6 +76,7 @@ public final class KlaimDaftarKerja extends JDialog {
     private final widget.TextBox tCari = new widget.TextBox();
     private final widget.Button btnTampil = tombol("Tampilkan", "/picture/accept.png");
     private final widget.Button btnBuka = tombol("Buka klaim", "/picture/inventaris.png");
+    private final widget.Button btnSjp = tombol("Buka SJP", "/picture/category.png");
     private final widget.Button btnKirimPilih = tombol("Kirim terpilih", "/picture/accept.png");
     private final widget.Button btnKirimKolektif = tombol("Kirim kolektif", "/picture/sync_16893370.png");
     private final widget.Button btnKeluar = tombol("Keluar", "/picture/exit.png");
@@ -159,7 +160,7 @@ public final class KlaimDaftarKerja extends JDialog {
             t.setDate(new Date());
         }
         tCari.setPreferredSize(new Dimension(200, 23));
-        tCari.setToolTipText("No. SEP / No. Rawat / No. RM / nama pasien; Enter = tampilkan");
+        tCari.setToolTipText("No. SEP / No. Rawat / No. RM / No. Kartu BPJS / nama pasien; Enter = tampilkan");
         saring.add(cmbDasar);
         saring.add(tgl1);
         saring.add(new JLabel("s.d."));
@@ -177,7 +178,7 @@ public final class KlaimDaftarKerja extends JDialog {
         tabel.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         // kolom pertama = centang untuk Kirim terpilih (hanya baris siap kirim); klik baris = pilih untuk Buka klaim
         tabel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        int[] lebar = {42, 75, 75, 75, 150, 125, 60, 180, 75, 150, 65, 210, 600};
+        int[] lebar = {42, 75, 75, 75, 150, 125, 60, 110, 180, 75, 150, 65, 210, 600};
         for (int i = 0; i < lebar.length; i++) tabel.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         tabel.setDefaultRenderer(Object.class, new Penampil());
         tabel.getColumnModel().getColumn(0).setCellRenderer(new PenampilCentang());
@@ -223,6 +224,8 @@ public final class KlaimDaftarKerja extends JDialog {
         btnKirimKolektif.setToolTipText("send_claim: kirim SEMUA klaim final di E-Klaim pada rentang tanggal (termasuk dari form lama / aplikasi E-Klaim)");
         tombol.add(btnKirimPilih);
         tombol.add(btnKirimKolektif);
+        btnSjp.setToolTipText("Buka / isi Surat Jaminan Pelayanan (SJP) pasien terpilih. Setelah ditutup, kolom SJP diperbarui.");
+        tombol.add(btnSjp);
         tombol.add(btnBuka);
         tombol.add(btnKeluar);
         bawah.add(tombol, BorderLayout.EAST);
@@ -233,6 +236,7 @@ public final class KlaimDaftarKerja extends JDialog {
         tCari.addActionListener(e -> muat(null));
         cmbStatus.addActionListener(e -> saring(null));
         btnBuka.addActionListener(e -> buka());
+        btnSjp.addActionListener(e -> bukaSjp());
         btnKirimPilih.addActionListener(e -> kirimTerpilih());
         btnKirimKolektif.addActionListener(e -> kirimKolektif());
         btnKeluar.addActionListener(e -> keluar());
@@ -328,7 +332,7 @@ public final class KlaimDaftarKerja extends JDialog {
                 // batas atas: tgl pulang SEP; bila kosong: rawat jalan = tgl SEP, rawat inap (masih dirawat) = hari ini
                 + " and x.tanggal<=(case when s.tglpulang>='1900-01-01' then date(s.tglpulang) when s.jnspelayanan='2' then date(s.tglsep) else curdate() end))"
                 + " then 'tercatat di data Pasien Meninggal'"
-                + " else null end),r.tgl_registrasi from bridging_sep s left join reg_periksa r on r.no_rawat=s.no_rawat where ");
+                + " else null end),r.tgl_registrasi,s.no_kartu from bridging_sep s left join reg_periksa r on r.no_rawat=s.no_rawat where ");
         sql.append(dasar == 1 ? "date(s.tglpulang) between ? and ?" : dasar == 2 ? "r.tgl_registrasi between ? and ?" : "s.tglsep between ? and ?");
         List<String> p = new ArrayList<String>();
         p.add(dari);
@@ -338,8 +342,8 @@ public final class KlaimDaftarKerja extends JDialog {
             p.add(rawat);
         }
         if (!cari.isEmpty()) {
-            sql.append(" and (s.no_sep like ? or s.no_rawat like ? or s.nomr like ? or s.nama_pasien like ?)");
-            for (int i = 0; i < 4; i++) p.add("%" + cari + "%");
+            sql.append(" and (s.no_sep like ? or s.no_rawat like ? or s.nomr like ? or s.nama_pasien like ? or s.no_kartu like ?)");
+            for (int i = 0; i < 5; i++) p.add("%" + cari + "%");
         }
         sql.append(dasar == 1 ? " order by s.tglpulang,s.no_sep" : dasar == 2 ? " order by r.tgl_registrasi,r.jam_reg,s.no_sep" : " order by s.tglsep,s.no_sep").append(" limit 2000");
         List<Baris> hasil = new ArrayList<Baris>();
@@ -363,6 +367,7 @@ public final class KlaimDaftarKerja extends JDialog {
                     b.terkirim = rs.getBoolean(17);
                     b.meninggal = rs.getString(18);
                     b.tglMasuk = tanggal(rs.getString(19));
+                    b.noKartu = n(rs.getString(20));
                     hasil.add(b);
                 }
             }
@@ -497,8 +502,11 @@ public final class KlaimDaftarKerja extends JDialog {
         javax.swing.JMenuItem miBuka = new javax.swing.JMenuItem("Buka klaim", new javax.swing.ImageIcon(getClass().getResource("/picture/inventaris.png")));
         javax.swing.JMenuItem miBerkas = new javax.swing.JMenuItem("Generate Berkas Klaim", new javax.swing.ImageIcon(getClass().getResource("/picture/category.png")));
         miBuka.addActionListener(a -> buka());
+        javax.swing.JMenuItem miSjp = new javax.swing.JMenuItem("Buka SJP (isi / ubah)", new javax.swing.ImageIcon(getClass().getResource("/picture/category.png")));
         miBerkas.addActionListener(a -> bukaBerkasKlaim());
+        miSjp.addActionListener(a -> bukaSjp());
         menu.add(miBuka);
+        menu.add(miSjp);
         menu.add(miBerkas);
         menu.show(tabel, e.getX(), e.getY());
     }
@@ -510,6 +518,43 @@ public final class KlaimDaftarKerja extends JDialog {
             return;
         }
         KlaimPembuka.bukaBerkasKlaim(this, getContentPane(), model.baris.get(i).noRawat);
+    }
+
+    /**
+     * Buka form SJP (rekammedis.DlgDataSjp) untuk kunjungan terpilih agar SJP bisa diisi/diubah langsung dari daftar
+     * kerja. Hak simpan/ubah tetap diatur form SJP sendiri (isCek). Setelah ditutup, status baris dibaca ulang.
+     */
+    private void bukaSjp() {
+        int i = tabel.getSelectedRow();
+        if (i < 0 || i >= model.baris.size()) {
+            JOptionPane.showMessageDialog(this, "Pilih pasien di daftar lebih dahulu.", "Buka SJP", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        final Baris b = model.baris.get(i);
+        if (b.noRawat == null || b.noRawat.trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No. rawat pasien ini tidak ditemukan di SIMRS, SJP tidak bisa dibuka.", "Buka SJP", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try {
+            rekammedis.DlgDataSjp f = new rekammedis.DlgDataSjp(null, false);
+            f.isCek();
+            f.setNoRm(b.noRawat, new Date());
+            f.setSize(internalFrame.getWidth() - 20, internalFrame.getHeight() - 20);
+            f.setLocationRelativeTo(internalFrame);
+            f.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
+                    sesudahTutup(b);
+                }
+            });
+            f.setVisible(true);
+        } catch (Exception e) {
+            System.out.println("Notif KlaimDaftarKerja buka SJP : " + e);
+            JOptionPane.showMessageDialog(this, "Form SJP gagal dibuka: " + e.getMessage(), "Buka SJP", JOptionPane.WARNING_MESSAGE);
+        } finally {
+            setCursor(Cursor.getDefaultCursor());
+        }
     }
 
     private void buka() {
@@ -809,7 +854,7 @@ public final class KlaimDaftarKerja extends JDialog {
         chkSemua.setSelected(siap > 0 && n == siap);
     }
 
-    static final String[] KOLOM = {"Kirim", "Tgl Masuk", "Tgl SEP", "Tgl Pulang", "No. SEP", "No. Rawat", "No. RM", "Nama Pasien", "Rawat",
+    static final String[] KOLOM = {"Kirim", "Tgl Masuk", "Tgl SEP", "Tgl Pulang", "No. SEP", "No. Rawat", "No. RM", "No. Kartu", "Nama Pasien", "Rawat",
             "Poli / Unit", "SJP (dx)", "Status Klaim", "Catatan analisa"};
 
     static final class ModelDaftar extends AbstractTableModel {
@@ -840,11 +885,12 @@ public final class KlaimDaftarKerja extends JDialog {
                 case 4: return b.noSep;
                 case 5: return b.noRawat;
                 case 6: return b.noRM;
-                case 7: return b.nama;
-                case 8: return b.jenis;
-                case 9: return b.unit;
-                case 10: return b.sjp;
-                case 11: return teksStatus(b);
+                case 7: return b.noKartu;
+                case 8: return b.nama;
+                case 9: return b.jenis;
+                case 10: return b.unit;
+                case 11: return b.sjp;
+                case 12: return teksStatus(b);
                 default:
                     if (b.catatan == null) return "menganalisa…";
                     if (b.catatan.isEmpty()) return b.status.tahap == KlaimStatus.Tahap.S5_KLAIM_FINAL ? "" : "-";
@@ -867,14 +913,14 @@ public final class KlaimDaftarKerja extends JDialog {
             l.setFont(t.getFont());
             if (r >= model.baris.size()) return l;
             Baris b = model.baris.get(r);
-            if (b.meninggal != null && c != 11 && c != 12) {
+            if (b.meninggal != null && c != 12 && c != 13) {
                 // sama dengan Kasir Ralan: abu-abu + tebal; baris terpilih tetap abu-abu dengan garis pilih
                 fungsi.WarnaKhanza.tandaiMeninggal(l);
                 if (pilih) fungsi.WarnaKhanza.tandaiPilih(l, true);
                 l.setToolTipText("Pasien meninggal (" + b.meninggal + ") — pastikan cara pulang klaim = Meninggal");
                 return l;
             }
-            if (c == 11) {
+            if (c == 12) {
                 l.setFont(t.getFont().deriveFont(Font.BOLD));
                 if (!pilih) {
                     if (tidakValid(b)) l.setForeground(MERAH);
@@ -882,9 +928,9 @@ public final class KlaimDaftarKerja extends JDialog {
                     else if (b.status.tahap == KlaimStatus.Tahap.S0_BELUM_GROUPING_IDRG) l.setForeground(ABU);
                     else l.setForeground(TemaKhanza.AKSEN);
                 }
-            } else if (c == 10 && !pilih && ("Belum".equals(b.sjp) || "Tanpa dx".equals(b.sjp))) {
+            } else if (c == 11 && !pilih && ("Belum".equals(b.sjp) || "Tanpa dx".equals(b.sjp))) {
                 l.setForeground(ORANYE);
-            } else if (c == 12 && b.catatan != null && !b.catatan.isEmpty()) {
+            } else if (c == 13 && b.catatan != null && !b.catatan.isEmpty()) {
                 if (!pilih) l.setForeground(MERAH);
                 StringBuilder sb = new StringBuilder("<html>");
                 for (String s : b.catatan) sb.append("• ").append(esc(s)).append("<br>");

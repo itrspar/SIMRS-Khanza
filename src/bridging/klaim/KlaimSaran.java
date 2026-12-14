@@ -52,9 +52,16 @@ public class KlaimSaran {
             if (kt != null) masuk(hasil, sistem, kt.kode, kt.pascaOperasi ? "Kontrol pasca operasi" : "Kontrol", 1);
         }
         // 0. Surat Jaminan Pelayanan (data_sjp): diisi dokter dengan kode IDRG — sumber utama koding iDRG
+        boolean sjpAda = false;
         if (repo.adaTabel("data_sjp")) {
             for (String[] kolom : kolomResume("data_sjp", rawat, diagnosa ? "kd_diagnosa" : "kd_prosedur")) {
-                masuk(hasil, sistem, kolom[1], kolom[0].endsWith("_utama") ? "SJP (utama)" : "SJP", 1);
+                String v = kolom[1] == null ? "" : kolom[1].trim();
+                if (v.isEmpty() || v.equals("-")) continue;
+                sjpAda = true;
+                // kode SJP yang konsisten dibuang koder RS (KlaimPola): tetap disarankan, diberi tanda
+                KlaimPola.Koreksi kr = KlaimPola.koreksi(v);
+                masuk(hasil, sistem, v, (kolom[0].endsWith("_utama") ? "SJP (utama)" : "SJP")
+                        + (kr == null ? "" : "; Koreksi RS " + kr.dibuang + "/" + kr.muncul + (kr.ganti.isEmpty() ? "" : " → " + kr.ganti)), 1);
             }
         }
         // 1. dokter
@@ -80,6 +87,19 @@ public class KlaimSaran {
         //     Kode yang sudah ada di SJP/dokter mendapat keterangan "didukung CPPT"; yang belum = saran konfirmasi dokter.
         if (diagnosa && idrg) {
             for (String[] s : KlaimIndikasi.saran(koneksi, rawat)) masuk(hasil, sistem, s[0], "Indikasi CPPT: " + s[1], 1);
+        }
+        // 2c. pola koding RS (KlaimPola, dipelajari dari klaim final produksi): koder mengikuti SJP, jadi pola hanya
+        //     MENAMBAH kode bila SJP sisi ini kosong; bila SJP ada, hanya menguatkan kode yang sudah disarankan.
+        if (idrg) {
+            for (KlaimPola.Aturan a : KlaimPola.saran(KlaimPola.fitur(koneksi, rawat), diagnosa)) {
+                String s = "Pola RS " + a.persen() + " " + a.bersama + "/" + a.peluang + ": " + a.uraianFitur().replace(";", ",");
+                if (!sjpAda) {
+                    masuk(hasil, sistem, a.kode, s, 1);
+                } else {
+                    KlaimKoding.Kode ada = hasil.get(a.kode.toUpperCase());
+                    if (ada != null && !ada.keterangan.contains("Pola RS")) ada.keterangan = ada.keterangan + "; " + s;
+                }
+            }
         }
         // 3. riwayat klaim iDRG pasien (diagnosa saja)
         // Hanya menguatkan kode yang SUDAH disarankan dokumen kunjungan ini (SJP/dokter/resume/kontrol), tidak menambah
@@ -138,6 +158,7 @@ public class KlaimSaran {
         }
         int s = kelasSumber(ket);
         if (kode.startsWith("R") && adaDiagnosaPasti && s >= 1) return 4;
+        if (ket.contains("Koreksi RS ") && s >= 1) return 4; // kode SJP yang lazim dibuang koder RS → ke bawah
         return s;
     }
 
@@ -197,6 +218,12 @@ public class KlaimSaran {
                     + "Tambahkan hanya bila dokter memang menegakkan diagnosa itu (kaidah koding: kode harus didukung dokumentasi dokter).<br>"
                     + "Klik ganda / Enter untuk menambahkan.</html>";
         }
+        if (ket.contains("Pola RS ") || ket.contains("Koreksi RS ")) {
+            return "<html>Disarankan karena: " + gabungan(ket) + "<br>"
+                    + "<i>Pola koder RS</i> dipelajari dari klaim final RS Des 2025–Okt 2026: persen = seberapa sering koder memakai kode ini<br>"
+                    + "bila tanda tersebut ada. Koder RS hampir selalu mengikuti SJP; pola hanya menambah kode bila SJP kosong.<br>"
+                    + "Klik ganda / Enter untuk menambahkan.</html>";
+        }
         return "<html>Disarankan karena: " + gabungan(ket) + "<br>Klik ganda / Enter untuk menambahkan.</html>";
     }
 
@@ -212,6 +239,10 @@ public class KlaimSaran {
         if (ket.startsWith("Indikasi CPPT: ") && !ket.contains("; SJP") && !ket.contains("; Dx") && !ket.contains("; Resume")) {
             return "indikasi klinis di CPPT (" + ket.substring(15).split("; ")[0] + ") — belum ada di SJP, konfirmasi ke dokter"
                     + (ket.contains("; Riwayat klaim") ? " + " + satu(ket.substring(ket.indexOf("; Riwayat klaim") + 2)) : "");
+        }
+        // hanya dari pola RS (SJP kosong): bukan dokumentasi dokter → konfirmasi
+        if (ket.startsWith("Pola RS ") && !ket.contains("; SJP") && !ket.contains("; Dx") && !ket.contains("; Resume") && !ket.contains("; Px")) {
+            return sb + " — SJP kosong, konfirmasi ke dokter/dokumen";
         }
         return sb.toString();
     }
@@ -230,6 +261,20 @@ public class KlaimSaran {
         }
         if (s.startsWith("Indikasi CPPT: ")) return "didukung CPPT (" + s.substring(15) + ")";
         if (s.startsWith("Riwayat klaim ")) return "juga pernah diklaim " + s.substring(14) + " (1 tahun sebelum kunjungan ini)";
+        if (s.startsWith("Pola RS ")) {
+            // "Pola RS 96% 201/209: lab "X"" → "pola koder RS: lab "X" (96% dari 209 klaim)"
+            int c = s.indexOf(": ");
+            String[] a = s.substring(8, c > 0 ? c : s.length()).split(" ");
+            String dari = a.length > 1 && a[1].contains("/") ? a[1].substring(a[1].indexOf('/') + 1) : "";
+            return "pola koder RS: " + (c > 0 ? s.substring(c + 2) : "") + " (" + a[0] + (dari.isEmpty() ? "" : " dari " + dari + " klaim") + ")";
+        }
+        if (s.startsWith("Koreksi RS ")) {
+            String isi = s.substring(11);
+            String[] nm = (isi.contains(" ") ? isi.substring(0, isi.indexOf(' ')) : isi).split("/");
+            String ganti = isi.contains("→") ? isi.substring(isi.indexOf('→') + 1).trim() : "";
+            return "PERHATIAN: koder RS biasanya membuang kode ini dari SJP" + (nm.length == 2 ? " (" + nm[0] + " dari " + nm[1] + " klaim)" : "")
+                    + (ganti.isEmpty() ? "" : ", diganti " + ganti);
+        }
         if (s.startsWith("Aturan: ")) return "tindakan \"" + s.substring(8) + "\"";
         if (s.startsWith("Riwayat RS ")) {
             int c = s.indexOf(':');

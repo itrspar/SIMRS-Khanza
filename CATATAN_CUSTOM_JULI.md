@@ -1415,3 +1415,25 @@ Upstream 28-29 Nov menambah tabel `alergi_pasien` (no_rkm_medis, alergi). Nama i
 - Tambahan 12 Des sore: tabel `user` ber-engine **MyISAM** (tanpa transaksi/rollback). Sebelum menyalin, hak akses
   tujuan dipotret (`bacaHakAkses`); dialog hasil menampilkan jumlah hak akses yang berubah + tombol
   "Batalkan perubahan" → `kembalikanHakAkses` (update berparameter dari potret). Potret hanya di memori selama dialog.
+
+## 14 Des 2026 — Daftar Kerja Klaim iDRG: tombol Buka SJP + kolom No. Kartu
+- File: `src/bridging/klaim/KlaimDaftarKerja.java` (form baru juli, bukan bawaan master). Tanpa migrasi.
+- Tombol **Buka SJP** (bar bawah) + menu klik kanan "Buka SJP (isi / ubah)": membuka `rekammedis.DlgDataSjp`
+  untuk no_rawat terpilih (`isCek()` + `setNoRm(no_rawat, hari ini)`); hak simpan tetap dari form SJP
+  (`resume_pasien`). Setelah form SJP ditutup, baris dibaca ulang (kolom SJP & catatan analisa diperbarui).
+- Kolom **No. Kartu** (bridging_sep.no_kartu) di sebelah No. RM; kotak Cari juga mencari No. Kartu.
+  Indeks kolom SJP/Status/Catatan bergeser +1 (renderer ikut disesuaikan).
+
+## 14 Des 2026 — Klaim iDRG: belajar pola koder RS dari klaim final produksi
+- Analisa HANYA-BACA produksi (sesi READ ONLY, keluaran agregat) atas 3.976 klaim iDRG final Sep 2025–Okt 2026
+  (harness scratchpad `eval/EvalBelajar.java`, `EvalPola.java`). Temuan: koder mengkode dari SJP — utama = SJP 84%
+  (+13,5% diganti Z09 kontrol, sudah diatur), prosedur SJP dipakai 99,5%, tambahan di luar SJP ~0,05 prosedur/klaim
+  sejak Des 2025. Tindakan dr/pr hampir tak diinput & flag L/H lab kosong di produksi → tak bisa jadi sumber.
+- BARU `src/bridging/klaim/KlaimPola.java`: 234 aturan (40 diagnosa, 194 prosedur) fitur→kode (obat/BHP, jenis lab, radiologi, paket operasi,
+  kata penilaian CPPT; presisi ≥0,8, ≥20 klaim) + 6 KOREKSI (kode SJP yang konsisten dibuang koder: M47.86, K05.29→K05.6,
+  G89.18, R10.48, K01.17, R02). Diagnosa dari obat/BHP/lab untuk A40–A41/J96/J18/R57 dan Z09 tidak dimuat.
+  Uji pada klaim tanpa SJP (tak ikut latih): diagnosa presisi 80,7%, prosedur 72,9%.
+- `KlaimSaran`: pola hanya MENAMBAH kode bila SJP sisi itu kosong; bila SJP ada hanya menguatkan ("pola koder RS …").
+  Kode SJP berstatus koreksi diberi label PERHATIAN dan diurutkan ke bawah. "Ambil kode SJP" tidak mengambil kode pola.
+- `KlaimRangkuman.analisa`: info "Kode X biasanya dibuang koder RS (n dari m klaim)…". Tanpa migrasi.
+- Belajar ulang: jalankan EvalBelajar … `tulis <file.tsv>` di produksi (hanya-baca), lalu ganti blok DATA KlaimPola.
